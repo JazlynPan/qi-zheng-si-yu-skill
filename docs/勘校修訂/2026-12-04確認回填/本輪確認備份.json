@@ -1,0 +1,124 @@
+{
+  "schema": 2,
+  "repository": "JazlynPan/qi-zheng-si-yu-skill",
+  "commit": "6124dae5c576197798df400b08556075f9c4a309",
+  "batch": "codex-preflight-2026-12-04",
+  "state": {
+    "tab": "all",
+    "query": "",
+    "unfilled": true,
+    "mode": "one",
+    "auto": false,
+    "current": "C-8A",
+    "answers": {
+      "C-1A": {
+        "choice": "方向可行，請先列出 78 份清單",
+        "note": ""
+      },
+      "C-1B": {
+        "choice": "同意頁碼修訂方向，先核對差異檔",
+        "note": ""
+      },
+      "C-1C": {
+        "choice": "方向可行，請先列出 5 張修訂",
+        "note": ""
+      },
+      "C-2A": {
+        "choice": "讀作「水」",
+        "note": ""
+      },
+      "C-2B": {
+        "choice": "讀作「申子」",
+        "note": ""
+      },
+      "C-2C": {
+        "choice": "讀作「日許」",
+        "note": ""
+      },
+      "C-3": {
+        "choice": "天嗣先待補圖，不新增喜神",
+        "note": ""
+      },
+      "C-4": {
+        "choice": "只處理聖畢五，保留相鄰格",
+        "note": ""
+      },
+      "C-5A": {
+        "choice": "保留現卡「四十五癸巳」",
+        "note": ""
+      },
+      "C-5B": {
+        "choice": "提出更正（請填備註）",
+        "note": "十一月二十七子時右"
+      },
+      "C-6A": {
+        "choice": "繼續保留待核",
+        "note": "給圖片讓我核對"
+      },
+      "C-6B": {
+        "choice": "另外提出依據（請填備註）",
+        "note": "已更新核對的可以用"
+      },
+      "C-6C": {
+        "choice": "要補個別依據",
+        "note": ""
+      },
+      "C-7M9": {
+        "choice": "已補可辨字（請填備註）",
+        "note": "讓Codex辨認後給我核對"
+      },
+      "C-7M10": {
+        "choice": "已補可辨字（請填備註）",
+        "note": "讓Codex辨認後給我核對"
+      },
+      "C-7M11": {
+        "choice": "已補可辨字（請填備註）",
+        "note": "讓Codex辨認後給我核對"
+      },
+      "C-7M12": {
+        "choice": "已補可辨字（請填備註）",
+        "note": "讓Codex辨認後給我核對"
+      },
+      "C-7L": {
+        "choice": "已補格位與值（請填備註）",
+        "note": "讓Codex辨認後給我核對"
+      },
+      "C-7B": {
+        "choice": "已補書目與位置（請填備註）",
+        "note": "讓Codex辨認後給我核對"
+      },
+      "C-7S1": {
+        "choice": "已補個別證據（請填備註）",
+        "note": "讓Codex辨認"
+      },
+      "C-7S2": {
+        "choice": "已補個別證據（請填備註）",
+        "note": "讓Codex辨認"
+      },
+      "C-7S3": {
+        "choice": "已補個別證據（請填備註）",
+        "note": "讓Codex辨認"
+      },
+      "C-8A": {
+        "choice": "提出更正（請填備註）",
+        "note": "我要求刪除卡"
+      },
+      "C-8B": {
+        "choice": "方向可行，先給我看逐筆表",
+        "note": ""
+      },
+      "C-9A": {
+        "choice": "成對記錄並註未分",
+        "note": ""
+      },
+      "C-9B": {
+        "choice": "丙辰保留分題例外",
+        "note": ""
+      },
+      "C-9C": {
+        "choice": "分類繼續保留待核",
+        "note": ""
+      }
+    }
+  }
+}
