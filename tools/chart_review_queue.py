@@ -22,7 +22,7 @@ for n,field,i,j,b,t,p,status in read(O/'逐段定位.tsv'):
         p='12頁（題名及取法，非表格值）'
     rows.append([b,p,n,i,j,field,labels.get(n,'同卡另有可查段落'),'是' if n in pending else '否'])
 rows.sort(key=lambda r:(r[0],int(re.search(r"\d+",r[1] or "0")[0]),r[2],int(r[3])))
-with (O/'圖文分界.tsv').open('w') as f:
+with (O/'圖文尚待核對.tsv').open('w') as f:
     w=csv.writer(f,delimiter='\t',lineterminator='\n')
     w.writerow('書名 實頁範圍 卡名 起行 迄行 欄位 初查 整卡待決'.split())
     w.writerows(rows)

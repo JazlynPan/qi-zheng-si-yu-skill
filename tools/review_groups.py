@@ -49,7 +49,9 @@ for name,digest in read(O/'卡片雜湊.tsv'):
     raw[name]=b.decode()
 assert set(cards)==set(raw)=={p.name for p in K.rglob('*.md')}
 lines={n:s.splitlines() for n,s in raw.items()}
+clips={(n,i):s for n,i,_,_,s in read(O/'圖文搜尋範圍.tsv')}
 def segment(n,i,j):
+    if (n,i) in clips:return clips[n,i]
     return payload(lines[n][int(i):int(j)])
 next_end={(r[0],r[2]):r[3] for r in read(O/"逐段定位.tsv")}
 refs=defaultdict(set)
