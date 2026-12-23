@@ -49,9 +49,9 @@ for name,digest in read(O/'卡片雜湊.tsv'):
     raw[name]=b.decode()
 assert set(cards)==set(raw)=={p.name for p in K.rglob('*.md')}
 lines={n:s.splitlines() for n,s in raw.items()}
-clips={(n,i):s for n,i,_,_,s in read(O/'圖文搜尋範圍.tsv')}
-def segment(n,i,j):
-    if (n,i) in clips:return clips[n,i]
+clips={(n,i,b,loc):s for n,i,b,loc,s in read(O/'圖文搜尋範圍.tsv')}
+def segment(n,i,j,b,loc):
+    if (n,i,b,loc) in clips:return clips[n,i,b,loc]
     return payload(lines[n][int(i):int(j)])
 next_end={(r[0],r[2]):r[3] for r in read(O/"逐段定位.tsv")}
 refs=defaultdict(set)
@@ -59,7 +59,7 @@ texts=defaultdict(dict)
 bybook=defaultdict(list)
 aliases=defaultdict(list)
 for n,field,i,j,b,t,loc,status in read(O/'逐段定位.tsv'):
-    s=segment(n,i,j)
+    s=segment(n,i,j,b,loc)
     refs[n,i].add((b,loc,norm(s),status))
     if status!='可搜尋': continue
     bybook[b,loc,n].append(s)
@@ -111,9 +111,9 @@ for (n,i),rows in refs.items():
     for b,loc,v,status in rows:
         if status!='可搜尋':continue
         if len(v)>=12:parts[v].add((n,i,b,loc))
-        for sentence in re.split('[。！？；]',segment(n,i,next_end[n,i]).replace('\n','')):
+        for sentence in re.split('[。！？；]',segment(n,i,next_end[n,i],b,loc).replace('\n','')):
             if not 7<=len(sentence)<=90:continue
-            for a,z in [('吉','凶'),('吉','兇'),('喜','忌'),('強','弱'),('宜','忌'),('入廟','落陷')]:
+            for a,z in [('吉','凶'),('吉','兇'),('喜','忌'),('同類為恩','同類為忌'),('強','弱'),('宜','忌'),('入廟','落陷')]:
                 for token in (a,z):
                     if sentence.count(token)!=1:continue
                     signals[a,z,sentence.replace(token,'□')].add((token,n,i,b,loc,sentence))
@@ -177,8 +177,9 @@ report('衝突清單',f"""
 |S2-C02 七強五弱，寅申未歸屬|《太黅》第2頁「七強：子午卯酉巳亥未；五弱：辰戌丑申寅。」|《雲淵先生文選》第9頁「四正子午卯酉為正強，四生寅申巳亥為近強，去命殺地為七強；四墓辰戌丑未加命殺宮為五弱。」|
 |S2-C03 七強五弱，財帛歸屬，須保留括注|《三辰通載》第27頁「遷移為近強」「疾厄、財帛為次弱，總為五弱宮。（財帛從為近強）」|《增訂天官五星集腋》第218頁「財帛為近強」「疾厄、遊行為次弱」|
 |S2-C04 身弱命強、身主弱，強弱用字相反|《袁天罡五星三命指南》第49頁、《五星玉鏡》第46頁「命主居弱實之宮，及坐官貴生旺之地，主貴。」|《增訂天官五星集腋》第337頁、《璇璣抉微》第66頁「命主居強實之宮，及坐官貴生旺之地，主貴。」|
+|S2-C05 恩難仇用，同類歸屬|《三臺星平命書正宗》第113頁「同類為恩」|《司臺曆數袖裡璇璣》第150頁「同類為忌」|
 
-[相反用字線索](階段2全庫/相反用字線索.tsv)有 {len(conf)} 對出處。僅檢查可搜尋段落中7至90字、除吉凶、吉兇、喜忌、強弱、宜忌或入廟落陷外完全相同的句子，無法涵蓋所有衝突。C02、C03 由卡片對照，C04 另核[四書 PDF 文字層](階段2全庫/四書原頁核對.json)，頁碼為實際單頁，未更動卡內範圍。
+[相反用字線索](階段2全庫/相反用字線索.tsv)有 {len(conf)} 對出處。僅檢查可搜尋段落中7至90字、除吉凶、吉兇、喜忌、同類為恩或忌、強弱、宜忌或入廟落陷外完全相同的句子，無法涵蓋所有衝突。C02、C03 由卡片對照，C04 另核[四書 PDF 文字層](階段2全庫/四書原頁核對.json)，頁碼為實際單頁，未更動卡內範圍。
 
 [玉鏡表名對照](階段2全庫/玉鏡核對.md)另列四組詞形差異，未認定同義或衝突。
 
