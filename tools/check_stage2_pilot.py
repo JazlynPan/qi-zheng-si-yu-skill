@@ -19,7 +19,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument('--pdf', type=Path, required=True)
     args = ap.parse_args()
-    paths = ['docs/卡片分類.tsv', 'qi-zheng-si-yu/references/variants.md',
+    paths = ['docs/階段2試跑/卡片分類.tsv', 'qi-zheng-si-yu/references/variants.md',
              'docs/階段2試跑/字形對照證據.json', 'docs/階段2試跑/去重試跑.json',
              'docs/去重報告.md', 'docs/衝突清單.md', 'docs/階段2試跑/待核對明細.json',
              'docs/待人工核對清單.md', 'docs/階段2試跑/分類與保全檢查.json',
@@ -31,14 +31,14 @@ def main():
     after = {name: sha(ROOT/name) for name in paths}
     differences = [name for name in paths if before[name] != after[name]]
     assert not differences, differences
-    with (ROOT/'docs/卡片分類.tsv').open(newline='') as f:
+    with (ROOT/'docs/階段2試跑/卡片分類.tsv').open(newline='') as f:
         reader = csv.DictReader(f, delimiter='\t')
         assert reader.fieldnames == ['卡片檔名', '書名', '篇名', '類別', '去向', '重複於']
         rows = list(reader)
     assert len(rows) == len({r['卡片檔名'] for r in rows}) == 65
     assert all(r['去向'] in ['可搜尋', '圖表待核對', '待我決定'] for r in rows)
     assert all(r['類別'] in ['規則', '命例', '術語', '單句詩訣', '圖表待核對', '其他'] for r in rows)
-    assert len((ROOT/'docs/卡片分類.tsv').read_text().splitlines()) == 66
+    assert len((ROOT/'docs/階段2試跑/卡片分類.tsv').read_text().splitlines()) == 66
     assert all(r['重複於'] == '' for r in rows)
     snapshot = json.loads((OUT/'基準快照.json').read_text())
     manifest = [{'卡片檔名': p.name, 'SHA256': sha(p)}

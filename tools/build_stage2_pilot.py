@@ -99,7 +99,7 @@ def main():
                                   '本書題頭': list(dict.fromkeys(b['題頭'] for b in own)),
                                   '其他來源已列定位數': sum(s[0] != BOOK for s in card['來源']),
                                   '處理': '暫待決定；不宣稱其他書定位一併失效，不補造頁碼'})
-    with (ROOT / 'docs/卡片分類.tsv').open('w', newline='') as f:
+    with (ROOT / 'docs/階段2試跑/卡片分類.tsv').open('w', newline='') as f:
         writer = csv.DictWriter(f, fieldnames=['卡片檔名', '書名', '篇名', '類別', '去向', '重複於'], delimiter='\t', lineterminator='\n')
         writer.writeheader()
         writer.writerows(rows)
@@ -243,7 +243,7 @@ def main():
           '術語38、規則27；可搜尋19、待我決定46。其餘20,326張尚未做本次分類；全庫卡片20,391張完全未動。',
           '機械解析完整四欄；人工依卡名、完整核心定義、規則代表句及例子特徵暫分，未逐字回PDF驗收全部330,593字。',
           '多來源長卡、缺本書頁碼及假設例／具名例混合，是本次試跑的主要問題；不以核心概念原文未提及就當空殼。', '',
-          '[六欄TSV](../卡片分類.tsv)；[逐卡人工依據](五星捷要便覽-人工判讀.json)；[保全檢查](分類與保全檢查.json)。', '',
+          '[六欄TSV](卡片分類.tsv)；[逐卡人工依據](五星捷要便覽-人工判讀.json)；[保全檢查](分類與保全檢查.json)。', '',
           '## 逐卡分類', '', '|卡片|類別|去向|', '|---|---|---|']
     for row in rows:
         md.append(f'|[ {row["卡片檔名"]} ](../../qi-zheng-si-yu/knowledge/{row["卡片檔名"]})|{row["類別"]}|{row["去向"]}|')

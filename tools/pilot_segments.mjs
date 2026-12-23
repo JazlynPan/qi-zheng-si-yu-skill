@@ -41,7 +41,7 @@ function segment(name,text,limits) {
 import fs from 'node:fs';
 const read=p=>fs.readFileSync(p,'utf8');
 const limits=Object.fromEntries(read('docs/來源清單.md').split('\n').filter(l=>l.startsWith('|')).map(l=>[l.split('|')[1],Number(l.split('|')[4])]));
-const names=read('docs/卡片分類.tsv').trim().split('\n').slice(1).map(l=>l.split('\t')[0]);
+const names=read('docs/階段2試跑/卡片分類.tsv').trim().split('\n').slice(1).map(l=>l.split('\t')[0]);
 if(names.length!==65||new Set(names).size!==65)throw Error('僅供單本試跑');
 const rows=names.flatMap(n=>segment(n,read('qi-zheng-si-yu/knowledge/'+n),limits));
 console.log(['卡片\t欄位\t起行\t迄行\t書名\t頁碼或節題段號\t段落狀態',...rows.map(r=>r.join('\t'))].join('\n'));
