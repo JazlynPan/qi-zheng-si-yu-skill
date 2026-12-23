@@ -21,6 +21,9 @@ def norm(s):
         s=s.replace(r['原PDF短語'],r['卡片短語'])
     return normalized(s,{})
 
+verified={(r['卡名'],int(r['起行']),r['卡片SHA256']):r['段尾正文頁']
+          for r in csv.DictReader((O/'命學實頁.tsv').open(),delimiter='\t') if r['段尾正文頁']!='未載'}
+
 def locate(h):
     book=re.match('《([^》]+)》',h)
     book=book[1] if book else ''
@@ -57,6 +60,10 @@ def blocks(text):
             else:
                 header=l
         elif l.strip() and l.strip() not in ('原文未提及','無'):
+            if header=='《七政四餘命學》首批卡片：' and body and re.search(r'正文第[、—0-9]+頁.*）$',body[-1]):
+                yield field,header,start,i-2,'\n'.join(body)
+                start=i-1
+                body=[]
             body.append(l.strip())
 
 def category(n,fields,chart):
@@ -100,6 +107,10 @@ for p in sorted(K.rglob('*.md')):
             values[field].append(literal)
         for part in re.split('；(?=《)',h):
             book,title,loc,status=locate(part)
+            if status=='缺頁待核' and book=='七政四餘命學':
+                tail=re.search(r'（(?:《七政四餘命學》)?正文第([、—0-9]+)頁(?:“[^”]*”)?）$',body)
+                if tail and verified.get((p.name,start,sums[-1][1]))==tail[1]:
+                    book,title,loc,status=locate('《'+book+'》第'+tail[1]+'頁')
             if book:
                 books.add(book)
                 if title: titles.add(book+'：'+title)
@@ -152,6 +163,7 @@ def stats(rows,col):
 - 每張恰有一個去向。{stats(cards,4)}。
 - [來源定位](逐段定位.tsv)共 {len(segments):,} 筆，一段並列多個出處時分列。{stats(segments,7)}。
 - [書名統計](書名統計.tsv)按卡內書名計算，跨書卡會重複計入。[卡片雜湊](卡片雜湊.tsv)記錄原始位元組。
+- [命學實頁](命學實頁.tsv)逐段核對段尾正文頁與 PDF 短語位置，僅同卡雜湊相符才採用。定位不代表逐字相同，摘要不得當原文引用。
 - [待核對](待核對.tsv)含正常缺載欄位，並非每筆都須人工處理。整卡可搜尋只代表至少一段合格，引用僅限逐段表可搜尋列。有獨立圖表標記且另有錄文時只取錄文，不推論圖中資訊。
 - 保留[單本快照](../階段2試跑/卡片分類.tsv)的 {len(pilot)} 張人工用途。其他先辨純圖表、命例標題或僅例子有實文、步驟，再以規則欄獨立五七言或對句找詩訣，定義優先歸術語。短句、命例與多用途卡仍可能誤分。
 - [同書同頁候選](完全重複候選.tsv) {len(dups)} 筆，僅單一來源、相同單頁、全卡正規化相同才填重複於。暫列第一個檔名供比對，不隱藏任何卡。不同標題可能共用命例，不代表可以刪除。
