@@ -32,6 +32,8 @@ jieyao={(r['卡名'],int(r['起行']),r['篇名'],r['卡片SHA256']):r
 
 chart_text={(r['卡名'],int(r['起行']),r['書名'],r['卡片SHA256']):r
             for r in csv.DictReader((O/'圖文可用片段.tsv').open(),delimiter='\t')}
+yujing={(r['卡名'],int(r['起行']),r['書名'],r['卡片SHA256']):r['狀態']
+        for r in csv.DictReader((O/'玉鏡表名核對.tsv').open(),delimiter='\t')}
 allowed=[]
 
 def locate(h):
@@ -144,7 +146,7 @@ for p in sorted(K.rglob('*.md')):
                 if loc: sources.add((book,loc))
             if not h: status='無來源'
             if not norm(literal): status='圖表待核對' if chart else '無實文'
-            elif chart and not approved and '原文以圖表呈現' not in body.splitlines(): status='圖文混合待核'
+            elif chart and not approved and '原文以圖表呈現' not in body.splitlines(): status=yujing.get((p.name,start,book,sums[-1][1]),'圖文混合待核')
             if status=='可搜尋' and len(norm(literal))>=12:
                 excerpts[norm(literal)].add((book,loc,p.name,start))
             states.add(status)
@@ -191,6 +193,7 @@ def stats(rows,col):
 - 每張恰有一個去向。{stats(cards,4)}。
 - [來源定位](逐段定位.tsv)共 {len(segments):,} 筆，一段並列多個出處時分列。{stats(segments,7)}。
 - [書名統計](書名統計.tsv)按卡內書名計算，跨書卡會重複計入。[卡片雜湊](卡片雜湊.tsv)記錄原始位元組。
+- [玉鏡表名核對](玉鏡表名核對.tsv)僅比對表題及列項，表名待核及圖表待核對均不可引用。
 - [圖文搜尋範圍](圖文搜尋範圍.tsv)列出的段落只可搜尋所列字串，表中值未提取。
 - [捷要實頁](捷要實頁.tsv)按卡片雜湊、起行與篇名定位，短語核實不代表全文照錄。
 - [命學實頁](命學實頁.tsv)逐段核對段尾正文頁與 PDF 短語位置，僅同卡雜湊相符才採用。另見[命學段落複核](命學段落複核.tsv)，由原頁定位無段尾頁碼的摘要，例證範圍待核者不開放。定位不代表逐字相同，摘要不得當原文引用。
