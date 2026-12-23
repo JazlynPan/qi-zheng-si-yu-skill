@@ -14,8 +14,10 @@ with fitz.open(pdf) as doc:
 assert len(pages)==15
 expected={(r[0],r[2],r[5]) for r in read(O/'逐段定位.tsv') if r[4]==book and r[7]!='無實文'}
 expected={k for k in expected if not (D.parent/"qi-zheng-si-yu/knowledge"/k[0]).read_text().splitlines()[int(k[1])-1].startswith("《五星捷要便覽》第")}
-hold={('奴僕宮.md','17'):'轉字待核',('巳宮.md','11'):'原字待核',('酉宮.md','11'):'適用範圍待核'}
+hold={('巳宮.md','11'):'原字待核',('酉宮.md','11'):'適用範圍待核'}
 rows=[]
+if "奔馳道路" not in (D.parent/"qi-zheng-si-yu/knowledge/奴僕宮.md").read_text().splitlines()[18] or "奔驰道路" not in pages[4]:
+    hold["奴僕宮.md","17"]="轉字待核"
 for r in read(Path(sys.argv[2])):
     if not r or r[0]=='卡片檔名':continue
     n,i,title,loc,_,phrase,kind,_,source=r
