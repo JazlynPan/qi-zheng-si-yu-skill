@@ -41,13 +41,16 @@ for b,loc,n,i,j,*_ in queue:
     elif b==books[2] and k==('卦祿.md',28):loc='12頁'
     elif b==books[2] and k==('天元.md',39):state='表名待核'
     elif b==books[3] and k==('三德叢集.md',23):state='例證範圍待核'
-    elif b==books[3] and k==('立命泊度.md',25):state='原字待核'
+    elif b==books[3] and k==('立命泊度.md',25):
+        if '亥山己向兼壬丙' in p.read_text().splitlines()[26]:loc='56頁'
+        else:state='原字待核'
     elif b==books[4] and k==('量天尺.md',11):loc='7頁'
     elif b==books[4] and k==('擎天地遊圖.md',11):state='圖表待核對'
     else:continue
     if state=='可搜尋':
         body=''.join(p.read_text().splitlines()[int(i):int(j)])
         text=body.replace('原文以圖表呈現。','').split('；具體對應')[0]
+        if n=='立命泊度.md':text='亥山己向兼壬丙'
         if n=='卦祿.md':text=text.split('2. ')[0].strip()
         assert text and text in body and '圖表' not in text
         if n=='恩難仇用.md':assert text.endswith('同類為'+last+'。')
