@@ -133,6 +133,14 @@ for p in sorted(K.rglob('*.md')):
                     _,_,loc,status=locate('《'+book+'》第'+row['PDF實頁']+'頁')
                     if status=='可搜尋' and row['查核']!='定位通過':
                         status=row['查核']
+                    # 兩卡的末句都沒有明示主語，只保留第 1 頁可定位的摘要。
+                    if title=='辰酉二宮' and start==11 and p.name in ('辰宮.md','酉宮.md'):
+                        literal,sep,rest=body.partition('遇火羅')
+                        assert sep and literal.strip() and rest.strip()=='嫌消爍，逢木克耗，俱無足取。'
+                        literal=literal.strip().rstrip('；')
+                        _,_,loc,status=locate('《'+book+'》第1頁')
+                        assert status=='可搜尋'
+                        allowed.append([p.name,start,book,loc,literal])
             if status=='缺頁待核' and book=='七政四餘命學':
                 tail=re.search(r'（(?:《七政四餘命學》)?正文第([、—0-9]+)頁(?:“[^”]*”)?）$',body)
                 if tail and verified.get((p.name,start,sums[-1][1]))==tail[1]:

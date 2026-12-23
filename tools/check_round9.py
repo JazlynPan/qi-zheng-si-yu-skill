@@ -15,7 +15,12 @@ for book,path,nums in zip(books,sys.argv[2:],[(103,104,113),(109,110,150),(5,6,1
 a=read(Path(sys.argv[1]))
 queue=read(O/'第六輪分流.tsv')
 assert len(a)==12 and {tuple(r[:6]) for r in a}=={tuple(r[:6]) for r in queue if r[2] in ('太陰退神.md','恩難仇用.md')}
-print('分享頁雜湊相符',sha(Path(sys.argv[1]))=='319df8fecb045defa81c0c6c0090c30202c621da21c4213af79514f57770c40c')
+assert sha(Path(sys.argv[1]))=='319df8fecb045defa81c0c6c0090c30202c621da21c4213af79514f57770c40c'
+for r in a:
+    assert len(r)==13 and r[-2]=='1654x2339'
+    x,y,u,v=map(int,r[-1].split(','))
+    assert 0<=x<u<=1654 and 0<=y<v<=2339
+print('原始雜湊相符，12 個框均在頁內')
 assert '上半月从朔至望顺行九宫' in pages[103] and '凡人生命，岂有离于太阴乎' in pages[104]
 assert '太阴退神图' in pages[109] and '上半月从朔' not in pages[109] and '一太阴下半月，从望至晦逆' in pages[110]
 assert '卦禄：昼生看日所泊宫，夜生看月所泊宫，对年干取' in pages[12] and '此系卦禄宫' in pages[12]
