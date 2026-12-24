@@ -36,6 +36,10 @@ for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
         適用範圍='其他術數' if '六壬課式' in n else '七政四餘',重複於=dup,引文=seg,鄰句=[])
 assert not limits and set(cards)=={p.name for p in (S/'knowledge').glob('*.md')}
 review = {(r[1], r[0]): r[10] for r in rows(Path('docs/階段3詩訣第27輪.tsv'))}
+for task, name, book, page, section, before, after, quote, status, reason, version in rows(Path('docs/階段3第28輪原頁抽查.tsv')):
+    if task.startswith('任務一') or task.startswith('任務二'):
+        if status in ('待核', '不可作詩訣鄰句'):
+            review[(book, name)] = status
 poem_rows = list(rows(Path('docs/階段3詩訣第26輪.tsv')))
 by_source = {(r[0], r[1], r[3]): r for r in poem_rows}
 for b, h, page, name, prev, nxt, evidence, status in poem_rows:
