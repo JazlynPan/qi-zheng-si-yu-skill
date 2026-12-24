@@ -66,3 +66,6 @@ with Path("docs/階段3詩訣定位.tsv").open("w") as f:
 with (S/'index/cards.jsonl').open('w',encoding='utf8',newline='\n') as out:
     for c in cards.values():
         print(json.dumps(c,ensure_ascii=False,separators=(',',':')),file=out)
+import runpy
+for script in ('build_topics','prepare_search'):
+    runpy.run_path('tools/'+script+'.py')
