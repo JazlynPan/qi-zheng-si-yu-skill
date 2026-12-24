@@ -29,5 +29,16 @@ for r in csv.DictReader(Path('docs/階段3第29輪引用複核.tsv').open(),deli
     item={'id':card_id,'書名':s['書名'],'定位':s['定位'],'起行':s['起行'],'分支':r['分支'],'原句':r['可直接引用的原句']}
     if item not in groups[r['題號']]: groups[r['題號']].append(item)
     break
+for r in csv.DictReader(Path('docs/階段3第30輪引用複核.tsv').open(),delimiter='\t'):
+ if r['狀態'] != '可直引': continue
+ c=cards.get(r['卡片ID']);q=norm(r['原文逐字短句']);want=bounds(r['實際原頁'])
+ if not c or not q or not want: continue
+ for s in c['引文']:
+  p=bounds(s['定位'])
+  if (s['書名']==r['卡片中書名']==r['文件書名'] and p and p[0]<=want[0]<=want[1]<=p[1]
+      and str(s['起行'])==r['卡片引文起行'] and q in norm(s['文字'])):
+   item={'id':c['id'],'書名':s['書名'],'定位':s['定位'],'起行':s['起行'],'分支':r['分支'],'原句':r['原文逐字短句']}
+   if item not in groups[r['題號']]: groups[r['題號']].append(item)
+   break
 with Path('qi-zheng-si-yu/index/topics.jsonl').open('w') as f:
  for k,v in groups.items():print(json.dumps({'題號':k,'證據':v,'狀態':'試用，證據不完整'},ensure_ascii=False,separators=(',',':')),file=f)
