@@ -27,7 +27,18 @@ for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
                 t='\n'.join(lines[int(i)-1:int(j)]).strip()
             if kind=='單句詩訣':
                 poems[b,h].append((int(re.search(r'\d+',p)[0]),n))
+        if t and b=='太黅' and h=='赤黃合度·整理者附文':
+            a,t='整理者附文（不作古籍引文）',''
+        if t and (uid(n),b,int(i)) in {
+            ('bc579d4eab525d9f','七政四餘命學',17),
+            (uid('計都.md'),'唐·洞微歌',51),
+            (uid('天花關.md'),'太黅',11),
+            ('be970ebb11091819','源髓歌',11),
+        }:
+            a,t='引文待勘校',''
         seg.append(dict(書名=b,篇名=h,定位=p,欄位=f,起行=int(i),狀態=a,文字=t))
+    if state=='可搜尋' and not any(s['文字'] for s in seg):
+        state='待我決定'
     raw=n+''.join(s['文字'] for s in seg)
     cards[n]=dict(id=uid(n),標題=n[:-3],類別=kind,來源書名=sorted({s['書名'] for s in seg}),
         涉及星曜=re.findall('太陽|太陰|羅睺|計都|月孛|紫炁|[金木水火土]星',raw),
