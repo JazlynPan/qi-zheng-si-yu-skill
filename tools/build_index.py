@@ -35,6 +35,25 @@ for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
         流派='未標示',檔案路徑='knowledge/'+n,狀態=state if state!='可搜尋' else ('多書同文' if n in multi else '正常'),
         適用範圍='其他術數' if '六壬課式' in n else '七政四餘',重複於=dup,引文=seg,鄰句=[])
 assert not limits and set(cards)=={p.name for p in (S/'knowledge').glob('*.md')}
+review = {(r[1], r[0]): r[10] for r in rows(Path('docs/階段3詩訣第27輪.tsv'))}
+poem_rows = list(rows(Path('docs/階段3詩訣第26輪.tsv')))
+by_source = {(r[0], r[1], r[3]): r for r in poem_rows}
+for b, h, page, name, prev, nxt, evidence, status in poem_rows:
+    if status != '已核' or review.get((b, name), '已核') != '已核':
+        continue
+    for direction, other, reciprocal in [('前', prev, 5), ('後', nxt, 4)]:
+        target = by_source.get((b, h, other))
+        if not target or target[reciprocal] != name:
+            continue
+        if review.get((b, other), '已核') != '已核':
+            continue
+        if name not in cards or other not in cards:
+            continue
+        if not all(any(s['書名'] == b and s['文字'] for s in cards[n]['引文']) for n in (name, other)):
+            continue
+        cards[name]['鄰句'].append({'書名': b, '篇名': h, '方向': direction,
+                                'id': uid(other), '標題': other[:-3],
+                                '路徑': 'knowledge/' + other})
 with Path("docs/階段3詩訣定位.tsv").open("w") as f:
     print("書名\t篇名\t起頁\t卡名",file=f)
     for (b,h),group in sorted(poems.items()):

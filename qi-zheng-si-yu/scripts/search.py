@@ -55,6 +55,8 @@ def search(query,data,limit=10):
     out=[]
     for _,c,ss in sorted(best.values(),key=lambda a:-a[0])[:limit]:
         r={k:c[k] for k in ('id','標題','檔案路徑','狀態','鄰句')}
+        matched_books = {s['書名'] for s in ss}
+        r['鄰句'] = [n for n in r['鄰句'] if n['書名'] in matched_books]
         r['出處']=[s['書名']+' '+s['定位'] for s in ss]
         r['核心概念']='原文未提及'
         for s in ss:
