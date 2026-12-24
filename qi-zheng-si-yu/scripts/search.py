@@ -58,16 +58,28 @@ def load(other=False,query=None):
                     yield c,title,s,fields[2*i+1],fields[2*i+2]
                     continue
                 yield c,title,s,norm(s['文字']),norm(s['書名']+s['篇名'])
-def expand(query):
+def route(query):
     t=norm(query)
     if '罗' in t and '计' in t and '夹' in t and ('身' in t or '命' in t):
-        return '罗计永远相对180度夹辅穿钓'
+        return '進04','罗计永远相对180度夹辅穿钓'
     if '恩' in t and '忌' in t and ('同类' in t or '为恩' in t and '为忌' in t):
-        return '同类为恩同类为忌'
-    return ''
+        return '進07','同类为恩同类为忌'
+    if '朝君' in t and ('划度' in t or '煞星' in t):
+        return '進05','朝君划度'
+    if '庙' in t and any(g in t for g in ('旺','陷','乐宫','入庙')):
+        return '原10','入庙归垣升殿'
+    if '命宫' in t and any(g in t for g in ('无星','没有星','空宫')):
+        return '', '本位无星'
+    return '', ''
 
 def search(query,data=None,limit=10,other=False):
-    extra=expand(query)
+    topic,extra=route(query)
+    refs=set()
+    if topic:
+        for row in (root/'index/topics.jsonl').read_text().splitlines():
+            item=json.loads(row)
+            if item['題號']==topic:
+                refs={(r['id'],r['書名'],r['起行']) for r in item['證據']}
     if data is None:
         data=load(other,query+extra)
     q=norm(query)
@@ -82,11 +94,17 @@ def search(query,data=None,limit=10,other=False):
         if books and not any(b in norm(s['書名']) for b in books):
             continue
         exact=q in title or q in t or q in h
-        if not exact and len(q)<4:
+        if not exact and not extra and len(q)<4:
             continue
         score=100*(q==title)+40*(q in title)+20*exact
         score+=sum(2*(g in title)+3*(g in t)+(g in h) for g in grams)
-        if extra:
+        if len(title)>=2 and title in q:
+            score+=8
+        if extra=='本位无星' and extra in t:
+            score+=22
+        if (c['id'],s['書名'],s['起行']) in refs:
+            score+=12
+        if topic in ('進04','進07'):
             bridges=['罗计永远是相对','夹辅穿钓'] if '罗' in extra else ['同类为恩','同类为忌']
             if any(word in t for word in bridges):
                 score+=60
@@ -102,6 +120,12 @@ def search(query,data=None,limit=10,other=False):
         r={k:c[k] for k in ('id','標題','檔案路徑','狀態','鄰句')}
         matched_books = {s['書名'] for s in ss}
         r['鄰句'] = [n for n in r['鄰句'] if n['書名'] in matched_books]
+        if topic:
+            r['查證提醒']={
+                '進04':'先分清相鄰夾與攔截，講義和古籍分列。',
+                '進05':'同頁並列不足以判定抵消或互不影響。',
+                '進07':'分書列出恩與忌，無祖本證據不得按票數定訛。',
+                '原10':'區分入廟、樂宮及得時條件。'}[topic]
         r['出處']=[s['書名']+' '+s['定位'] for s in ss]
         # 同一張卡可能收錄同書多處。排序最高的引文不可代表全卡。
         sources = [s['書名']+' '+s['定位'] for s in c['引文']
