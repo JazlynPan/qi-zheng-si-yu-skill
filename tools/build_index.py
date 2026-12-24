@@ -1,0 +1,45 @@
+"""從倉庫根目錄執行。只索引階段 2 核准的段落。"""
+import csv, json, hashlib, re
+from collections import defaultdict
+from pathlib import Path
+S=Path('qi-zheng-si-yu')
+D=Path('docs/階段2全庫')
+def rows(p):
+    with p.open(encoding='utf-8-sig') as f:
+        yield from list(csv.reader(f,delimiter='\t'))[1:]
+def uid(n):
+    return hashlib.sha256(n.encode()).hexdigest()[:16]
+limits={(n,i,b,p):t for n,i,b,p,t in rows(D/'圖文搜尋範圍.tsv')}
+multi={r[3] for r in rows(D/'多書同文候選.tsv')}
+parts=defaultdict(list)
+for n,f,i,j,b,h,p,a in rows(D/'逐段定位.tsv'):
+    parts[n].append((f,i,j,b,h,p,a))
+cards={}
+poems=defaultdict(list)
+for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
+    lines=(S/'knowledge'/n).read_text().splitlines()
+    seg=[]
+    for f,i,j,b,h,p,a in parts[n]:
+        t=''
+        if state=='可搜尋' and a=='可搜尋':
+            t=limits.pop((n,i,b,p),None)
+            if t is None:
+                t='\n'.join(lines[int(i)-1:int(j)]).strip()
+            if kind=='單句詩訣':
+                poems[b,h].append((int(re.search(r'\d+',p)[0]),n))
+        seg.append(dict(書名=b,篇名=h,定位=p,欄位=f,起行=int(i),狀態=a,文字=t))
+    raw=n+''.join(s['文字'] for s in seg)
+    cards[n]=dict(id=uid(n),標題=n[:-3],類別=kind,來源書名=sorted({s['書名'] for s in seg}),
+        涉及星曜=re.findall('太陽|太陰|羅睺|計都|月孛|紫炁|[金木水火土]星',raw),
+        涉及宮位=sorted(set(re.findall('(?:命|身|財帛|兄弟|田宅|子女|奴僕|夫妻|疾厄|遷移|官祿|福德|相貌|[子丑寅卯辰巳午未申酉戌亥])宮',raw))),
+        流派='未標示',檔案路徑='knowledge/'+n,狀態=state if state!='可搜尋' else ('多書同文' if n in multi else '正常'),
+        適用範圍='其他術數' if '六壬課式' in n else '七政四餘',重複於=dup,引文=seg,鄰句=[])
+assert not limits and set(cards)=={p.name for p in (S/'knowledge').glob('*.md')}
+with Path("docs/階段3詩訣定位.tsv").open("w") as f:
+    print("書名\t篇名\t起頁\t卡名",file=f)
+    for (b,h),group in sorted(poems.items()):
+        for p,n in sorted(set(group)):
+            print(b,h,p,n,sep="\t",file=f)
+with (S/'index/cards.jsonl').open('w',encoding='utf8',newline='\n') as out:
+    for c in cards.values():
+        print(json.dumps(c,ensure_ascii=False,separators=(',',':')),file=out)
