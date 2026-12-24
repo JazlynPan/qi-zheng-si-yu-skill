@@ -16,5 +16,18 @@ for r in csv.DictReader(Path('docs/階段3四題取證回覆.tsv').open(),delimi
   p=bounds(s['定位'])
   if s['書名']==r['書名'] and p and p[0]<=want[0]<=want[1]<=p[1] and q in norm(s['文字']):
    groups[r['題號']].append({'id':c['id'],'書名':s['書名'],'定位':s['定位'],'起行':s['起行'],'分支':r['分支'],'原句':r['最短原句']});break
+for r in csv.DictReader(Path('docs/階段3第29輪引用複核.tsv').open(),delimiter='\t'):
+ if r['判定'] != '已核': continue
+ q=norm(r['可直接引用的原句']); want=bounds(r['PDF實頁'])
+ if not q or not want: continue
+ for card_id in re.findall(r'[a-f0-9]{16}',r['卡片ID']):
+  c=cards.get(card_id)
+  if not c: continue
+  for s in c['引文']:
+   p=bounds(s['定位'])
+   if s['書名']==r['書名'] and p and p[0]<=want[0]<=want[1]<=p[1] and q in norm(s['文字']):
+    item={'id':card_id,'書名':s['書名'],'定位':s['定位'],'起行':s['起行'],'分支':r['分支'],'原句':r['可直接引用的原句']}
+    if item not in groups[r['題號']]: groups[r['題號']].append(item)
+    break
 with Path('qi-zheng-si-yu/index/topics.jsonl').open('w') as f:
  for k,v in groups.items():print(json.dumps({'題號':k,'證據':v,'狀態':'試用，證據不完整'},ensure_ascii=False,separators=(',',':')),file=f)
