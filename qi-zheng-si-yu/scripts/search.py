@@ -58,6 +58,10 @@ def search(query,data,limit=10):
         matched_books = {s['書名'] for s in ss}
         r['鄰句'] = [n for n in r['鄰句'] if n['書名'] in matched_books]
         r['出處']=[s['書名']+' '+s['定位'] for s in ss]
+        # 同一張卡可能收錄同書多處。排序最高的引文不可代表全卡。
+        sources = [s['書名']+' '+s['定位'] for s in c['引文']
+                   if s['書名'] in matched_books and s['定位'] and s['文字']]
+        r['同書其他可搜尋出處'] = list(dict.fromkeys(x for x in sources if x not in r['出處']))
         r['核心概念']='原文未提及'
         for s in ss:
             if s['文字'] and s['欄位']=='核心概念':
