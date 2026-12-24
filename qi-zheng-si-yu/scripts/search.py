@@ -73,9 +73,19 @@ def search(query,data,limit=10):
     return out
 if __name__=='__main__':
     p=argparse.ArgumentParser()
-    p.add_argument('query')
+    p.add_argument('query', nargs='?')
+    p.add_argument('--topic', choices=['原10','進04','進05','進07'])
     p.add_argument('--other',action='store_true')
     p.add_argument('--limit',type=int,default=10)
     a=p.parse_args()
+    if a.topic:
+        for line in (root/'index/topics.jsonl').open():
+            topic=json.loads(line)
+            if topic['題號']==a.topic:
+                print(json.dumps(topic,ensure_ascii=False))
+                break
+        raise SystemExit
+    if not a.query:
+        p.error('請輸入關鍵詞或指定 --topic')
     for r in search(a.query,load(a.other),a.limit):
         print(json.dumps(r,ensure_ascii=False))
