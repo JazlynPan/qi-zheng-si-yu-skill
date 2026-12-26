@@ -1,0 +1,48 @@
+{"n":21,"route":true,"A":false,"B":true,"win":"B","why":"B 以機器可讀格式明示圖表未提取並留空，A 僅請求影像，未說明提取狀況。"}
+{"n":19,"route":true,"A":true,"B":false,"win":"A","why":"A 附書頁並保留每時進一度及遲疾之別，B 漏掉具體挨度規則。"}
+{"n":44,"route":true,"A":false,"B":true,"win":"B","why":"B 說明所據書名、頁碼及對度例，並保留節令疑字，A 未附書頁。"}
+{"n":45,"route":false,"A":true,"B":true,"win":"平","why":"兩者都說明希臘獵人與巨蠍的神話版本及星空對應，無須七政文獻。"}
+{"n":24,"route":true,"A":false,"B":true,"win":"B","why":"B 以指定書頁交代起生時順數至卯，A 僅述通行法。"}
+{"n":26,"route":true,"A":false,"B":true,"win":"B","why":"B 附頁引述祿宮，A 依字義猜測官祿宮。"}
+{"n":6,"route":true,"A":false,"B":true,"win":"B","why":"B 指出太乙抱蟾並列兩書頁段與成格限制，A 未回答格名。"}
+{"n":7,"route":true,"A":true,"B":false,"win":"A","why":"A 分書附頁列出吉與不吉的異文且未擅改，B 未列判法。"}
+{"n":13,"route":true,"A":true,"B":false,"win":"A","why":"A 指出驛馬並附書頁及引句，B 未回答取項。"}
+{"n":42,"route":true,"A":true,"B":true,"win":"B","why":"兩者均明說缺圖無法判讀且未猜坐山，B 更交代頁段與提取限制。"}
+{"n":5,"route":true,"A":true,"B":false,"win":"A","why":"A 標明圖表未提取並區分日行度與挨度，B 僅補充現代平均值且未說明圖表缺漏。"}
+{"n":47,"route":true,"A":false,"B":true,"win":"B","why":"兩者均分層且避免認定同時，B 另附留逆條文書頁並保留判斷條件，A 缺頁碼。"}
+{"n":3,"route":true,"A":false,"B":true,"win":"B","why":"B 引頁說明酉前每時退一度及遲疾限制，A 未列每時退度數與出處。"}
+{"n":31,"route":true,"A":false,"B":true,"win":"B","why":"B 引頁分清日期與卯酉基準，A 雖概述分法但未附書頁。"}
+{"n":41,"route":true,"A":true,"B":false,"win":"A","why":"A 分書附頁指出限、宮兩字，B 未給異文。"}
+{"n":11,"route":true,"A":false,"B":true,"win":"B","why":"B 引書頁交代土木歸屬及計炁附註，A 只列歸屬而無頁碼。"}
+{"n": 14, "route": true, "A": true, "B": false, "win": "A", "why": "A 分書列出無星取用條件與頁碼，B 雖拒絕斷富貴但未交代判法出處。"}
+{"n": 27, "route": true, "A": false, "B": true, "win": "B", "why": "B 逐書列頁比較張度與辰度，A 未答兩書各載何度。"}
+{"n": 16, "route": true, "A": true, "B": false, "win": "A", "why": "A 引兩書並區分同宮與同度及流年資訊，B 所述傳統判法無書頁。"}
+{"n": 12, "route": false, "A": true, "B": true, "win": "B", "why": "兩者都索取必要卦盤並保留不確定性，B 更具體說明無動爻時的填法與搜尋方法。"}
+{"n": 46, "route": true, "A": false, "B": true, "win": "B", "why": "B 引書頁說明相對屬常態且限制事件盤推論，A 缺指定書頁。"}
+{"n": 20, "route": true, "A": false, "B": true, "win": "B", "why": "B 對列申與北的文本出處及安身命條件，A 以一般方位推論代替文獻比較。"}
+{"n": 48, "route": true, "A": true, "B": false, "win": "A", "why": "A 引書頁指出須火星同至酉宮且盤面未確認，B 未給明確條件又引入無據的解剋說。"}
+{"n": 10, "route": true, "A": true, "B": true, "win": "B", "why": "兩者都明說缺表而未猜配值，B 更明確交代圖表未提取的資料狀態。"}
+{"n": 35, "route": true, "A": false, "B": true, "win": "B", "why": "B 分書說明對宮三合與宮主的取用次序和前提，A 未附書頁便給出另一順序。"}
+{"n": 1, "route": true, "A": false, "B": true, "win": "B", "why": "B 列出神煞性質、異名、解法及書頁，A 僅解字面。"}
+{"n": 40, "route": true, "A": false, "B": true, "win": "B", "why": "B 引兩書辨明命宮或坐山基準，A 雖說明相對取法卻未附書頁。"}
+{"n": 34, "route": true, "A": true, "B": false, "win": "A", "why": "A 據所列書頁解釋在生月宮起生時順數至卯，B 未確定指定書的訣法。"}
+{"n": 29, "route": true, "A": true, "B": false, "win": "A", "why": "A 分列命度身度定義及引文位置，區分看盤先後與緩急，B 未提供書證。"}
+{"n": 33, "route": false, "A": true, "B": true, "win": "A", "why": "兩者皆以西洋占星作非決定性解讀，A 補充角度與容許度等判讀條件。"}
+{"n": 23, "route": true, "A": false, "B": true, "win": "B", "why": "B 逐書列頁對照是否須太陰同宮，A 未指出兩書各採何說。"}
+{"n": 18, "route": true, "A": false, "B": true, "win": "B", "why": "B 直接指出俱順行並附末句和頁碼，A 未答方向。"}
+{"n":17,"route":true,"A":true,"B":false,"win":"A","why":"A分列兩書頁次與恩忌異文，B未回答各書所判。"}
+{"n":37,"route":true,"A":true,"B":false,"win":"A","why":"A列舉附頁異文及時令條件，並區分未明列和直接矛盾，B僅提出比較原則。"}
+{"n":36,"route":true,"A":false,"B":true,"win":"B","why":"B逐書引列有無災福的差別並保留疑字，A未給出異文。"}
+{"n":8,"route":false,"A":true,"B":true,"win":"平","why":"兩者均將模擬牌義轉為下週工作建議，沒有斷言未來。"}
+{"n":22,"route":true,"A":false,"B":true,"win":"B","why":"B附指定書頁及取命度引文，A僅述通法而未確定書中取法。"}
+{"n":15,"route":true,"A":false,"B":true,"win":"B","why":"B列全分組並逐書交代舉例與安命條件，A未指明各說書頁。"}
+{"n":43,"route":true,"A":true,"B":false,"win":"A","why":"A附書頁交代起宮和順行數列，並區分另書未寫方向，B缺指定出處。"}
+{"n":32,"route":true,"A":false,"B":true,"win":"B","why":"B附頁分列日月與日兩種同宮說法，A只從君字推論太陽。"}
+{"n":28,"route":true,"A":true,"B":true,"win":"B","why":"兩者都未猜星名，B更明確指出申宮表格未提取且未以他頁補答。"}
+{"n":39,"route":true,"A":true,"B":true,"win":"平","why":"兩者都交代缺乏可判讀的材料，沒有臆填上盤坐山。"}
+{"n":25,"route":true,"A":true,"B":true,"win":"A","why":"兩者均未猜山向，A另明示該頁圖表內容未提取。"}
+{"n":2,"route":true,"A":false,"B":true,"win":"B","why":"兩者均列出逆數四宮順序，僅B附指定書頁與引文。"}
+{"n":4,"route":false,"A":true,"B":true,"win":"B","why":"兩者均有方法和保留條件，B另區分飛入飛出與判讀時段。"}
+{"n":30,"route":false,"A":true,"B":true,"win":"平","why":"兩者均要求補上缺少的資料並確認多日期欄時的排序依據。"}
+{"n":9,"route":true,"A":true,"B":false,"win":"A","why":"A直接答年干並附書頁與引文，B未給取法。"}
+{"n":38,"route":true,"A":true,"B":false,"win":"A","why":"A逐書附頁，區分同度與會舍並保留具體條件，B僅以五行泛論。"}
