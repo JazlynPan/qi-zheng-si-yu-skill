@@ -93,7 +93,35 @@ def same_passage(card, matches):
                                  '規則起行':rule['起行']})
     return pointers
 
-def search(query,data=None,limit=10,other=False,*,required_term=None):
+def page_lookup(query, other=False):
+    """指定單書實頁時按段落定位，圖表只回傳索引標記。"""
+    match=re.search(r'《([^》]+)》\s*第?\s*([0-9０-９]+)\s*[頁页]', query)
+    if not match or query.count('《')!=1:
+        return None
+    name,page=norm(match[1]),int(match[2])
+    if not name or not page:
+        return '', iter(())
+    text=query[:match.start()]+query[match.end():]
+    def located():
+        for line in (root/'index/cards.jsonl').open():
+            card=json.loads(line)
+            if (card['重複於'] or card['狀態']=='待我決定' or
+                    (not other and card['適用範圍']!='七政四餘')):
+                continue
+            for s in card['引文']:
+                if s['狀態'] not in ('可搜尋','圖表待核對','圖文混合待核'):
+                    continue
+                if '頁' not in s['定位'] or not any(int(a)<=page<=int(b or a)
+                      for a,b in re.findall(r'(\d+)(?:[—–至-](\d+))?',s['定位'])):
+                    continue
+                if name!=norm(s['書名']):
+                    continue
+                if s['狀態']!='可搜尋':
+                    s={**s,'文字':''}
+                yield card,norm(card['標題']),s,norm(s['文字']),norm(s['書名']+s['篇名'])
+    return text,located()
+
+def search(query,data=None,limit=10,other=False,*,required_term=None,card_id=None):
     topic,extra=route(query)
     refs=set()
     if topic:
@@ -101,10 +129,13 @@ def search(query,data=None,limit=10,other=False,*,required_term=None):
             item=json.loads(row)
             if item['題號']==topic:
                 refs={(r['id'],r['書名'],r['起行']) for r in item['證據']}
-    if data is None:
+    page=page_lookup(query,other) if data is None else None
+    if page:
+        query,data=page
+    elif data is None:
         data=load(other,query+extra)
     q=norm(query)
-    if not q:
+    if not q and page is None:
         return []
     books=[norm(x) for x in re.findall('《([^》]+)》',query)]
     if books:
@@ -112,14 +143,20 @@ def search(query,data=None,limit=10,other=False,*,required_term=None):
     grams={q[i:i+2] for i in range(len(q)-1)}
     best={}
     for c,title,s,t,h in data:
+        if card_id and c["id"]!=card_id:
+            continue
         if books and not any(b in norm(s['書名']) for b in books):
             continue
         if required_term and required_term not in t and required_term not in title:
             continue
         exact=q in title or q in t or q in h
-        if not exact and not extra and len(q)<4:
+        if not page and not exact and not extra and len(q)<4:
             continue
         score=100*(q==title)+40*(q in title)+20*exact
+        if page:
+            score+=1
+            if s['狀態'] in ('圖文混合待核','圖表待核對') and any(k in q for k in ('图','表','盘','栏')):
+                score+=50
         score+=sum(2*(g in title)+3*(g in t)+(g in h) for g in grams)
         if len(title)>=2 and title in q:
             score+=8
@@ -171,7 +208,7 @@ def search(query,data=None,limit=10,other=False,*,required_term=None):
                 r['核心概念']=s['文字'].split('。')[0]
                 break
         if all(not s['文字'] for s in ss):
-            r['說明']='此卡原文為圖表，內容未提取'
+            r['說明']='此段原文為圖表，內容未提取' if page else '此卡原文為圖表，內容未提取'
         elif c['狀態']=='多書同文':
             r['說明']='多書同文候選，請逐段確認出處'
         pointers=same_passage(c,ss)
@@ -241,13 +278,13 @@ def evidence(results, query, case_terms=None):
         excerpts=[]
         long_card=len((root/card['檔案路徑']).read_text())>6000
         for s in card['引文']:
-            if s['起行'] not in starts:
+            if s['起行'] not in starts or s['書名']+' '+s['定位'] not in r['出處']:
                 continue
             entry={k:s[k] for k in ('書名','篇名','定位','欄位','起行','狀態','引用限制') if k in s}
             if s['狀態']=='可搜尋' and '只供定位' not in s.get('引用限制',''):
                 body=s['文字']
                 if long_card:
-                    keyword=norm(re.sub('《[^》]+》','',query))
+                    keyword=norm(re.sub(r'《[^》]+》(?:\s*第?\s*[0-9０-９]+\s*[頁页])?', '', query))
                     keywords=[keyword,norm(r.get('別名加查',{}).get('加查',''))]
                     if case_terms:
                         body='\n'.join(t for t in body.splitlines() if all(norm(k) in norm(t) for k in case_terms))
@@ -256,7 +293,7 @@ def evidence(results, query, case_terms=None):
                     entry['節選提醒']='長卡只取含詞段。未見完整條件時，請縮短查詞再查。'
                 if body:
                     entry['文字']=body
-            elif s['狀態']=='圖表待核對':
+            elif s['狀態'] in ('圖表待核對','圖文混合待核'):
                 entry['說明']='原文為圖表，內容未提取'
             excerpts.append(entry)
         output.append({**{k:v for k,v in r.items() if k not in ('核心概念','命中段落','同書其他可搜尋出處')},
@@ -305,10 +342,8 @@ if __name__=='__main__':
     if a.id or a.cases:
         if a.aliases:
             p.error('指定 ID 時請直接查原詞或別名')
-        data=cases(*a.cases) if a.cases else load(a.other,a.query)
-        if a.id:
-            data=filter(lambda row:row[0]['id']==a.id,data)
-        results=search(a.query,data=data,limit=limit)
+        data=cases(*a.cases) if a.cases else None
+        results=search(a.query,data=data,limit=limit,other=a.other,card_id=a.id)
     else:
         results=(expanded_search(a.query,a.limit,a.other,a.debug) if a.aliases
                  else search(a.query,limit=limit,other=a.other))[:limit]
