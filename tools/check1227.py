@@ -15,7 +15,8 @@ old = subprocess.check_output(['git','show','30716923:qi-zheng-si-yu/index/cards
 def cards(lines):
     return {c['id']:c for c in map(json.loads,lines)}
 before=cards(old.splitlines())
-after=cards((root/'index/cards.jsonl').open())
+# 兩次歷史快照間的分類與篇名差異固定，新增及勘校卡另由 audit40.py 驗證。
+after=cards(subprocess.check_output(['git','show','83fdedca:qi-zheng-si-yu/index/cards.jsonl']).splitlines())
 assert before.keys()==after.keys()
 changes=Counter()
 for key,c in after.items():
@@ -30,6 +31,10 @@ for key,c in after.items():
             changes['補篇名']+=1
 assert changes=={'其他術數':11,'補篇名':74},changes
 print(changes)
+live=cards((root/'index/cards.jsonl').open())
+assert after.keys() <= live.keys()
+assert all(c['適用範圍']==live[key]['適用範圍'] for key,c in after.items())
+after=live
 ids=lambda rs:[r['id'] for r in rs]
 key='da839470ac8ff180'
 assert key not in ids(search('四課三傳（六壬）'))
@@ -54,7 +59,7 @@ with (d/'別名試查.tsv').open('w') as f:
     w=csv.writer(f,delimiter='\t',lineterminator='\n')
     w.writerow(['輸入星名','加查星名','原前五保留','補充卡'])
     w.writerows(out)
-public=read(Path('docs/階段3協作/倒排查詢.tsv'))
+public=list(csv.DictReader(subprocess.check_output(['git','show','83fdedca:docs/階段3協作/倒排查詢.tsv']).decode().splitlines(),delimiter='\t'))
 results=[]
 for i,row in enumerate(public,1):
     prev=row['首十ID'].split(',')
@@ -63,7 +68,7 @@ for i,row in enumerate(public,1):
     assert all(after[key]['適用範圍']=='七政四餘' for key in current)
     results.append([i,row['題號'],prev[:5]==current[:5],prev==current,','.join(current)])
 print('前五與前十順序相同',sum(r[2] for r in results),sum(r[3] for r in results),len(results))
-with (d/'既有查詢回放.tsv').open('w') as f:
+with (d/'第40輪查詢回放.tsv').open('w') as f:
     w=csv.writer(f,delimiter='\t',lineterminator='\n')
     w.writerow(['序號','題號','前五同序','前十同序','本次前十ID'])
     w.writerows(results)

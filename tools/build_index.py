@@ -23,6 +23,12 @@ def scope(name):
         return '其他術數'
     return '七政四餘'
 
+# 每筆只作用於特定書及引文起行。勘校後須重新比對，不沿用舊判讀。
+review40={}
+for group,book,_,keys,_,_,_,finding,_ in rows(Path('docs/階段3協作/40_原頁查核183組.tsv')):
+    for key in keys.split('、'):
+        assert (book,key) not in review40
+        review40[book,key]=(group,finding)
 cards={}
 poems=defaultdict(list)
 for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
@@ -47,7 +53,17 @@ for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
             (uid('天花關.md'),'太黅',11),
         }:
             a,t='引文待勘校',''
-        seg.append(dict(書名=b,篇名=h,定位=p,欄位=f,起行=int(i),狀態=a,文字=t))
+        mark=review40.pop((b,uid(n)+'@'+i),None)
+        if mark and (mark[1]=='條件缺失' or mark[0]=='R40-183'):
+            a,t='引文待勘校',''
+        entry=dict(書名=b,篇名=h,定位=p,欄位=f,起行=int(i),狀態=a,文字=t)
+        if mark:
+            entry['原頁核對'],entry['核對結果']=mark
+            if mark[1]=='節述':
+                entry['引用限制']='節述，不得冒充原句'
+            if mark[1]=='字義有別':
+                entry['引用限制']='字義待校，只供定位，不可據以回答'
+        seg.append(entry)
     if state=='可搜尋' and not any(s['文字'] for s in seg):
         state='待我決定'
     raw=n+''.join(s['文字'] for s in seg)
@@ -56,7 +72,7 @@ for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
         涉及宮位=sorted(set(re.findall('(?:命|身|財帛|兄弟|田宅|子女|奴僕|夫妻|疾厄|遷移|官祿|福德|相貌|[子丑寅卯辰巳午未申酉戌亥])宮',raw))),
         流派='未標示',檔案路徑='knowledge/'+n,狀態=state if state!='可搜尋' else ('多書同文' if n in multi else '正常'),
         適用範圍=scope(n),重複於=dup,引文=seg,鄰句=[])
-assert not limits and set(cards)=={p.name for p in (S/'knowledge').glob('*.md')}
+assert not review40 and not limits and set(cards)=={p.name for p in (S/'knowledge').glob('*.md')}
 review = {(r[1], r[0]): r[10] for r in rows(Path('docs/階段3詩訣第27輪.tsv'))}
 # 僅在同書唯一開放段且原篇名空白時採用第 27 輪已核篇題。
 for row in rows(Path('docs/階段3詩訣第27輪.tsv')):

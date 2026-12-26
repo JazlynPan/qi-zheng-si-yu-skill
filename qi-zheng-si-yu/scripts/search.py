@@ -143,6 +143,9 @@ def search(query,data=None,limit=10,other=False,*,required_term=None):
     out=[]
     for _,c,ss in sorted(best.values(),key=lambda a:-a[0])[:limit]:
         r={k:c[k] for k in ('id','標題','檔案路徑','狀態','鄰句')}
+        cautions=[{'起行':s['起行'],'限制':s['引用限制']} for s in ss if '引用限制' in s]
+        if cautions:
+            r['逐段限制']=cautions
         matched_books = {s['書名'] for s in ss}
         matched_sections = {(s['書名'],s['篇名']) for s in ss if s['文字'] and s['篇名']}
         r['鄰句'] = [n for n in r['鄰句'] if (n['書名'],n['篇名']) in matched_sections]
@@ -162,7 +165,7 @@ def search(query,data=None,limit=10,other=False,*,required_term=None):
         r['同書其他可搜尋出處'] = list(dict.fromkeys(x for x in sources if x not in r['出處']))
         r['核心概念']='原文未提及'
         for s in ss:
-            if s['文字'] and s['欄位']=='核心概念':
+            if s['文字'] and s['欄位']=='核心概念' and '引用限制' not in s:
                 r['核心概念']=s['文字'].split('。')[0]
                 break
         if all(not s['文字'] for s in ss):
