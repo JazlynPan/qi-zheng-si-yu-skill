@@ -68,7 +68,7 @@ for i,row in enumerate(public,1):
     assert all(after[key]['適用範圍']=='七政四餘' for key in current)
     results.append([i,row['題號'],prev[:5]==current[:5],prev==current,','.join(current)])
 print('前五與前十順序相同',sum(r[2] for r in results),sum(r[3] for r in results),len(results))
-with (d/'第40輪查詢回放.tsv').open('w') as f:
+with (Path('docs/階段3協作/第41輪/四元修復後查詢回放.tsv')).open('w') as f:
     w=csv.writer(f,delimiter='\t',lineterminator='\n')
     w.writerow(['序號','題號','前五同序','前十同序','本次前十ID'])
     w.writerows(results)
