@@ -1,0 +1,118 @@
+diff --git a/qi-zheng-si-yu/SKILL.md b/qi-zheng-si-yu/SKILL.md
+index 75203edd..86e768b5 100644
+--- a/qi-zheng-si-yu/SKILL.md
++++ b/qi-zheng-si-yu/SKILL.md
+@@ -30,7 +30,7 @@ python scripts/search.py --cases 太陰 命宮 --evidence --limit 1
+ |問題|取證方式|
+ |---|---|
+ |概念、規則、操作|查原詞與書名。讀定義、使用規則與同段例外。步驟逐項標明起點、方向、單位與適用時機，書中沒寫的步驟不補。|
+-|跨書、格局、選擇|拆成每個書名與條件各查一次。核對異文、晝夜、四時、男女、救應及體系。分列差異，不能以書數定正誤。|
++|跨書、格局、選擇|比較、辨義或問條件時先跑 `--compare 詞一 詞二`，每書列一筆同段含全部詞的定位片段。拆查核心詞、原書簡稱與不同條件，優先選定義、相反例與例外，加 `--id 卡片ID --evidence` 核正文，勿引用定位片段。核對異文、晝夜、四時、男女、救應及體系。分列差異，不能以書數定正誤。|
+ |盤面|先依下方流程確認，再查各組星曜、宮位與宿度。|
+ |書名、篇章與版本|查[書籍總覽](references/書籍總覽.md)辨別版本，僅就可查的書目回答。引用條文仍要查卡。|
+
+diff --git a/qi-zheng-si-yu/scripts/search.py b/qi-zheng-si-yu/scripts/search.py
+index a5778954..6b272af1 100644
+--- a/qi-zheng-si-yu/scripts/search.py
++++ b/qi-zheng-si-yu/scripts/search.py
+@@ -311,6 +311,47 @@ def cases(star, palace):
+             and not re.search('六壬|奇門遁甲|太乙神數|紫微斗數|梅花易數|鐵板神數|六爻納甲', row[2]['文字'])
+             and any(all(t in norm(line) for t in terms) for line in row[2]['文字'].splitlines()))
+
++def compare(terms,limit=10,card_id=None,details=False):
++    """每書取一個同段命中的候選。以原句片段定位，不合併各書。"""
++    words=list(dict.fromkeys(norm(x) for x in terms))
++    if not all(words) or not words:
++        raise ValueError('請輸入實詞')
++    anchor=max(words,key=len)
++    by_book={}
++    for c,title,s,t,_ in load(False,anchor if len(anchor)>1 else None):
++        if card_id and c['id']!=card_id:
++            continue
++        if s['狀態']!='可搜尋' or s.get('引用限制') or not all(w in t for w in words):
++            continue
++        body=re.sub(r'^《[^\n]+[：:]\s*','',s['文字'])
++        # 拒絕僅在書名或篇題出現的詞。保留原文及原字。
++        if not all(w in norm(body) for w in words):
++            continue
++        def relevance(line):
++            text=norm(line)
++            count=sum(w in text for w in words)
++            defined=any(w+'者' in text or w+'即' in text for w in words)
++            close=len(words)>1 and ''.join(words) in text
++            return count,close,defined,defined and text.startswith(tuple(words))
++        line=max(body.splitlines(),key=relevance)
++        score=(*relevance(line),title in words,sum(w in title for w in words),
++               s['欄位']=='使用規則',-len(body))
++        book=s['書名']
++        if book not in by_book or score>by_book[book][0]:
++            by_book[book]=(score,c,s,line)
++    results=[]
++    for _,c,s,line in sorted(by_book.values(),key=lambda x:x[0],reverse=True)[:limit]:
++        pos=max(range(0,len(line),24),key=lambda i:relevance(line[i:i+48]),default=0)
++        r={k:c[k] for k in ('id','標題','檔案路徑','狀態')}
++        r.update(出處=[s['書名']+' '+s['定位']],引文起行=[s['起行']],定位片段=line[pos:pos+48])
++        if details:
++            r['引文']=[s]
++            if (root/c['檔案路徑']).stat().st_size>6000 and len((root/c['檔案路徑']).read_text())>6000:
++                body='\n'.join(x for x in s['文字'].splitlines() if any(w in norm(x) for w in words))
++                r['引文']=[{**s,'文字':body,'節選提醒':'長卡只取含詞段，勿當成連續原句。'}]
++        results.append(r)
++    return results
++
+ if __name__=='__main__':
+     p=argparse.ArgumentParser()
+     p.add_argument('query', nargs='?')
+@@ -322,9 +363,16 @@ if __name__=='__main__':
+     p.add_argument('--evidence',action='store_true',help='只讀命中的開放引文，最多五張')
+     p.add_argument('--id',help='限本次查詞命中的卡片 ID')
+     p.add_argument('--cases',nargs=2,metavar=('星曜','宮位'),help='查含兩詞的命例候選')
++    p.add_argument('--compare',nargs='+',help='分書找同段含全部實詞的引文，每書一筆')
+     a=p.parse_args()
+     if a.limit<1:
+         p.error('筆數須大於零')
++    if a.compare:
++        if a.query or a.cases or a.topic or a.other or a.aliases or not all(map(norm,a.compare)):
++            p.error('--compare 只接受實詞、--limit、--id 與 --evidence')
++        for r in compare(a.compare,min(5,a.limit) if a.evidence else a.limit,a.id,a.evidence):
++            print(json.dumps(r,ensure_ascii=False))
++        raise SystemExit
+     if a.cases and (a.query or a.aliases or a.topic or a.other):
+         p.error('--cases 只用於七政四餘命例，請另查一般關鍵詞')
+     if a.cases:
+diff --git a/tools/test_compare.py b/tools/test_compare.py
+new file mode 100644
+index 00000000..fa69074b
+--- /dev/null
++++ b/tools/test_compare.py
+@@ -0,0 +1,30 @@
++"""跨書候選的隔離、去重、引用與回溯測試。"""
++from pathlib import Path
++import sys,json,subprocess
++skill=Path('qi-zheng-si-yu')
++def run(*args):
++    output=subprocess.check_output([sys.executable,skill/'scripts/search.py','--compare',*args],text=True)
++    return list(map(json.loads,output.splitlines()))
++index={c['id']:c for c in map(json.loads,(skill/'index/cards.jsonl').open())}
++for word in ['太陰','官祿','命宮','月孛','行限']:
++    results=run(word)
++    assert 1<len(results)<=10
++    books=set()
++    for r in results:
++        c=index[r['id']]
++        assert not c['重複於'] and c['適用範圍']=='七政四餘' and c['狀態']!='待我決定'
++        s=next(s for s in c['引文'] if s['起行'] in r['引文起行'] and s['書名']+' '+s['定位'] in r['出處'])
++        assert s['狀態']=='可搜尋' and not s.get('引用限制') and r['定位片段'] in s['文字']
++        assert s['書名'] not in books
++        books.add(s['書名'])
++    print(word,len(books))
++assert run('太阴','命宫')==run('太陰','命宮')
++assert run('找不到的冷僻假詞')==[]
++assert run('唐沈芝雲拱卬','--id','674facdbe2d1ccb0')==[]
++rows=run('太陰','命宮','--evidence','--limit','12')
++assert 0<len(rows)<=5
++for r in rows:
++    assert len(r['引文'])==1
++    s=r['引文'][0]
++    assert s['書名']+' '+s['定位']==r['出處'][0] and s['狀態']=='可搜尋'
++print('通過')

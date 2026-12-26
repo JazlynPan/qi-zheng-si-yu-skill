@@ -45,3 +45,15 @@ else:
         tally.append([qs[n-1]['id'],status('舊','B' if k=='A' else 'A'),status('新',k),
                       '平' if v['win']=='平' else '勝' if v['win']==k else '負',v['why']])
     write('計票.tsv',tally)
+
+if len(sys.argv)==1 and (folder/'複測盲評.jsonl').exists():
+    import json
+    answers=list(map(json.loads,(folder/'複測舊新.jsonl').read_text().splitlines()))
+    vote=numbered(folder/'複測盲評.jsonl')[40]
+    assert [a['n'] for a in answers]==[40,40]
+    retry=[rows[0]+['盲評合格','偏好']]
+    for a,label,side in zip(answers,'舊新','AB'):
+        r=assess(qs,{40:a})[39]
+        count=len(set(re.findall('[a-f0-9]{16}',a['answer'])))
+        retry.append([r[1],40,'B',label,r[-1],r[-2] or '—',count,r[7],vote[side],vote['win']==side])
+    write('複測計票.tsv',retry)
