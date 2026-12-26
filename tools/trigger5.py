@@ -5,9 +5,11 @@ from pathlib import Path
 p=argparse.ArgumentParser()
 p.add_argument('action',choices=['prepare','score'])
 p.add_argument('directory',type=Path)
+p.add_argument('--phase6',action='store_true',help='另存階段六觸發測試')
 a=p.parse_args()
 root=Path(__file__).resolve().parents[1]
 folder=root/'evals/5'
+output=root/'evals/6/觸發' if a.phase6 else folder
 if a.directory.resolve().is_relative_to(root):
     p.error('題檔必須在倉庫之外')
 with (folder/'觸發請求.tsv').open() as f:
@@ -32,7 +34,7 @@ for n in range(1,4):
         continue
     if (path/'q.json').read_bytes()!=b:
         raise ValueError('實跑題檔與指定版本不同')
-    result=json.loads((folder/'原答'/f'{n}.json').read_text())
+    result=json.loads((output/'原答'/f'{n}.json').read_text())
     if result['sha256']!=hashlib.sha256(b).hexdigest():
         raise ValueError('題檔版本不符')
     ans=result['answers']
@@ -43,7 +45,7 @@ for n in range(1,4):
         target=row['目標']
         out.append([n,row['編號'],row['類型'],target,predicted,int(predicted==target)])
 if out:
-    with (folder/'計票.tsv').open('w') as f:
+    with (output/'計票.tsv').open('w') as f:
         w=csv.writer(f,delimiter='\t',lineterminator='\n')
         w.writerow(['次序','題號','類型','目標','實際','通過'])
         w.writerows(sorted(out))
