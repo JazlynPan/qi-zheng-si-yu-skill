@@ -42,8 +42,8 @@ for r in tasks:
         s=segments[cid,int(start)]
         assert s["書名"]==r["書名"] and s["定位"]==r["實頁範圍"]
         if r["組號"] in {"R40-004","R40-020","R40-024","R40-026","R40-045"}:
-            assert s["原頁核對"]==r["組號"] and s["核對結果"]=="條件缺失"
-            assert not s["文字"] and s["狀態"]=="引文待勘校"
+            assert s["原頁核對"]==r["組號"] and s["核對結果"]=="原頁已修復"
+            assert s["文字"] and s["狀態"]=="可搜尋"
         else:
             assert s["文字"]
         assert ref not in seen

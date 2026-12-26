@@ -25,6 +25,7 @@ def scope(name):
 
 # 每筆只作用於特定書及引文起行。勘校後須重新比對，不沿用舊判讀。
 review40={}
+repairs42={r['組號']:r for r in json.loads(Path('docs/勘校修訂/第42輪/六組修訂.json').read_text())}
 for group,book,_,keys,_,_,_,finding,_ in rows(Path('docs/階段3協作/40_原頁查核183組.tsv')):
     for key in keys.split('、'):
         assert (book,key) not in review40
@@ -49,7 +50,6 @@ for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
             a,t='整理者附文（不作古籍引文）',''
         if t and (uid(n),b,int(i)) in {
             ('bc579d4eab525d9f','七政四餘命學',17),
-            (uid('計都.md'),'唐·洞微歌',51),
             (uid('天花關.md'),'太黅',11),
         }:
             a,t='引文待勘校',''
@@ -59,7 +59,11 @@ for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
                 raise ValueError('四元與已核版本不同，請重核原頁')
             mark=(mark[0],'原頁已修復')
         if mark and mark[1]=='條件缺失':
-            a,t='引文待勘校',''
+            repair=repairs42.pop(mark[0],None)
+            if repair and repair['定位']==uid(n)+'@'+i and t.partition('：\n\n')[2]==repair['核准段落']:
+                mark=(mark[0],'原頁已修復')
+            else:
+                a,t='引文待勘校',''
         entry=dict(書名=b,篇名=h,定位=p,欄位=f,起行=int(i),狀態=a,文字=t)
         if mark:
             entry['原頁核對'],entry['核對結果']=mark
@@ -86,7 +90,7 @@ for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
         涉及宮位=sorted(set(re.findall('(?:命|身|財帛|兄弟|田宅|子女|奴僕|夫妻|疾厄|遷移|官祿|福德|相貌|[子丑寅卯辰巳午未申酉戌亥])宮',raw))),
         流派='未標示',檔案路徑='knowledge/'+n,狀態=state if state!='可搜尋' else ('多書同文' if n in multi else '正常'),
         適用範圍=scope(n),重複於=dup,引文=seg,鄰句=[])
-assert not review40 and not limits and set(cards)=={p.name for p in (S/'knowledge').glob('*.md')}
+assert not repairs42 and not review40 and not limits and set(cards)=={p.name for p in (S/'knowledge').glob('*.md')}
 review = {(r[1], r[0]): r[10] for r in rows(Path('docs/階段3詩訣第27輪.tsv'))}
 # 僅在同書唯一開放段且原篇名空白時採用第 27 輪已核篇題。
 for row in rows(Path('docs/階段3詩訣第27輪.tsv')):

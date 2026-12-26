@@ -36,22 +36,33 @@ def norm(t):
     return re.sub('[^一-鿿]','',cc.convert(t))
 rows=list(csv.DictReader(source.open(),delimiter='\t'))
 assert [r['組號'] for r in rows]==['R40-'+x for x in cuts]
+repairs={r['組號']:r for r in json.loads(Path('docs/勘校修訂/第42輪/六組修訂.json').read_text())}
 evidence=[]
 for r in rows:
     cid,start=r['卡片ID@起行'].split('@')
     card=cards[cid]
     p=Path('qi-zheng-si-yu')/card['檔案路徑']
-    assert str(p)==r['卡片檔名'] and p.read_text().splitlines()[int(start)+1]==r['現卡原文']
+    repair=repairs.pop(r['組號'])
+    assert str(p)==r['卡片檔名'] and repair['舊全文'].splitlines()[int(start)+1]==r['現卡原文']
+    assert hashlib.sha256(repair['舊全文'].encode()).hexdigest()==repair['舊SHA256']
+    check(p,repair['新SHA256'])
+    expected=repair['舊全文'].splitlines(True)
+    expected[int(start)+1]=repair['核准段落']+'\n'
+    assert ''.join(expected)==repair['新全文']==p.read_text()
     seg,=[s for s in card['引文'] if s['起行']==int(start)]
-    assert seg['原頁核對']==r['組號'] and seg['狀態']=='引文待勘校' and not seg['文字']
+    assert seg['原頁核對']==r['組號'] and seg['狀態']=='可搜尋' and seg['文字'].endswith(repair['核准段落'])
     img=r['原頁截圖檔名'].split('（另')[0]
     assert (d/'crops'/img).is_file()
+    proposed=[]
     for n,left,right in cuts[r['組號'][-3:]]:
         text=page(dong,n)
         assert text.count(left)==1
         a=text.index(left)
         excerpt=text[a:text.index(right,a)+len(right)]
+        proposed.append(excerpt)
         evidence.append([r['組號'],p.name,start,n,excerpt,'crops/'+img])
+    assert cc.convert(re.sub(r'【第[0-9]+頁】','',repair['核准段落']))==cc.convert(''.join(proposed))
+assert not repairs
 x=cards['8f59da163df63f04']
 short,full=[s for s in x['引文'] if s['起行'] in (38,42)]
 assert not short['文字'] and short['狀態']=='同卡另有完整引文'

@@ -43,10 +43,10 @@ for card in map(json.loads,(K.parent/'index/cards.jsonl').open()):
             assert hashlib.sha256(rev['舊全文'].encode()).hexdigest()==rev['舊SHA256']
             assert s['狀態']=='可搜尋' and s['核對結果']=='原頁已修復' and '引用限制' not in s
             assert s['文字'].splitlines()[2:]==['仁元年干取','祿元祿宮取','貴元驛馬取','壽元納音取']
+        elif r['判定']=='條件缺失':
+            assert s['文字'] and s['狀態']=='可搜尋' and s['核對結果']=='原頁已修復'
         else:
             assert s['核對結果']==r['判定']
-        if r['判定']=='條件缺失':
-            assert not s['文字'] and s['狀態']=='引文待勘校'
         if s['核對結果'] in ('字義有別','節述') and s['文字']:
             assert s['引用限制']
         report.append([r['組號'],key,card['標題'],r['書名'],r['實頁'],s['核對結果'],s['狀態'],s.get('引用限制','—')])
