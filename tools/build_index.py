@@ -68,6 +68,16 @@ for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
             if mark[1]=='字義有別':
                 entry['引用限制']='字義待校，只供定位，不可據以回答'
         seg.append(entry)
+    # 第42輪核對《三辰通載》308頁。只在完整引文仍開放時隱去同卡的短引。
+    if n=='行年.md':
+        examples=[s for s in seg if s['書名']=='三辰通載' and s['欄位']=='原文例子'
+                  and s['篇名']=='論洞微行年小限' and s['文字']]
+        ending='日短月虧仍有災，用茲可以推餘位。'
+        for short in examples:
+            if short['文字'].endswith('月遇初生吉無比。') and any(
+                    full['定位']==short['定位'] and full['文字']==short['文字']+ending
+                    for full in examples):
+                short.update(狀態='同卡另有完整引文',文字='')
     if state=='可搜尋' and not any(s['文字'] for s in seg):
         state='待我決定'
     raw=n+''.join(s['文字'] for s in seg)
