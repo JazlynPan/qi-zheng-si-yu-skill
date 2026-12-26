@@ -33,7 +33,7 @@ def run(source, out):
             full=int(any(all(t in seg for t in terms) for seg in evidence)) if terms else '-'
             clue=int(any(any(t in seg for t in terms) and any(m in seg for m in
                        ('反','若','却','救','但','解','除','惟','则')) for seg in evidence)) if terms else '-'
-            w.writerow([row['id'],row['category'],len(terms),matched,full,forbidden,bad,clue,','.join(r['id'] for r in found)])
+            w.writerow([row['id'],row['category'],len(terms),matched,full,forbidden,bad,clue,','.join(r['id'] for r in found) or '—'])
 
 if __name__=='__main__':
     run(Path(sys.argv[1]), Path(sys.argv[2]))

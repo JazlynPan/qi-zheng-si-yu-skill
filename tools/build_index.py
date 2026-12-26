@@ -16,6 +16,13 @@ for n,f,i,j,b,h,p,a in rows(D/'逐段定位.tsv'):
     parts[n].append((f,i,j,b,h,p,a))
 # 第39輪：同一待勘校段落分見多張卡，只比對同書同頁的完整段落。
 pending_poem='\n'.join((S/'knowledge/六合（源髓歌三命部）.md').read_text().splitlines()[10:14]).strip()
+def scope(name):
+    # 限於標題明標附帶術數的專卡。合參或正文只提及六壬的卡片另查。
+    if '六壬課式' in name or name.endswith(('（六壬）.md', '（霍氏正編附帶六壬）.md',
+                                    '（霍氏正編選擇附帶術數）.md')):
+        return '其他術數'
+    return '七政四餘'
+
 cards={}
 poems=defaultdict(list)
 for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
@@ -48,9 +55,17 @@ for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
         涉及星曜=re.findall('太陽|太陰|羅睺|計都|月孛|紫炁|[金木水火土]星',raw),
         涉及宮位=sorted(set(re.findall('(?:命|身|財帛|兄弟|田宅|子女|奴僕|夫妻|疾厄|遷移|官祿|福德|相貌|[子丑寅卯辰巳午未申酉戌亥])宮',raw))),
         流派='未標示',檔案路徑='knowledge/'+n,狀態=state if state!='可搜尋' else ('多書同文' if n in multi else '正常'),
-        適用範圍='其他術數' if '六壬課式' in n else '七政四餘',重複於=dup,引文=seg,鄰句=[])
+        適用範圍=scope(n),重複於=dup,引文=seg,鄰句=[])
 assert not limits and set(cards)=={p.name for p in (S/'knowledge').glob('*.md')}
 review = {(r[1], r[0]): r[10] for r in rows(Path('docs/階段3詩訣第27輪.tsv'))}
+# 僅在同書唯一開放段且原篇名空白時採用第 27 輪已核篇題。
+for row in rows(Path('docs/階段3詩訣第27輪.tsv')):
+    name, book, _, section = row[:4]
+    if row[10] != '已核' or not section:
+        continue
+    matches=[s for s in cards[name]['引文'] if s['書名']==book and s['文字']]
+    if len(matches)==1 and not matches[0]['篇名']:
+        matches[0]['篇名']=section
 for task, name, book, page, section, before, after, quote, status, reason, version in rows(Path('docs/階段3第28輪原頁抽查.tsv')):
     if task.startswith('任務一') or task.startswith('任務二'):
         if status in ('待核', '不可作詩訣鄰句'):
@@ -68,7 +83,9 @@ for b, h, page, name, prev, nxt, evidence, status in poem_rows:
             continue
         if name not in cards or other not in cards:
             continue
-        if not all(any(s['書名'] == b and s['文字'] for s in cards[n]['引文']) for n in (name, other)):
+        if cards[name]['適用範圍'] != cards[other]['適用範圍']:
+            continue
+        if not all(any(s['書名'] == b and s['篇名'] == h and s['文字'] for s in cards[n]['引文']) for n in (name, other)):
             continue
         cards[name]['鄰句'].append({'書名': b, '篇名': h, '方向': direction,
                                 'id': uid(other), '標題': other[:-3],

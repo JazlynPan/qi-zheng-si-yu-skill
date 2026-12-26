@@ -72,7 +72,26 @@ def route(query):
         return '', '本位无星'
     return '', ''
 
-def search(query,data=None,limit=10,other=False):
+def same_passage(card, matches):
+    # 只連到本卡、同書篇及同頁範圍內重收短句的規則，不把鄰卡視為原段。
+    pointers=[]
+    for s in matches:
+        if s['欄位']!='核心概念' or not s['文字']:
+            continue
+        short=norm(s['文字'].partition('\n')[2])
+        if not 5<=len(short)<80:
+            continue
+        for rule in card['引文']:
+            if (rule['欄位']!='使用規則' or not rule['文字'] or
+                    any(s[k]!=rule[k] for k in ('書名','篇名','定位'))):
+                continue
+            body=norm(rule['文字'].partition('\n')[2])
+            if len(body)>len(short) and body.startswith(short):
+                pointers.append({'書名':s['書名'],'定位':s['定位'],'概念起行':s['起行'],
+                                 '規則起行':rule['起行']})
+    return pointers
+
+def search(query,data=None,limit=10,other=False,*,required_term=None):
     topic,extra=route(query)
     refs=set()
     if topic:
@@ -92,6 +111,8 @@ def search(query,data=None,limit=10,other=False):
     best={}
     for c,title,s,t,h in data:
         if books and not any(b in norm(s['書名']) for b in books):
+            continue
+        if required_term and required_term not in t and required_term not in title:
             continue
         exact=q in title or q in t or q in h
         if not exact and not extra and len(q)<4:
@@ -123,7 +144,8 @@ def search(query,data=None,limit=10,other=False):
     for _,c,ss in sorted(best.values(),key=lambda a:-a[0])[:limit]:
         r={k:c[k] for k in ('id','標題','檔案路徑','狀態','鄰句')}
         matched_books = {s['書名'] for s in ss}
-        r['鄰句'] = [n for n in r['鄰句'] if n['書名'] in matched_books]
+        matched_sections = {(s['書名'],s['篇名']) for s in ss if s['文字'] and s['篇名']}
+        r['鄰句'] = [n for n in r['鄰句'] if (n['書名'],n['篇名']) in matched_sections]
         if topic:
             r['查證提醒']={
                 '進04':'先分清相鄰夾與攔截，講義和古籍分列。',
@@ -147,15 +169,56 @@ def search(query,data=None,limit=10,other=False):
             r['說明']='此卡原文為圖表，內容未提取'
         elif c['狀態']=='多書同文':
             r['說明']='多書同文候選，請逐段確認出處'
+        pointers=same_passage(c,ss)
+        if pointers:
+            r['同段規則']=pointers
+        if any(re.search('濤注|涛注|整理者附文|編者按',s['文字']) for s in ss):
+            r['引文提醒']='含整理者文字，須區分正文與按語，無法分清時不直引。'
+        if any(re.search('六壬|奇門遁甲|太乙神數|紫微斗數|梅花易數|鐵板神數|六爻納甲',s['文字']) for s in ss):
+            r['範圍提醒']='命中其他術數字樣，先核對語境，不作七政四餘通則。'
         if len((root/c['檔案路徑']).read_text())>6000:
             r['命中段落']=[p for s in ss for p in s['文字'].splitlines() if q in norm(p)]
         out.append(r)
     return out
+def query_aliases():
+    for line in (root/'references/query_aliases.md').read_text().splitlines():
+        if line.startswith('|'):
+            fields=line.strip('|').split('|')
+            if len(fields)==5 and fields[3].isdigit():
+                yield fields
+
+def expanded_search(query,limit=10,other=False,debug=False):
+    """保留原查詢，限一次加查。只擴展第一個符合的詞，避免任意組合。"""
+    primary=search(query,limit=limit,other=other)
+    pieces=re.split(r'(《[^》]*》)',query)
+    for term,alt,cid,start,_ in query_aliases():
+        pattern='|'.join(map(re.escape,sorted({term,cc.convert(term)})))
+        if not any(re.search(pattern,x) for x in pieces[::2]):
+            continue
+        sub=''.join(re.sub(pattern,alt,x) if i%2==0 else x for i,x in enumerate(pieces))
+        secondary=search(sub,limit=limit,other=other,required_term=norm(alt))
+        if debug:
+            import sys
+            print(json.dumps({'原查詢':query,'加查':sub,'依據':[cid,int(start)],
+                              '原前五':[r['id'] for r in primary[:5]],
+                              '加查前五':[r['id'] for r in secondary[:5]]},ensure_ascii=False),file=sys.stderr)
+        # 預留至多兩席供補充，不動原前五順位。原查詢的證據不可換成別名命中段。
+        seen={r['id'] for r in primary}
+        more=[r for r in secondary if r['id'] not in seen
+              and r.get('說明')!='此卡原文為圖表，內容未提取'][:2]
+        keep=max(min(5,limit),limit-len(more))
+        for r in more:
+            r['別名加查']={'輸入':term,'加查':alt,'依據卡':cid,'起行':int(start)}
+        return (primary[:keep]+more)[:limit]
+    return primary
+
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('query', nargs='?')
     p.add_argument('--topic', choices=['原10','進04','進05','進07'])
     p.add_argument('--other',action='store_true')
+    p.add_argument('--aliases',action='store_true',help='另查有明文依據的星名，保留原前五')
+    p.add_argument('--debug',action='store_true',help='顯示別名查詢及前五筆 ID')
     p.add_argument('--limit',type=int,default=10)
     a=p.parse_args()
     if a.topic:
@@ -167,5 +230,7 @@ if __name__=='__main__':
         raise SystemExit
     if not a.query:
         p.error('請輸入關鍵詞或指定 --topic')
-    for r in search(a.query,limit=a.limit,other=a.other):
+    results=(expanded_search(a.query,a.limit,a.other,a.debug) if a.aliases
+             else search(a.query,limit=a.limit,other=a.other))
+    for r in results:
         print(json.dumps(r,ensure_ascii=False))
