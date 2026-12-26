@@ -100,6 +100,10 @@ def search(query,data=None,limit=10,other=False):
         score+=sum(2*(g in title)+3*(g in t)+(g in h) for g in grams)
         if len(title)>=2 and title in q:
             score+=8
+        # 僅限詢問疾厄，避免將疾厄條文排在一般命身度定義之前。
+        if ('命度' in q and '身度' in q and ('疾厄' in q or '带疾' in q)
+                and '先看命度身度' in t and ('带疾' in t or '疾厄' in t)):
+            score+=20
         if extra=='本位无星' and extra in t:
             score+=22
         if (c['id'],s['書名'],s['起行']) in refs:
@@ -126,6 +130,9 @@ def search(query,data=None,limit=10,other=False):
                 '進05':'同頁並列不足以判定抵消或互不影響。',
                 '進07':'分書列出恩與忌，無祖本證據不得按票數定訛。',
                 '原10':'區分入廟、樂宮及得時條件。'}[topic]
+        r['引文起行']=[s['起行'] for s in ss]
+        if '命度' in q and '身度' in q and any(s['書名']=='司臺曆數袖裡璇璣' and '先看命度身度' in norm(s['文字']) and '疾厄' in s['文字'] for s in ss):
+            r['查證提醒']='此處論疾厄，命度與身度並看，未指定兩者之間的先後。'
         r['出處']=[s['書名']+' '+s['定位'] for s in ss]
         # 同一張卡可能收錄同書多處。排序最高的引文不可代表全卡。
         sources = [s['書名']+' '+s['定位'] for s in c['引文']

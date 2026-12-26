@@ -14,6 +14,8 @@ multi={r[3] for r in rows(D/'多書同文候選.tsv')}
 parts=defaultdict(list)
 for n,f,i,j,b,h,p,a in rows(D/'逐段定位.tsv'):
     parts[n].append((f,i,j,b,h,p,a))
+# 第39輪：同一待勘校段落分見多張卡，只比對同書同頁的完整段落。
+pending_poem='\n'.join((S/'knowledge/六合（源髓歌三命部）.md').read_text().splitlines()[10:14]).strip()
 cards={}
 poems=defaultdict(list)
 for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
@@ -27,13 +29,15 @@ for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
                 t='\n'.join(lines[int(i)-1:int(j)]).strip()
             if kind=='單句詩訣':
                 poems[b,h].append((int(re.search(r'\d+',p)[0]),n))
-        if t and b=='太黅' and h=='赤黃合度·整理者附文':
+        if b=='源髓歌' and p=='2—2頁' and t==pending_poem and '源髓歌雲：滾滾桃花遂水飄' in t:
+            a,t='引文待勘校',''
+        # 第13頁題下明註為整理者用 AI 概括的文字，原表並未轉錄。
+        if t and b=='太黅' and p=='13頁' and h in ('赤黃合度·整理者附文','赤黃合度'):
             a,t='整理者附文（不作古籍引文）',''
         if t and (uid(n),b,int(i)) in {
             ('bc579d4eab525d9f','七政四餘命學',17),
             (uid('計都.md'),'唐·洞微歌',51),
             (uid('天花關.md'),'太黅',11),
-            ('be970ebb11091819','源髓歌',11),
         }:
             a,t='引文待勘校',''
         seg.append(dict(書名=b,篇名=h,定位=p,欄位=f,起行=int(i),狀態=a,文字=t))
