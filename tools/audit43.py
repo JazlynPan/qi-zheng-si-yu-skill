@@ -13,11 +13,13 @@ with zipfile.ZipFile(pics) as z:
     images = set(z.namelist())
     assert len(images) == 18 and z.testzip() is None
     assert all(z.read(n).startswith(b'\x89PNG') for n in images)
+log = json.loads((root / 'docs/勘校修訂/第43輪/三十段.json').read_text())
+fixes = {(r['組號'],r['定位']): r for r in log['修訂']}
 targets = {}
 with (root / 'qi-zheng-si-yu/index/cards.jsonl').open() as f:
     for c in map(json.loads, f):
         for s in c['引文']:
-            if s.get('核對結果') in ('字義有別', '節述'):
+            if s.get('核對結果') in ('字義有別', '節述') or (s.get('原頁核對'), f"{c['id']}@{s['起行']}") in fixes:
                 targets[s['原頁核對'], f"{c['id']}@{s['起行']}"] = c, s
 with src.open() as f:
     rows = list(csv.DictReader(f, delimiter='\t'))
@@ -28,19 +30,41 @@ for r in rows:
     group, ref = r['組號'], r['卡片ID@起行']
     c, s = targets.pop((group, ref))
     assert Path(c['檔案路徑']).name == Path(r['卡片檔名']).name, ref
-    assert s['核對結果'] == r['原40判定']
-    assert ''.join(s['文字'].split()) == ''.join(r['現卡原文'].split()), ref
     assert set(r['疑難字原圖檔名'].split('; ')) - {'—'} <= images
     kind = r['複核分類']
-    action = {'實質缺漏':'優先比對例外與適用條件','確定誤轉':'限指明字位，待核准','合理節述':'保留節述限制'}[kind]
-    if group == 'R40-025':
-        body = next(x['文字'] for x in c['引文'] if x['起行'] == 11)
-        assert '生限可逃亡則住' in body and '六十七後為亡限' in body
-        action = '第 11 行已有生限可逃亡則住、六十七後為亡限，不重補這兩句'
-    checks.append([group, ref, r['卡片檔名'], kind, s.get('引用限制',''), action, '未套用'])
-assert not targets
+    fix = fixes.pop((group,ref),None)
+    if fix:
+        assert r['原40判定']=='節述' and kind in ('實質缺漏','確定誤轉')
+        assert s['核對結果']=='原頁已修復' and s['狀態']=='可搜尋' and '引用限制' not in s
+        assert s['文字']==fix['新段'] and s['定位']==fix['頁碼']
+        assert fix['卡片']==r['卡片檔名']
+        before = fix['舊段']
+        action = '只修核心概念，使用規則保留' if group=='R40-025' else '依原頁修復'
+        if group=='R40-096':
+            assert '木制箕水' in s['文字'] and '木製箕水' not in s['文字']
+    else:
+        assert s['核對結果']==r['原40判定']
+        before = s['文字']
+        action = '維持限制'
+        assert s['引用限制']==('節述，不得冒充原句' if kind=='合理節述' else '字義待校，只供定位，不可據以回答')
+    assert ''.join(before.split())==''.join(r['現卡原文'].split())
+    checks.append([group, ref, r['卡片檔名'], kind, s.get('引用限制','—'),action,s['定位']])
+assert not targets and not fixes
+assert Counter(row[4] for row in checks)=={'—':30,'節述，不得冒充原句':19,'字義待校，只供定位，不可據以回答':90}
+for path, history in log['全文'].items():
+    for side in '新舊':
+        assert hashlib.sha256(history[side+'全文'].encode()).hexdigest()==history[side+'SHA256']
+    text = history['舊全文'].splitlines(True)
+    for r in log['修訂']:
+        if r['卡片']!=path:
+            continue
+        pos = int(r['定位'].split('@')[1])-1
+        stop = pos+len(r['舊段'].splitlines())
+        assert ''.join(text[pos:stop])==r['舊段']+'\n'
+        text[pos:stop]=(r['新段']+'\n').splitlines(True)
+    assert ''.join(text).encode()==(root/path).read_bytes()==history['新全文'].encode()
 with (out/'核收與分流.tsv').open('w') as f:
     w = csv.writer(f, delimiter='\t', lineterminator='\n')
-    w.writerow(['組號','卡片ID@起行','卡片','外部判定','目前引用限制','建議','狀態'])
+    w.writerow(['組號','卡片ID@起行','卡片','外部判定','目前引用限制','處置','現頁碼'])
     w.writerows(checks)
 print(Counter(row[3] for row in checks), Counter(row[4] for row in checks))

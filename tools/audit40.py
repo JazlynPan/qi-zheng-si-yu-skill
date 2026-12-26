@@ -28,6 +28,7 @@ for r,s in zip(rows,orig):
     assert r['組號']==s['組號'] and r['書名']==s['書名']
     assert set(r['卡片ID@起行'].split('、'))==set(s['卡片ID@起行'].split('、'))
 lookup={(r['書名'],key):r for r in rows for key in r['卡片ID@起行'].split('、')}
+updated={(x['組號'],x['定位']):x for x in json.loads((H.parent/'第43輪/三十段.json').read_text())['修訂']}
 report=[]
 for card in map(json.loads,(K.parent/'index/cards.jsonl').open()):
     for s in card['引文']:
@@ -37,7 +38,11 @@ for card in map(json.loads,(K.parent/'index/cards.jsonl').open()):
             assert '原頁核對' not in s
             continue
         assert r['組號']==s['原頁核對']
-        if r['組號']=='R40-183':
+        fix=updated.pop((r['組號'],key),None)
+        if fix:
+            assert r['判定']=='節述' and s['核對結果']=='原頁已修復'
+            assert s['文字']==fix['新段'] and s['定位']==fix['頁碼'] and '引用限制' not in s
+        elif r['組號']=='R40-183':
             rev=json.loads((H/'四元.json').read_text())
             assert digest(K/rev['卡片'])==rev['新SHA256']
             assert hashlib.sha256(rev['舊全文'].encode()).hexdigest()==rev['舊SHA256']
@@ -49,8 +54,8 @@ for card in map(json.loads,(K.parent/'index/cards.jsonl').open()):
             assert s['核對結果']==r['判定']
         if s['核對結果'] in ('字義有別','節述') and s['文字']:
             assert s['引用限制']
-        report.append([r['組號'],key,card['標題'],r['書名'],r['實頁'],s['核對結果'],s['狀態'],s.get('引用限制','—')])
-assert not lookup and len(report)==215
+        report.append([r['組號'],key,card['標題'],r['書名'],s['定位'] if fix else r['實頁'],s['核對結果'],s['狀態'],s.get('引用限制','—')])
+assert not updated and not lookup and len(report)==215
 write(D/'40逐段處置.tsv','組號 卡片ID@起行 標題 書名 實頁 判定 狀態 限制'.split(),sorted(report))
 print(Counter(r['判定'] for r in rows),Counter(r[6] for r in report))
 sample=read(Path('docs/階段3百卡抽樣.tsv'))

@@ -37,6 +37,7 @@ def norm(t):
 rows=list(csv.DictReader(source.open(),delimiter='\t'))
 assert [r['組號'] for r in rows]==['R40-'+x for x in cuts]
 repairs={r['組號']:r for r in json.loads(Path('docs/勘校修訂/第42輪/六組修訂.json').read_text())}
+next_round=json.loads(Path('docs/勘校修訂/第43輪/三十段.json').read_text())['全文']
 evidence=[]
 for r in rows:
     cid,start=r['卡片ID@起行'].split('@')
@@ -45,10 +46,16 @@ for r in rows:
     repair=repairs.pop(r['組號'])
     assert str(p)==r['卡片檔名'] and repair['舊全文'].splitlines()[int(start)+1]==r['現卡原文']
     assert hashlib.sha256(repair['舊全文'].encode()).hexdigest()==repair['舊SHA256']
-    check(p,repair['新SHA256'])
+    if str(p) in next_round:
+        later=next_round[str(p)]
+        assert later['舊全文']==repair['新全文'] and later['舊SHA256']==repair['新SHA256']
+        check(p,later['新SHA256'])
+    else:
+        check(p,repair['新SHA256'])
     expected=repair['舊全文'].splitlines(True)
     expected[int(start)+1]=repair['核准段落']+'\n'
-    assert ''.join(expected)==repair['新全文']==p.read_text()
+    assert ''.join(expected)==repair['新全文']
+    assert hashlib.sha256(repair['新全文'].encode()).hexdigest()==repair['新SHA256']
     seg,=[s for s in card['引文'] if s['起行']==int(start)]
     assert seg['原頁核對']==r['組號'] and seg['狀態']=='可搜尋' and seg['文字'].endswith(repair['核准段落'])
     img=r['原頁截圖檔名'].split('（另')[0]

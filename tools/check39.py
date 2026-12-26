@@ -35,12 +35,20 @@ for query,page,line in [("《司臺》先看命度、身度受克與不受克","
     assert ("司臺曆數袖裡璇璣 "+page,line) in zip(result["出處"],result["引文起行"])
 tasks=read("40原頁查核清單.tsv")
 assert len({r["組號"] for r in tasks})==len(tasks)==181
+fixes=json.loads(Path('docs/勘校修訂/第43輪/三十段.json').read_text())['修訂']
+moved={r['定位']:r for r in fixes if r['原頁碼']!=r['頁碼']}
 seen=set()
 for r in tasks:
     for ref in r["卡片ID@起行"].split("、"):
         cid,start=ref.split("@")
         s=segments[cid,int(start)]
-        assert s["書名"]==r["書名"] and s["定位"]==r["實頁範圍"]
+        assert s["書名"]==r["書名"]
+        change=moved.pop(ref,None)
+        if change:
+            assert change['原頁碼']==r['實頁範圍'] and s['定位']==change['頁碼']
+            assert s['文字']==change['新段']
+        else:
+            assert s['定位']==r['實頁範圍']
         if r["組號"] in {"R40-004","R40-020","R40-024","R40-026","R40-045"}:
             assert s["原頁核對"]==r["組號"] and s["核對結果"]=="原頁已修復"
             assert s["文字"] and s["狀態"]=="可搜尋"
@@ -48,5 +56,5 @@ for r in tasks:
             assert s["文字"]
         assert ref not in seen
         seen.add(ref)
-assert len(seen)==213
+assert len(seen)==213 and not moved
 print("原圖 2、待勘校同文 6、整理者附文 5、疾厄查詢 2、下批 181 組 213 段通過")
