@@ -54,7 +54,11 @@ for n,_,_,kind,state,dup in rows(Path('docs/卡片分類.tsv')):
         }:
             a,t='引文待勘校',''
         mark=review40.pop((b,uid(n)+'@'+i),None)
-        if mark and (mark[1]=='條件缺失' or mark[0]=='R40-183'):
+        if mark and mark[0]=='R40-183':
+            if hashlib.sha256((S/'knowledge'/n).read_bytes()).hexdigest() != "a4aa5b8278a6a3ae89110343e16f5fb46f8165fd16dd2b0cc7a6538e965d8b33":
+                raise ValueError('四元與已核版本不同，請重核原頁')
+            mark=(mark[0],'原頁已修復')
+        if mark and mark[1]=='條件缺失':
             a,t='引文待勘校',''
         entry=dict(書名=b,篇名=h,定位=p,欄位=f,起行=int(i),狀態=a,文字=t)
         if mark:

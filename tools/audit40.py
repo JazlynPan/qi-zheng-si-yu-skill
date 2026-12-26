@@ -36,12 +36,20 @@ for card in map(json.loads,(K.parent/'index/cards.jsonl').open()):
         if not r:
             assert '原頁核對' not in s
             continue
-        assert s['核對結果']==r['判定'] and r['組號']==s['原頁核對']
-        if r['判定']=='條件缺失' or r['組號']=='R40-183':
+        assert r['組號']==s['原頁核對']
+        if r['組號']=='R40-183':
+            rev=json.loads((H/'四元.json').read_text())
+            assert digest(K/rev['卡片'])==rev['新SHA256']
+            assert hashlib.sha256(rev['舊全文'].encode()).hexdigest()==rev['舊SHA256']
+            assert s['狀態']=='可搜尋' and s['核對結果']=='原頁已修復' and '引用限制' not in s
+            assert s['文字'].splitlines()[2:]==['仁元年干取','祿元祿宮取','貴元驛馬取','壽元納音取']
+        else:
+            assert s['核對結果']==r['判定']
+        if r['判定']=='條件缺失':
             assert not s['文字'] and s['狀態']=='引文待勘校'
-        if r['判定'] in ('字義有別','節述') and s['文字']:
+        if s['核對結果'] in ('字義有別','節述') and s['文字']:
             assert s['引用限制']
-        report.append([r['組號'],key,card['標題'],r['書名'],r['實頁'],r['判定'],s['狀態'],s.get('引用限制','—')])
+        report.append([r['組號'],key,card['標題'],r['書名'],r['實頁'],s['核對結果'],s['狀態'],s.get('引用限制','—')])
 assert not lookup and len(report)==215
 write(D/'40逐段處置.tsv','組號 卡片ID@起行 標題 書名 實頁 判定 狀態 限制'.split(),sorted(report))
 print(Counter(r['判定'] for r in rows),Counter(r[6] for r in report))
