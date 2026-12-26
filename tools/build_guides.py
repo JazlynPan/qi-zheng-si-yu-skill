@@ -1,4 +1,6 @@
-"""由 build_index.py 在正式索引產生後呼叫，從倉庫根目錄執行。"""
+"""由 build_index.py 在正式索引產生後呼叫，從倉庫根目錄執行。
+目錄：格式與摘要、分類與術語、書目及任務覆蓋。
+"""
 from collections import Counter, defaultdict
 from pathlib import Path
 from urllib.parse import quote

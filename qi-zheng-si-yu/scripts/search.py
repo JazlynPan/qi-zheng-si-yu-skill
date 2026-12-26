@@ -1,4 +1,6 @@
-"""離線查詢。先依 requirements.txt 安裝 OpenCC。"""
+"""離線查詢。先依 requirements.txt 安裝 OpenCC。
+目錄：正規化與倒排查詢、段落排序、別名、引文與命例、命令列。
+"""
 import argparse,json,re
 from pathlib import Path
 from opencc import OpenCC
@@ -180,7 +182,7 @@ def search(query,data=None,limit=10,other=False,*,required_term=None):
         if any(re.search('六壬|奇門遁甲|太乙神數|紫微斗數|梅花易數|鐵板神數|六爻納甲',s['文字']) for s in ss):
             r['範圍提醒']='命中其他術數字樣，先核對語境，不作七政四餘通則。'
         if len((root/c['檔案路徑']).read_text())>6000:
-            r['命中段落']=[p for s in ss for p in s['文字'].splitlines() if q in norm(p)]
+            r['命中段落']=[p for s in ss if '只供定位' not in s.get('引用限制','') for p in s['文字'].splitlines() if q in norm(p)]
         out.append(r)
     return out
 def query_aliases():
@@ -215,6 +217,63 @@ def expanded_search(query,limit=10,other=False,debug=False):
         return (primary[:keep]+more)[:limit]
     return primary
 
+def evidence(results, query, case_terms=None):
+    """僅從搜尋已命中的卡片，取出有定位的開放段落。"""
+    wanted={r['id']:r for r in results}
+    if not wanted:
+        return []
+    found={}
+    with (root/'index/cards.jsonl').open() as f:
+        for line in f:
+            if not any(cid in line for cid in wanted):
+                continue
+            card=json.loads(line)
+            cid=card['id']
+            if cid in wanted:
+                found[cid]=card
+            if len(found)==len(wanted):
+                break
+    output=[]
+    for cid,r in wanted.items():
+        card=found[cid]
+        starts=set(r['引文起行'])
+        starts.update(p['規則起行'] for p in r.get('同段規則',[]))
+        excerpts=[]
+        long_card=len((root/card['檔案路徑']).read_text())>6000
+        for s in card['引文']:
+            if s['起行'] not in starts:
+                continue
+            entry={k:s[k] for k in ('書名','篇名','定位','欄位','起行','狀態','引用限制') if k in s}
+            if s['狀態']=='可搜尋' and '只供定位' not in s.get('引用限制',''):
+                body=s['文字']
+                if long_card:
+                    keyword=norm(re.sub('《[^》]+》','',query))
+                    keywords=[keyword,norm(r.get('別名加查',{}).get('加查',''))]
+                    if case_terms:
+                        body='\n'.join(t for t in body.splitlines() if all(norm(k) in norm(t) for k in case_terms))
+                    else:
+                        body='\n'.join(t for t in body.splitlines() if any(k and k in norm(t) for k in keywords))
+                    entry['節選提醒']='長卡只取含詞段。未見完整條件時，請縮短查詞再查。'
+                if body:
+                    entry['文字']=body
+            elif s['狀態']=='圖表待核對':
+                entry['說明']='原文為圖表，內容未提取'
+            excerpts.append(entry)
+        output.append({**{k:v for k,v in r.items() if k not in ('核心概念','命中段落','同書其他可搜尋出處')},
+                       '類別':card['類別'],'引文':excerpts})
+    return output
+
+def cases(star, palace):
+    # 只作定位，不推斷兩個詞屬於同一人或同一配置。
+    terms=[norm(star),norm(palace)]
+    if not all(terms):
+        raise ValueError('請提供星曜及宮位')
+    return (row for row in load(False,star+palace)
+            if row[0]['類別']=='命例' and row[2]['狀態']=='可搜尋'
+            and '只供定位' not in row[2].get('引用限制','') and all(t in row[3] for t in terms)
+            and not re.search('六壬|奇門遁甲|太乙神數|紫微斗數|梅花易數|鐵板神數|六爻納甲', row[2]['文字'])
+            and any(all(t in norm(line) for t in terms) for line in row[2]['文字'].splitlines()))
+
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('query', nargs='?')
@@ -223,7 +282,16 @@ if __name__=='__main__':
     p.add_argument('--aliases',action='store_true',help='另查有明文依據的星名，保留原前五')
     p.add_argument('--debug',action='store_true',help='顯示別名查詢及前五筆 ID')
     p.add_argument('--limit',type=int,default=10)
+    p.add_argument('--evidence',action='store_true',help='只讀命中的開放引文，最多五張')
+    p.add_argument('--id',help='限本次查詞命中的卡片 ID')
+    p.add_argument('--cases',nargs=2,metavar=('星曜','宮位'),help='查含兩詞的命例候選')
     a=p.parse_args()
+    if a.limit<1:
+        p.error('筆數須大於零')
+    if a.cases and (a.query or a.aliases or a.topic or a.other):
+        p.error('--cases 只用於七政四餘命例，請另查一般關鍵詞')
+    if a.cases:
+        a.query=''.join(a.cases)
     if a.topic:
         for line in (root/'index/topics.jsonl').open():
             topic=json.loads(line)
@@ -233,7 +301,18 @@ if __name__=='__main__':
         raise SystemExit
     if not a.query:
         p.error('請輸入關鍵詞或指定 --topic')
-    results=(expanded_search(a.query,a.limit,a.other,a.debug) if a.aliases
-             else search(a.query,limit=a.limit,other=a.other))
+    limit=min(5,a.limit) if a.evidence else a.limit
+    if a.id or a.cases:
+        if a.aliases:
+            p.error('指定 ID 時請直接查原詞或別名')
+        data=cases(*a.cases) if a.cases else load(a.other,a.query)
+        if a.id:
+            data=filter(lambda row:row[0]['id']==a.id,data)
+        results=search(a.query,data=data,limit=limit)
+    else:
+        results=(expanded_search(a.query,a.limit,a.other,a.debug) if a.aliases
+                 else search(a.query,limit=limit,other=a.other))[:limit]
+    if a.evidence:
+        results=evidence(results,a.query,a.cases)
     for r in results:
         print(json.dumps(r,ensure_ascii=False))
