@@ -187,7 +187,58 @@ CHECKS=[
         ('神煞起例','年干 年支'),('行限','行限 遲留逆伏')]
 
 
-def audit(entries):
+def check_draft(text, facts, cards):
+    """只核對明標本盤的落點及就近標號的直接引文，避免把反例當成本盤。"""
+    positions=dict(facts['星宮查詢'])
+    lodges=facts['宿度原標']
+    errors=[]
+    checked=quotes=0
+    quote_re=re.compile(r'「([^」]+)」|『([^』]+)』|"([^"]+)"')
+    id_re=re.compile(r'(?<![a-zA-Z0-9])[0-9a-f]{16}(?![a-zA-Z0-9])')
+    claim=re.compile(r'(太陽|太陰|[金木水火土]星|羅睺|計都|紫[氣炁]|月孛)\s*(?:落在|落入|位於|在|居|入|落|坐|守|躔)\s*'
+                     rf'([{SIGNS}]宮|[{LODGES}]宿)')
+    def compact(s):
+        return re.sub(r'[^\w]','',s)
+    for no,line in enumerate(text.splitlines(),1):
+        matches=list(quote_re.finditer(line))
+        if re.search('[「」『』"]',quote_re.sub('',line)):
+            errors.append([no,'引號未配對或巢狀，請分行核對'])
+        ids=set(id_re.findall(line))
+        for idx,m in enumerate(matches):
+            end=matches[idx+1].start() if idx+1<len(matches) else len(line)
+            local=id_re.search(line,m.end(),end)
+            cid=local.group() if local else next(iter(ids)) if len(ids)==1 else None
+            if not cid:
+                errors.append([no,'引文缺明確卡號'])
+                continue
+            body=compact(m.group()[1:-1])
+            card=cards.get(cid,{})
+            allowed=[s for s in card.get('引文',[]) if s['狀態']=='可搜尋' and not s.get('引用限制') and s['定位']]
+            if not body or not any(body in compact(block)
+                    for s in allowed
+                    for block in re.split(r'\n\s*\n|【[^】]+】',s['文字'])
+                    if not block.lstrip().startswith(('《','濤注','涛注','編者按','整理者附文'))):
+                errors.append([no,'引文未在該卡可直引段連續命中',cid])
+            else:
+                quotes+=1
+        plain=quote_re.sub(' ',line)
+        if not re.match(r'^\s*(?:[-*] )?(?:本盤|本命盤|本盤事實)[：: ]?',plain):
+            continue
+        for star,place in claim.findall(plain):
+            name=FULL[STARS[star]]
+            actual=positions.get(name) if place.endswith('宮') else lodges.get(name,{}).get('宿','')+'宿'
+            if actual!=place:
+                errors.append([no,name,place,'落點不符或未提供'])
+            else:
+                checked+=1
+    if not checked:
+        errors.append([0,'未核到本盤星宮或宿名，請用本盤：木星在戌宮等明示格式'])
+    if cards and not quotes:
+        errors.append([0,'未核到直接引文'])
+    return {'核對星宮宿數':checked,'核對原句數':quotes,'差異':errors}
+
+
+def audit(entries, cards=None):
     """每步限制不同卡數，輸出按首次使用順序去重的引用清單。"""
     if not isinstance(entries,dict) or set(entries)!={k for k,_ in CHECKS}:
         raise ValueError('請依分項檢查的十二個名稱逐步列出引用或未核原因')
@@ -210,12 +261,78 @@ def audit(entries):
     if unknown:
         with (engine.root/'index/cards.jsonl').open() as stream:
             for line in stream:
-                unknown.discard(json.loads(line)['id'])
+                card=json.loads(line)
+                if card['id'] in unknown and cards is not None:
+                    cards[card['id']]=card
+                unknown.discard(card['id'])
                 if not unknown:
                     break
     if unknown:
         raise ValueError('找不到卡號：'+'、'.join(sorted(unknown)))
     return {'各步張數':counts,'未核':missing,'實際引用總張數':len(ids),'完整卡片ID':list(ids)}
+
+
+def structure(chart, singles):
+    """僅比對同層原標記與地支相對位置，不推算星度或吉凶。"""
+    positions=dict(singles)
+    def offset(p,n):
+        return SIGNS[(SIGNS.index(p[0])+n)%12]+'宮'
+    if '羅睺' in positions and '計都' in positions and offset(positions['羅睺'],6)!=positions['計都']:
+        raise ValueError('羅計非對宮，請先核對盤層、宮界及原圖')
+    out={}
+    if chart.get('晝夜') not in ('晝','夜') and re.search('[卯酉]',chart.get('時辰') or ''):
+        out['晝夜警語']='卯酉交界須核日出日落及取法，分列晝夜'
+    for key in ('命宮','身宮'):
+        center=chart.get(key)
+        if center:
+            group={}
+            for label,n in [('本宮',0),('對宮',6),('三合一',4),('三合二',8),('前鄰',-1),('後鄰',1)]:
+                p=offset(center,n)
+                group[label]={'宮位':p,'星曜':chart['落星'].get(p)}
+            out[key+'結構']=group
+    lodges={}
+    raw=chart.get('星曜宿度')
+    if isinstance(raw,dict):
+        for star,record in raw.items():
+            name=FULL.get(STARS.get(star))
+            if name not in positions or name in lodges or not isinstance(record,dict) or set(record)-{'宿','度'}:
+                raise ValueError('星曜宿度須對應唯一已落宮星曜，僅填宿、度')
+            lodge,degree=record.get('宿'),record.get('度')
+            if not isinstance(lodge,str) or not re.fullmatch(f'[{LODGES}]',lodge):
+                raise ValueError('宿須採單字宿名')
+            if degree is not None and (type(degree) not in (int,float) or not 0<=degree<360):
+                raise ValueError('度須為非負宿內度數，未提供請用 null')
+            lodges[name]=record
+    out['宿度原標']=lodges
+    out['同宿同度待核']=[]
+    out['穿度待核']=[]
+    for a,b in combinations(lodges,2):
+        x,y=lodges[a],lodges[b]
+        if x['宿']==y['宿']:
+            dx,dy=x.get('度'),y.get('度')
+            out['同宿同度待核'].append([a,b,x['宿'],'缺度' if None in (dx,dy) else
+                                      '標值相同' if dx==dy else '標值不同'])
+        if any(offset(positions[a],n)==positions[b] for n in (4,6,8)):
+            out['穿度待核'].append([a,b,'對宮' if offset(positions[a],6)==positions[b] else '三合'])
+    out['餘奴待核']=[]
+    for master,slave in [('木星','紫氣'),('火星','羅睺'),('土星','計都'),('水星','月孛')]:
+        if slave not in positions:
+            continue
+        reasons=[]
+        if positions.get(master)==positions[slave]:
+            reasons.append('同宮')
+        for k in ('命','身'):
+            host=chart.get(k+'度主') or ''
+            if host not in (master,master[0]) and not re.fullmatch(f'[{LODGES}]宿?'+master[0],host):
+                continue
+            if positions[slave]==chart.get(k+'宮'):
+                reasons.append(k+'宮見餘星')
+            if slave in lodges and host[0]==lodges[slave]['宿']:
+                reasons.append(k+'度同宿')
+        if reasons:
+            out['餘奴待核'].append([master,slave,reasons])
+    out['結構提醒']='只列候選。穿度須核化曜及混雜，劃度須核正度與時點。同宿、同宮或顯示值相同均不自動判格。'
+    return out
 
 
 def plan(chart):
@@ -230,6 +347,8 @@ def plan(chart):
         raise ValueError('落星須依地支宮分組')
     for field in FIELDS:
         value=chart.get(field)
+        if field=='星曜宿度' and isinstance(value,dict):
+            continue
         if value is not None and (not isinstance(value,str) or not value.strip()):
             raise ValueError(field+'請填原圖文字，缺項用 null')
     for key in ('命宮','身宮'):
@@ -267,13 +386,18 @@ def plan(chart):
             locations[key]=[FULL[STARS[star]] for star in groups[palace]] or '未見落星，另查空宮取用'
         else:
             locations[key]='未確認'
+    facts=structure(chart,singles)
+    lodges=facts['宿度原標']
+    if isinstance(chart.get('星曜宿度'),dict) and (len(lodges)<11 or any(x.get('度') is None for x in lodges.values())):
+        if '星曜宿度' not in missing:
+            missing.append('星曜宿度')
     checklist=[]
     for topic,fields in CHECKS:
         gaps=[key for key in fields.split() if key in missing]
         if topic=='晝夜' and chart.get('晝夜') not in ('晝','夜'):
             gaps=['晝夜']
         checklist.append({'待核':topic,'相關缺項':gaps})
-    return {'分項檢查':checklist,
+    return {**facts,'分項檢查':checklist,
             '盤圖另標':{k:chart[k] for k in ('命度主','身度主') if chart.get(k)},
             '主星查詞':primary,'命身落星':locations,'星宮查詢':singles,'同宮分查':pairs,'須另查合論':multiple,
             '未提供':missing,'未定位星曜':[name for name in FULL.values() if name not in seen],
@@ -291,13 +415,23 @@ def main():
     mode.add_argument('--natal',action='store_true',help='限明寫星曜落宮的本命候選，仍需核文')
     p.add_argument('--evidence-id',help='只讀本次命中卡號的開放引文')
     p.add_argument('--limit',type=int,default=10,help='最多列出的候選定位數')
+    p.add_argument('--chart',help='本盤 JSON 路徑，與 --audit --draft 合用')
+    p.add_argument('--draft',help='標註引文與本盤事實的草稿路徑')
     args=p.parse_args()
+    if (args.chart or args.draft) and not (args.audit and args.chart and args.draft):
+        p.error('請合用 --audit --chart --draft')
     try:
         if args.plan or args.audit:
             if args.terms or args.evidence_id:
                 p.error('盤點不與查詢混用')
             data=json.load(sys.stdin,object_pairs_hook=unique_fields)
-            result=audit(data) if args.audit else plan(data)
+            cards={}
+            result=audit(data,cards) if args.audit else plan(data)
+            if args.chart:
+                with open(args.chart,encoding='utf-8') as stream:
+                    facts=plan(json.load(stream,object_pairs_hook=unique_fields))
+                with open(args.draft,encoding='utf-8') as stream:
+                    result.update(check_draft(stream.read(),facts,cards))
         else:
             if args.limit<1 or not args.terms:
                 p.error('請輸入查詞及正整數筆數')
@@ -314,7 +448,9 @@ def main():
             else:
                 result={'僅供定位，無候選不表示未載':list(islice(rows,args.limit))}
         print(json.dumps(result,ensure_ascii=False))
-    except ValueError as error:
+        if result.get('差異'):
+            raise SystemExit(1)
+    except (ValueError,OSError) as error:
         p.error(str(error))
 
 

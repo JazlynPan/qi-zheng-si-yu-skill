@@ -80,6 +80,33 @@ class ChartTests(unittest.TestCase):
         del data['命宮']
         run('--audit',data=json.dumps(data),ok=False)
 
+    def test_structure(self):
+        r=plan({'辰宮':[],'戌宮':['木','炁'],'子宮':['火','羅'],'午宮':['計']},
+               命宮='辰宮',時辰='酉時',星曜宿度={'木':{'宿':'奎','度':0},'紫氣':{'宿':'奎','度':0.2},'火':{'宿':'虛'}})
+        self.assertEqual(r['命宮結構']['本宮']['星曜'],[])
+        self.assertIsNone(r['命宮結構']['前鄰']['星曜'])
+        self.assertEqual(r['命宮結構']['對宮']['宮位'],'戌宮')
+        self.assertEqual(len(r['餘奴待核']),2)
+        self.assertEqual(r['同宿同度待核'][0][-1],'標值不同')
+        self.assertIn('晝夜警語',r)
+        for g in [{'子宮':['羅','計']},{'子宮':['羅'],'巳宮':['計']}]:
+            run('--plan',data=json.dumps({'盤別':'個人本命','落星':g}),ok=False)
+
+    def test_draft(self):
+        chart={'盤別':'個人本命','落星':{'寅宮':['金','孛']},'星曜宿度':{'金':{'宿':'氐'}}}
+        ids={s['待核']:'未核：缺項' for s in plan(chart['落星'])['分項檢查']}
+        ids['格局']=['3136b0b16a1df3e2']
+        draft='本盤：金星在寅宮，金星躔氐宿。\n古例：金星在子宮。\n「金星與孛若縱橫，百六逢之大吉亨。」 3136b0b16a1df3e2'
+        with tempfile.TemporaryDirectory() as d:
+            a,b=Path(d)/'chart.json',Path(d)/'draft.md'
+            a.write_text(json.dumps(chart))
+            for old,new,code in [('','','0'),('寅','子','1'),('氐','箕','1'),('大吉','大凶','1'),('3136','0000','1')]:
+                b.write_text(draft.replace(old,new))
+                r=subprocess.run([sys.executable,SCRIPT,'--audit','--chart',a,'--draft',b],
+                                text=True,input=json.dumps(ids),capture_output=True)
+                self.assertEqual(r.returncode,int(code),r.stderr+r.stdout)
+                self.assertEqual(bool(json.loads(r.stdout)['差異']),bool(old))
+
     def test_unknown_and_day(self):
         r=plan({'申宮':['木']},命宮='辰宮',晝夜='晝')
         self.assertEqual(r['命身落星']['命宮'],'未確認')
