@@ -1,4 +1,5 @@
 """個人本命盤查詢。保留正式搜尋，另列可回查的卡號和段落位置。"""
+import math
 import argparse
 import json
 from itertools import combinations, islice
@@ -16,6 +17,7 @@ STARS.update({v:v for v in list(STARS.values())})
 STARS['炁']=STARS['紫炁']='氣'
 SIGNS='子丑寅卯辰巳午未申酉戌亥'
 LODGES='角亢氐房心尾箕斗牛女虛危室壁奎婁胃昴畢觜參井鬼柳星張翼軫'
+TRAD=str.maketrans('虚娄毕参张轸昼','虛婁畢參張軫晝')
 HOUSES='命宮 兄弟 夫妻 男女 子女 田宅 財帛 奴僕 疾厄 遷移 官祿 福德 相貌'.split()
 
 
@@ -195,10 +197,29 @@ def check_draft(text, facts, cards):
     checked=quotes=0
     quote_re=re.compile(r'「([^」]+)」|『([^』]+)』|"([^"]+)"')
     id_re=re.compile(r'(?<![a-zA-Z0-9])[0-9a-f]{16}(?![a-zA-Z0-9])')
-    claim=re.compile(r'(太陽|太陰|[金木水火土]星|羅睺|計都|紫[氣炁]|月孛)\s*(?:落在|落入|位於|在|居|入|落|坐|守|躔)\s*'
-                     rf'([{SIGNS}]宮|[{LODGES}]宿)')
+    names='(?:'+'|'.join(sorted(STARS,key=len,reverse=True))+')'
+    claim=re.compile(rf'({names}(?:\s*[、與及和]\s*{names})*)\s*(?:同|俱|皆)?'
+                     rf'(?:落在|落入|位於|在|居|入|落|坐|守|躔)\s*'
+                     rf'([{SIGNS}]宮|[{LODGES}][木金土日月火水]?宿)')
+    palace=re.compile(rf'([命身]宮)\s*(?:落在|在|位於|立於|為|落|坐|：)?\s*([{SIGNS}]宮)')
+    def passages(segment):
+        # 同一段落內的整理者附文可能另起一行，也可能緊跟正文。
+        for block in re.split(r'\n\s*\n|【(?!(?:濤注|涛注|編者按|编者按|整理者附文))[^】]+】',segment['文字']):
+            body=[]
+            for raw in block.splitlines():
+                row=raw.strip()
+                if row.startswith('《'):
+                    if body:
+                        yield ''.join(body)
+                    body=[]
+                    continue
+                parts=re.split(r'[（(【]?\s*(?:濤注|涛注|編者按|编者按|整理者附文)',row,1)
+                body.append(parts[0])
+                if len(parts)>1:
+                    break
+            yield ''.join(body)
     def compact(s):
-        return re.sub(r'[^\w]','',s)
+        return ''.join(ch for ch in s if ch.isalnum())
     for no,line in enumerate(text.splitlines(),1):
         matches=list(quote_re.finditer(line))
         if re.search('[「」『』"]',quote_re.sub('',line)):
@@ -214,23 +235,30 @@ def check_draft(text, facts, cards):
             body=compact(m.group()[1:-1])
             card=cards.get(cid,{})
             allowed=[s for s in card.get('引文',[]) if s['狀態']=='可搜尋' and not s.get('引用限制') and s['定位']]
-            if not body or not any(body in compact(block)
-                    for s in allowed
-                    for block in re.split(r'\n\s*\n|【[^】]+】',s['文字'])
-                    if not block.lstrip().startswith(('《','濤注','涛注','編者按','整理者附文'))):
+            if len(body)<4:
+                errors.append([no,'引文至少四字',cid])
+            elif not any(body in compact(block) for segment in allowed for block in passages(segment)):
                 errors.append([no,'引文未在該卡可直引段連續命中',cid])
             else:
                 quotes+=1
         plain=quote_re.sub(' ',line)
         if not re.match(r'^\s*(?:[-*] )?(?:本盤|本命盤|本盤事實)[：: ]?',plain):
             continue
-        for star,place in claim.findall(plain):
-            name=FULL[STARS[star]]
-            actual=positions.get(name) if place.endswith('宮') else lodges.get(name,{}).get('宿','')+'宿'
-            if actual!=place:
-                errors.append([no,name,place,'落點不符或未提供'])
+        plain=plain.translate(TRAD)
+        for key,place in palace.findall(plain):
+            center=facts.get(key+'結構',{}).get('本宮',{}).get('宮位')
+            if center!=place:
+                errors.append([no,key,place,'命身宮不符或未提供'])
             else:
                 checked+=1
+        for stars,place in claim.findall(plain):
+            for star in re.split(r'\s*[、與及和]\s*',stars):
+                name=FULL[STARS[star]]
+                actual=positions.get(name) if place.endswith('宮') else lodges.get(name,{}).get('宿','')+'宿'
+                if actual!=place[0]+place[-1]:
+                    errors.append([no,name,place,'落點不符或未提供'])
+                else:
+                    checked+=1
     if not checked:
         errors.append([0,'未核到本盤星宮或宿名，請用本盤：木星在戌宮等明示格式'])
     if cards and not quotes:
@@ -298,22 +326,33 @@ def structure(chart, singles):
             if name not in positions or name in lodges or not isinstance(record,dict) or set(record)-{'宿','度'}:
                 raise ValueError('星曜宿度須對應唯一已落宮星曜，僅填宿、度')
             lodge,degree=record.get('宿'),record.get('度')
+            if isinstance(lodge,str):
+                lodge=lodge.translate(TRAD)
             if not isinstance(lodge,str) or not re.fullmatch(f'[{LODGES}]',lodge):
                 raise ValueError('宿須採單字宿名')
-            if degree is not None and (type(degree) not in (int,float) or not 0<=degree<360):
-                raise ValueError('度須為非負宿內度數，未提供請用 null')
-            lodges[name]=record
+            if degree is not None and (type(degree) not in (int,float) or not 0<=degree<36 or not math.isfinite(degree)):
+                raise ValueError('宿內度數須在 0 至未滿 36 之間，請勿填黃經或赤經，未提供請用 null')
+            lodges[name]={**record,'宿':lodge}
     out['宿度原標']=lodges
     out['同宿同度待核']=[]
     out['穿度待核']=[]
-    for a,b in combinations(lodges,2):
-        x,y=lodges[a],lodges[b]
-        if x['宿']==y['宿']:
-            dx,dy=x.get('度'),y.get('度')
-            out['同宿同度待核'].append([a,b,x['宿'],'缺度' if None in (dx,dy) else
+    for a,b in combinations(positions,2):
+        x,y=lodges.get(a,{}),lodges.get(b,{})
+        dx,dy=x.get('度'),y.get('度')
+        diff=None if None in (dx,dy) else round(abs(dx-dy),10)
+        if x and y and x['宿']==y['宿']:
+            out['同宿同度待核'].append([a,b,x['宿'],diff,'缺度' if diff is None else
                                       '標值相同' if dx==dy else '標值不同'])
         if any(offset(positions[a],n)==positions[b] for n in (4,6,8)):
-            out['穿度待核'].append([a,b,'對宮' if offset(positions[a],6)==positions[b] else '三合'])
+            relation='對宮' if offset(positions[a],6)==positions[b] else '三合'
+            out['穿度待核'].append([a,b,relation,diff])
+    hosts={}
+    for k in ('命','身'):
+        labels=[(chart.get(k+field) or '').strip().translate(TRAD) for field in ('度','度主')]
+        found={m[1] for label in labels if (m:=re.match(rf'^([{LODGES}])(?=宿|[木金土日月火水]|\s|[0-9一二三四五六七八九十初]|$)',label))}
+        if len(found)>1:
+            raise ValueError(k+'度與度主宿名不一致')
+        hosts[k]=next(iter(found),None)
     out['餘奴待核']=[]
     for master,slave in [('木星','紫氣'),('火星','羅睺'),('土星','計都'),('水星','月孛')]:
         if slave not in positions:
@@ -322,12 +361,12 @@ def structure(chart, singles):
         if positions.get(master)==positions[slave]:
             reasons.append('同宮')
         for k in ('命','身'):
-            host=chart.get(k+'度主') or ''
+            host=(chart.get(k+'度主') or '').strip().translate(TRAD)
             if host not in (master,master[0]) and not re.fullmatch(f'[{LODGES}]宿?'+master[0],host):
                 continue
             if positions[slave]==chart.get(k+'宮'):
                 reasons.append(k+'宮見餘星')
-            if slave in lodges and host[0]==lodges[slave]['宿']:
+            if slave in lodges and hosts[k]==lodges[slave]['宿']:
                 reasons.append(k+'度同宿')
         if reasons:
             out['餘奴待核'].append([master,slave,reasons])
@@ -354,6 +393,8 @@ def plan(chart):
     for key in ('命宮','身宮'):
         if chart.get(key) and not re.fullmatch(f'[{SIGNS}]宮',chart[key]):
             raise ValueError(key+'請填地支宮名，缺項用 null')
+    if chart.get('晝夜')=='昼':
+        chart={**chart,'晝夜':'晝'}
     seen=set()
     pairs=[]
     singles=[]

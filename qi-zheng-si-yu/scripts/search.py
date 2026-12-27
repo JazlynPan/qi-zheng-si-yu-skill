@@ -261,16 +261,25 @@ def attach_context(entry, source, selected):
     lines=source['文字'].splitlines()
     hits=set(selected.splitlines())
     nearby={}
+    heads=set()
+    heading=None
     for i,line in enumerate(lines):
+        if re.match(r'《|【|編按|編者按|编者按|濤注|涛注|整理者附文|第[０-９0-9]+頁',line.strip()):
+            heading=None
+            continue
+        if line.strip() and heading is None:
+            heading=line.strip()
         if not line.strip() or line not in hits:
             continue
+        if heading and heading not in hits:
+            heads.add(heading)
         for step in (1,-1):
             for distance in (1,2,3):
                 j=i+step*distance
                 if not 0<=j<len(lines):
                     break
                 other=lines[j].strip()
-                if not other or re.match(r'《|【|編按|濤注|涛注|整理者|第[０-９0-9]+頁',other):
+                if not other or re.match(r'《|【|編按|編者按|编者按|濤注|涛注|整理者|第[０-９0-9]+頁',other):
                     break
                 # 上一行若已完句，避免把前一條的注解誤配給命中句。
                 if step<0 and re.search(r'[。！？]$',other):
@@ -280,6 +289,9 @@ def attach_context(entry, source, selected):
                     break
                 if other not in hits:
                     nearby[j]=other
+    if len(heads)==1:
+        entry['段首主詞']=next(iter(heads))
+        entry['段首提醒']='僅供核對主詞，勿拼接直引。'
     if nearby:
         priority=sorted(nearby,key=lambda j:(not re.match(r'原注|注[：:]',nearby[j]),j))[:4]
         entry['同段鄰行']=[nearby[j] for j in sorted(priority)]
@@ -316,16 +328,33 @@ def multi_search(terms,limit,card_id,details):
             return rows
         trace.append(['同段分查',words])
         tokens=list(map(norm,words))
-        result=[]
-        seen=set()
+        best={}
         for card,title,s,t,_ in load(False,max(tokens,key=len)):
-            if (card['id'] in seen or (card_id and card_id!=card['id']) or
-                    s['狀態']!='可搜尋' or s.get('引用限制') or not all(w in t for w in tokens)):
+            if ((card_id and card_id!=card['id']) or s['狀態']!='可搜尋'
+                    or s.get('引用限制') or not all(w in t for w in tokens)):
                 continue
-            lines=[line for line in s['文字'].splitlines() if not line.startswith('《')]
-            selected=[next((line for line in lines if w in norm(line)),None) for w in tokens]
-            if not all(selected):
+            # 找到能包住全部詞的最短行距，保留原始行號順序。
+            lines=s['文字'].splitlines()
+            last={}
+            window=None
+            for i,line in enumerate(lines):
+                if line.strip().startswith(('《','【','濤注','涛注','編者按','整理者附文')):
+                    last.clear()
+                    continue
+                for w in tokens:
+                    if w in norm(line):
+                        last[w]=i
+                if len(last)==len(tokens):
+                    width=i-min(last.values())
+                    if window is None or width<window[0]:
+                        window=width,sorted(set(last.values()))
+            if not window:
                 continue
+            score=(sum(w in title for w in tokens),s['欄位']=='使用規則',-window[0])
+            if card['id'] not in best or score>best[card['id']][0]:
+                best[card['id']]=(score,card,s,[lines[i] for i in window[1]])
+        result=[]
+        for score,card,s,selected in sorted(best.values(),key=lambda x:x[0],reverse=True)[:limit]:
             r={k:card[k] for k in ('id','標題','狀態','檔案路徑')}
             r.update(引文起行=[s['起行']],出處=[s['書名']+' '+s['定位']],提醒='同段未必同句，不可推定合論')
             if details:
@@ -333,9 +362,6 @@ def multi_search(terms,limit,card_id,details):
                 attach_context(entry,s,entry['文字'])
                 r['引文']=[entry]
             result.append(r)
-            seen.add(card['id'])
-            if len(result)>=limit:
-                break
         return result
     rows=attempt(terms)
     if not rows:
@@ -496,6 +522,7 @@ if __name__=='__main__':
         except ValueError as error:
             p.error(str(error))
         for row in rows:
+            row['search_trace']=[['同行近距離',a.conditions]]
             print(json.dumps(row,ensure_ascii=False))
         raise SystemExit
     if a.cases and (a.query or a.aliases or a.topic or a.other):
