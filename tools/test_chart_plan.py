@@ -48,6 +48,23 @@ class ChartTests(unittest.TestCase):
         self.assertIn('星曜宿度',r['未提供'])
         self.assertEqual(len(r['星宮查詢']),11)
 
+    def test_partial_labels_do_not_fill_missing_fields(self):
+        r=plan({'卯宮':['月']},身度主='亢宿金',命度主='室宿火',年干='甲',時辰='午',晝夜='矛盾')
+        self.assertEqual(r['盤圖另標']['身度主'],'亢宿金')
+        self.assertEqual(r['命身落星']['身宮'],'未確認')
+        self.assertNotIn('身度',r['主星查詞'])
+        gaps={x['待核']:x['相關缺項'] for x in r['分項檢查']}
+        self.assertEqual(len(gaps),12)
+        self.assertEqual(gaps['身宮與身度'],['身宮','身度'])
+        self.assertEqual(gaps['神煞起例'],['年支'])
+        self.assertEqual(gaps['晝夜'],['晝夜'])
+
+    def test_reverse_pair(self):
+        def ids(a,b):
+            return {row['卡號'] for row in run(a,b,'同宮')['僅供定位，無候選不表示未載']}
+        targets={'3136b0b16a1df3e2','b397cbb094001c71'}
+        self.assertTrue(targets <= ids('月孛','金星') & ids('金星','月孛'))
+
     def test_unknown_and_day(self):
         r=plan({'申宮':['木']},命宮='辰宮',晝夜='晝')
         self.assertEqual(r['命身落星']['命宮'],'未確認')

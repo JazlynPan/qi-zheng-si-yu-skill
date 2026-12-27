@@ -177,7 +177,7 @@ def lookup(terms, *, evidence_id=None):
                            同頁另查=[s['起行'] for s in related],另查出處=related)
 
 
-FIELDS = '命宮 命度 身宮 身度 晝夜 節氣 年干 星曜宿度 遲留逆伏 行限'.split()
+FIELDS = '命宮 命度 命度主 身宮 身度 身度主 晝夜 時辰 節氣 月份 年干 年支 星曜宿度 遲留逆伏 行限'.split()
 
 
 def plan(chart):
@@ -229,7 +229,20 @@ def plan(chart):
             locations[key]=[FULL[STARS[star]] for star in groups[palace]] or '未見落星，另查空宮取用'
         else:
             locations[key]='未確認'
-    return {'主星查詞':primary,'命身落星':locations,'星宮查詢':singles,'同宮分查':pairs,'須另查合論':multiple,
+    checks=[
+        ('命宮','命宮'),('命度與度主','命度'),('身宮與身度','身宮 身度'),
+        ('命主落點','命宮'),('恩難仇用','命度'),('晝夜','晝夜'),('四時','節氣 月份'),
+        ('廟旺與伏段','星曜宿度 遲留逆伏'),('格局','星曜宿度'),('救應',''),
+        ('神煞起例','年干 年支'),('行限','行限 遲留逆伏')]
+    checklist=[]
+    for topic,fields in checks:
+        gaps=[key for key in fields.split() if key in missing]
+        if topic=='晝夜' and chart.get('晝夜') not in ('晝','夜'):
+            gaps=['晝夜']
+        checklist.append({'待核':topic,'相關缺項':gaps})
+    return {'分項檢查':checklist,
+            '盤圖另標':{k:chart[k] for k in ('命度主','身度主') if chart.get(k)},
+            '主星查詞':primary,'命身落星':locations,'星宮查詢':singles,'同宮分查':pairs,'須另查合論':multiple,
             '未提供':missing,'未定位星曜':[name for name in FULL.values() if name not in seen],
             '晝夜處理':chart['晝夜'] if chart.get('晝夜') in ('晝','夜') else '分列晝夜，不代判',
             '回查':['分辨命主、度主與坐命星，查所落宮及恩仇','核對宮度陰陽、四時及衰旺',
