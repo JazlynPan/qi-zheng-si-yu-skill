@@ -1,0 +1,77 @@
+"""只用已公開盤面，從 Skill 外部測試命令列。"""
+from pathlib import Path
+import json
+import subprocess
+import sys
+import tempfile
+import unittest
+
+SCRIPT=Path(__file__).resolve().parents[1]/'qi-zheng-si-yu/scripts/chart_lookup.py'
+
+
+def run(*args, data=None, ok=True):
+    with tempfile.TemporaryDirectory() as directory:
+        result=subprocess.run([sys.executable,SCRIPT,*args],cwd=directory,
+                              input=data,capture_output=True,text=True)
+    if not ok:
+        assert result.returncode==2 and 'Traceback' not in result.stderr, result
+        return
+    result.check_returncode()
+    return json.loads(result.stdout)
+
+
+def plan(groups, **fields):
+    data={'盤別':'個人本命','落星':groups,**fields}
+    return run('--plan',data=json.dumps(data))
+
+
+class ChartTests(unittest.TestCase):
+    def test_first_chart(self):
+        r=plan({'辰宮':[],'戌宮':['日','金'],'子宮':['木','土'],'申宮':['火','計'],
+                '丑宮':['月'],'寅宮':['羅'],'酉宮':['孛'],'未宮':['炁'],'亥宮':['水']},
+               命宮='辰宮',命度='軫水三度',晝夜='標夜但早於日落')
+        self.assertIn('空宮',r['命身落星']['命宮'])
+        self.assertEqual(len(r['同宮分查']),3)
+        self.assertNotIn(['太陰','羅睺','同宮'],r['同宮分查'])
+        self.assertIn('分列',r['晝夜處理'])
+        self.assertEqual(r['未定位星曜'],[])
+
+    def test_second_chart(self):
+        r=plan({'子宮':['金'],'丑宮':['日','水'],'巳宮':['月','計','紫炁'],
+                '申宮':['木','孛'],'酉宮':['土'],'戌宮':['火'],'亥宮':['羅']},
+               命宮='子宮',命度='女土六度')
+        self.assertEqual(r['命身落星'],{'命宮':['金星'],'身宮':'未確認'})
+        self.assertEqual(r['主星查詞']['命度'],['女土六度','命度主'])
+        self.assertEqual(r['須另查合論'],[['巳宮','太陰','計都','紫氣']])
+        self.assertEqual(len(r['同宮分查']),5)
+        self.assertIn('節氣',r['未提供'])
+        self.assertIn('星曜宿度',r['未提供'])
+        self.assertEqual(len(r['星宮查詢']),11)
+
+    def test_unknown_and_day(self):
+        r=plan({'申宮':['木']},命宮='辰宮',晝夜='晝')
+        self.assertEqual(r['命身落星']['命宮'],'未確認')
+        self.assertEqual(r['晝夜處理'],'晝')
+        self.assertIn('命度',r['未提供'])
+
+    def test_reject_bad_chart(self):
+        for g in [{'子宮':['紫氣'],'戌宮':['炁']},{'子':['木']},{'子宮':['不明']},{}]:
+            run('--plan',data=json.dumps({'盤別':'個人本命','落星':g}),ok=False)
+        run('--plan',data='{"盤別":"擇日","落星":{"午宮":["日"]}}',ok=False)
+        run('--plan',data='{"盤別":"個人本命","落星":{"午宮":[],"午宮":["日"]}}',ok=False)
+
+    def test_rule_source(self):
+        r=run('紫炁','官祿宮','--evidence-id','9d0baf838ec423c4')['引文結果']
+        self.assertEqual(len(r),1)
+        self.assertEqual(r[0]['引文'][0]['書名'],'望斗仙經')
+        self.assertIn('官祿宮中紫炁辰',r[0]['引文'][0]['文字'])
+        self.assertFalse(run('金星','子宮','--evidence-id','9d0baf838ec423c4')['引文結果'])
+
+    def test_natal_source(self):
+        r=run('--natal','太陽','辰宮','--evidence-id','7b48a5279ad4136b')['引文結果']
+        self.assertIn('與日同躔辰宮',r[0]['引文'][0]['文字'])
+        self.assertFalse(run('--natal','太陽','辰宮','--evidence-id','02477bb1dd4501cb')['引文結果'])
+
+
+if __name__=='__main__':
+    unittest.main()
