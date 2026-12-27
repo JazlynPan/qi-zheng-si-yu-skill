@@ -35,6 +35,35 @@ class CandidateTests(unittest.TestCase):
         self.assertFalse(chart.matches_title('月火同宮','羅火同宮'))
         self.assertFalse(chart.matches_title('土星守照官祿','火星守照官祿'))
 
+    def test_aliases_and_poems(self):
+        expected={
+            '紫炁 寅宮':'7f2a0af3973b2511',
+            '紫炁 官祿宮':'ab3b577e69a46419 9d0baf838ec423c4',
+            '紫炁 參水':'63699bb37ab1a0c2 a11621b4ed337308 db9f965194f475a4',
+            '紫炁 月孛 同宮':'eab40f9cbede2dcd',
+            '太陽 紫炁 同宮':'581e1aeada073a05 abe2e0ad45b326dc ec7155a054f92388',
+            '金星 子女':'15e168947c0bfb87',
+            '土星 僕役':'67f2eea7c4f6c049',
+            '木星 羅睺 同宮':'78acf0b7aa6eac9b',
+        }
+        for q,ids in expected.items():
+            with self.subTest(q=q):
+                got=[r['卡號'] for r in chart.lookup(q.split())]
+                self.assertTrue(set(ids.split())<=set(got[:10]))
+                self.assertEqual(len(got),len(set(got)))
+        self.assertFalse(chart.matches_title('同宮交會·木火','木羅同宮'))
+        self.assertFalse(chart.matches_title('同宮交會·木羅金','木羅同宮'))
+
+    def test_natal_joint(self):
+        def ids(s,p):
+            return {x[0] for x in chart.natal(s,p)}
+        self.assertTrue(ids('紫炁','酉宮'))
+        self.assertEqual(ids('紫炁','酉宮'),ids('紫氣','酉宮'))
+        for s in ('太陽','金星'):
+            self.assertIn('7b48a5279ad4136b',ids(s,'辰宮'))
+        self.assertNotIn('7b48a5279ad4136b',ids('木星','辰宮'))
+        self.assertNotIn('02477bb1dd4501cb',ids('太陽','辰宮'))
+
     def test_shared_line(self):
         row=next(chart.lookup(['木星','角宿']))
         self.assertEqual(row['同頁另查'],[15])

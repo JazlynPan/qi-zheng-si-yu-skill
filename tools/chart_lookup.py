@@ -11,7 +11,7 @@ import search as engine
 STARS = dict(zip('太陽 太陰 金星 木星 水星 火星 土星 羅睺 計都 紫氣 月孛'.split(), '日月金木水火土羅計氣孛'))
 FULL={v:k for k,v in STARS.items()}
 STARS.update({v:v for v in list(STARS.values())})
-STARS['炁']='氣'
+STARS['炁']=STARS['紫炁']='氣'
 SIGNS='子丑寅卯辰巳午未申酉戌亥'
 LODGES='角亢氐房心尾箕斗牛女虛危室壁奎婁胃昴畢觜參井鬼柳星張翼軫'
 HOUSES='命宮 兄弟 夫妻 男女 子女 田宅 財帛 奴僕 疾厄 遷移 官祿 福德 相貌'.split()
@@ -36,6 +36,7 @@ def variants(terms):
         return [{'羅':'羅星','氣':'紫炁'}.get(a,FULL[a])+tail+'變曜']
     if tail.endswith('宮') and tail!='命宮':
         tail=tail[:-1]
+    tail={'子女':'男女','僕役':'奴僕'}.get(tail,tail)
     if tail in ('夫妻','妻妾'):
         return [FULL[a]+'守照妻妾']
     if tail in HOUSES:
@@ -68,9 +69,12 @@ def natal(star, palace):
     # 刻意限於明寫星名和宮位的連續句式，仍須核對同一張本命盤。
     seen=set()
     subject='(?:'+'|'.join(names)+')'
-    # 限本命明文，不能把立命宮位當成命主落點。
-    pattern=re.compile(r'(?:^|[，。、：；\n])(?:'+subject+'(?:在|居|入|守|躔|坐)|以'+subject+
-                       '為命主，躔在?|(?:'+subject+'與['+''.join(FULL)+'炁]|['+''.join(FULL)+'炁]與'+subject+')俱在)'+palace)
+    other='(?:'+'|'.join(k for k,v in STARS.items() if v!=short)+')'
+    together=f'(?:{subject}與{other}|{other}與{subject}|以{subject}為命主，與{other}|以{other}為命主，與{subject})'
+    # 「立命某宮」本身不足以定位。共宮須有兩顆星及明寫的共同落點。
+    pattern=re.compile(r'(?:^|[，。、：；\n])'
+                       f'(?:{subject}(?:在|居|入|守|躔|坐)|以{subject}為命主，躔在?|'
+                       f'{together}(?:俱|同)(?:在|躔)){palace}')
     for name in names:
         for row in engine.cases(name, palace):
             c,_,s,_,_=row
@@ -89,23 +93,47 @@ def matches_title(title, query):
     title=title.split('（')[0].replace('炁','氣')
     query=query.replace('炁','氣')
     if query.endswith('同宮'):
-        return title.startswith((query, FULL[query[0]]+FULL[query[1]]+'同宮'))
+        a,b=query[:2]
+        return (title=='同宮交會·'+a+b or
+                any(title.startswith(x+y+'同宮') for x in (a,FULL[a]) for y in (b,FULL[b])))
     if query.endswith('宿'):
         return title.startswith((query, FULL[query[0]]+'躔'+query[2]))
+    if '守照' in query and title==query.replace('守照','照'):
+        return True
     return title.startswith(query)
 
 
+def probes(query):
+    # 查詢字形可以不同，結果仍用原來的星曜及關係篩選。
+    yield query
+    if query.endswith('同宮'):
+        a,b=query[:2]
+        yield '同宮交會·'+a+b
+        if '氣' in (a,b):
+            yield FULL[a]+b.replace('氣','炁')+'同宮'
+            yield (FULL[a]+FULL[b]).replace('氣','炁')
+    elif '守照' in query:
+        yield query.replace('守照','照').replace('氣','炁')
+    elif query.startswith('氣躔'):
+        yield '炁'+query[1:]
+
+
 def lookup(terms):
+
     seen=set()
-    for query in variants(terms):
-        rows=list(engine.load(query=query))
+    queries=variants(terms)
+    for query,probe in ((q,p) for q in queries for p in probes(q)):
+        rows=list(engine.load(query=probe))
         cards={c['id']:c for c,_,_,_,_ in rows}
-        for r in engine.search(query,data=rows,limit=3):
+        for r in engine.search(probe,data=rows,limit=3):
             c=cards[r['id']]
             if c['id'] in seen:
                 continue
             starts=[s['起行'] for s in c['引文'] if s['起行'] in r['引文起行'] and open_text(s)]
-            if not matches_title(c['標題'],query):
+            title=c['標題'].split('（')[0].replace('炁','氣')
+            if query.endswith('同宮') and title.startswith(FULL[query[0]]+FULL[query[1]]+'喜相逢'):
+                starts=[s['起行'] for s in c['引文'] if s['起行'] in starts and '同宮歌' in s['篇名']]
+            elif not matches_title(c['標題'],query):
                 # 有些守照歌以詩句命名。篇題須同宮，且同段正文明寫星名。
                 star,sep,house=query.partition('守照')
                 if not sep or not c['標題'].split('（')[0].endswith('守照'+house):
@@ -118,7 +146,7 @@ def lookup(terms):
             if starts:
                 seen.add(c['id'])
                 related=related_sources(c,starts)
-                yield dict(加查=query,卡號=r['id'],標題=r['標題'],起行=starts,
+                yield dict(加查=probe,卡號=r['id'],標題=r['標題'],起行=starts,
                            同頁另查=[s['起行'] for s in related],另查出處=related)
 
 
