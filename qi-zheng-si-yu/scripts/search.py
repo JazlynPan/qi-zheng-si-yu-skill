@@ -311,6 +311,49 @@ def cases(star, palace):
             and not re.search('六壬|奇門遁甲|太乙神數|紫微斗數|梅花易數|鐵板神數|六爻納甲', row[2]['文字'])
             and any(all(t in norm(line) for t in terms) for line in row[2]['文字'].splitlines()))
 
+def condition_search(terms, limit=10, card_id=None, details=False):
+    """同一原文行內的近距離共現，只供核對條件，不推定因果。"""
+    words=list(dict.fromkeys(map(norm,terms)))
+    if len(words)<2 or not all(words):
+        raise ValueError('請給至少兩個不同實詞')
+    anchor=max(words,key=len)
+    best={}
+    for c,title,s,t,_ in load(False,anchor):
+        if card_id and c['id']!=card_id:
+            continue
+        if s['狀態']!='可搜尋' or s.get('引用限制') or not all(w in t for w in words):
+            continue
+        for line in s['文字'].splitlines():
+            if line.startswith('《') and line.endswith(('：',':')):
+                continue
+            text=norm(line)
+            if not all(w in text for w in words):
+                continue
+            hits=sorted((m.start(),w) for w in words for m in re.finditer(re.escape(w),text))
+            last={}
+            for pos,w in hits:
+                last[w]=pos
+                if len(last)<len(words):
+                    continue
+                left=min(last.values())
+                right=max(i+len(key) for key,i in last.items())
+                if right-left>80:
+                    continue
+                score=(s['欄位']=='使用規則',left-right,any(k in title for k in words),-len(text))
+                if c['id'] not in best or score>best[c['id']][0]:
+                    best[c['id']]=(score,c,s,line)
+    out=[]
+    for _,c,s,line in sorted(best.values(),key=lambda x:x[0],reverse=True)[:limit]:
+        result={k:c[k] for k in ('id','標題','狀態','檔案路徑')}
+        result.update(引文起行=[s['起行']],出處=[s['書名']+' '+s['定位']],
+                      提醒='同列不代表直接合論，須核對適用範圍及例外。')
+        if details:
+            if len((root/c['檔案路徑']).read_text())>6000:
+                s={**s,'文字':line,'節選提醒':'長卡僅列命中行，條件不足請另查。'}
+            result['引文']=[s]
+        out.append(result)
+    return out
+
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('query', nargs='?')
@@ -322,9 +365,20 @@ if __name__=='__main__':
     p.add_argument('--evidence',action='store_true',help='只讀命中的開放引文，最多五張')
     p.add_argument('--id',help='限本次查詞命中的卡片 ID')
     p.add_argument('--cases',nargs=2,metavar=('星曜','宮位'),help='查含兩詞的命例候選')
+    p.add_argument('--conditions',nargs='+',help='在同一原文行內查至少兩個鄰近實詞')
     a=p.parse_args()
     if a.limit<1:
         p.error('筆數須大於零')
+    if a.conditions:
+        if a.query or a.other or a.aliases or a.topic or a.cases:
+            p.error('--conditions 不與其他查詢模式混用')
+        try:
+            rows=condition_search(a.conditions,min(5,a.limit) if a.evidence else a.limit,a.id,a.evidence)
+        except ValueError as error:
+            p.error(str(error))
+        for row in rows:
+            print(json.dumps(row,ensure_ascii=False))
+        raise SystemExit
     if a.cases and (a.query or a.aliases or a.topic or a.other):
         p.error('--cases 只用於七政四餘命例，請另查一般關鍵詞')
     if a.cases:
