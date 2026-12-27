@@ -285,7 +285,7 @@ def attach_context(entry, source, selected):
                 if step<0 and re.search(r'[。！？]$',other):
                     break
                 follows=step>0 and not re.search(r'[。！？]$',lines[j-1].strip())
-                if distance>1 and not follows and not re.match(r'原注|注[：:]|若|但|惟|反|除|救|倘|忌',other):
+                if (step>0 or distance>1) and not follows and not re.match(r'原注|注[：:]|若|但|惟|反|除|救|倘|忌',other):
                     break
                 if other not in hits:
                     nearby[j]=other

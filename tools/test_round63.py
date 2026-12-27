@@ -16,6 +16,36 @@ def chart(degree=0, **extras):
 
 
 class Checks(unittest.TestCase):
+    def test_source(self):
+        cid='1'*16
+        def errors(prefix):
+            segments=[dict(狀態='可搜尋',書名=b,定位=p,文字=t) for b,p,t in
+                      [('甲書','8—10頁','星臨本宮'),('乙書','11頁','星照對宮')]]
+            return c.check_draft('本盤：命宮在辰宮。\n'+prefix+'「星臨本宮」'+cid,
+                                 chart(),{cid:dict(引文=segments)})['差異']
+        self.assertFalse(errors('《甲書》第8–10頁'))
+        self.assertFalse(errors('《甲書》第9頁'))
+        for prefix in ['《乙書》第11頁','《甲書》第999頁','《甲書》第7—9頁','《乙書》']:
+            self.assertTrue(errors(prefix))
+
+    def test_unrelated_note(self):
+        entry={}
+        s.attach_context(entry,dict(文字='前條。\n新條。\n注：後條說明',狀態='可搜尋'),'前條。')
+        self.assertNotIn('同段鄰行',entry)
+
+    def test_real_cases(self):
+        import json
+        import subprocess
+        def query(*args):
+            raw=subprocess.check_output([sys.executable,s.__file__,*args,'--limit','1','--evidence'],text=True)
+            return json.loads(raw)
+        cid='efa66b37c1f1a406'
+        sel=query('金孛同行','--id',cid)['引文'][0]
+        self.assertIn('計乃好勝',sel['段首主詞'])
+        self.assertIn('或見金同',''.join(sel['同段鄰行']))
+        self.assertNotIn('同段鄰行',query('計乃好勝','--id',cid)['引文'][0])
+        self.assertTrue(query('--conditions','月計','同宮')['search_trace'])
+
     def test_invalid_degree(self):
         for x in [-1,36,247.82,True,float('nan'),float('inf'),-float('inf')]:
             with self.assertRaises(ValueError):

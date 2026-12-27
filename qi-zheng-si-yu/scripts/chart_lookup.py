@@ -189,6 +189,25 @@ CHECKS=[
         ('神煞起例','年干 年支'),('行限','行限 遲留逆伏')]
 
 
+def source_matches(prefix, segment):
+    """檢查引號前最近的書名和明示頁段。範圍相容仍不代表精確逐頁定位。"""
+    titles=list(re.finditer(r'《([^》]+)》',prefix))
+    if titles:
+        title=titles[-1]
+        if title[1]!=segment.get('書名'):
+            return False
+        prefix=prefix[title.end():]
+    pages=r'(\d+)\s*(?:[—–－~～至-]\s*(\d+))?\s*頁'
+    claims=list(re.finditer(pages,prefix))
+    if not claims:
+        return True
+    start,end=claims[-1].groups()
+    for left,right in re.findall(pages,segment['定位']):
+        if int(left)<=int(start)<=int(end or start)<=int(right or left):
+            return True
+    return False
+
+
 def check_draft(text, facts, cards):
     """只核對明標本盤的落點及就近標號的直接引文，避免把反例當成本盤。"""
     positions=dict(facts['星宮查詢'])
@@ -237,8 +256,9 @@ def check_draft(text, facts, cards):
             allowed=[s for s in card.get('引文',[]) if s['狀態']=='可搜尋' and not s.get('引用限制') and s['定位']]
             if len(body)<4:
                 errors.append([no,'引文至少四字',cid])
-            elif not any(body in compact(block) for segment in allowed for block in passages(segment)):
-                errors.append([no,'引文未在該卡可直引段連續命中',cid])
+            elif not any(source_matches(line[:m.start()],segment) and body in compact(block)
+                         for segment in allowed for block in passages(segment)):
+                errors.append([no,'引文與所標書頁未在該卡同一可直引段命中',cid])
             else:
                 quotes+=1
         plain=quote_re.sub(' ',line)
@@ -333,6 +353,8 @@ def structure(chart, singles):
             if degree is not None and (type(degree) not in (int,float) or not 0<=degree<36 or not math.isfinite(degree)):
                 raise ValueError('宿內度數須在 0 至未滿 36 之間，請勿填黃經或赤經，未提供請用 null')
             lodges[name]={**record,'宿':lodge}
+    if lodges:
+        out['宿制提醒']='僅核對輸入，未驗算各宿與宮界。請依原軟體宿制核查宿宮配對。'
     out['宿度原標']=lodges
     out['同宿同度待核']=[]
     out['穿度待核']=[]
