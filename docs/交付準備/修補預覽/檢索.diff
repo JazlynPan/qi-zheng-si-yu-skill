@@ -1,0 +1,249 @@
+--- a/qi-zheng-si-yu/SKILL.md
++++ b/qi-zheng-si-yu/SKILL.md
+@@ -27,6 +27,9 @@
+
+ 複合問題先分開列主體、時令、宮度及例外。用 `--conditions 主詞 條件詞` 分組查原書實詞，再以同指令加 `--evidence` 核正文。共現不證明合論，須辨正反條件與適用時點。未中改查單詞或術語表，疑似整理附文先查書籍總覽。
+
++- 說「資料中未載」前先去掉入、臨、守等修飾，用核心詞、同書其他出處或別名複查。有其他候選時，在五卡內再核另一張。額度用完就明說已查範圍與缺口。
++- 寬頁段照列範圍。相鄰行只供核對，無法確定同頁、同一條件時不可合引。答完檢查引號及末句是否完整。
++
+ ## 問題路由
+
+ |問題|取證方式|
+--- a/qi-zheng-si-yu/scripts/search.py
++++ b/qi-zheng-si-yu/scripts/search.py
+@@ -254,6 +254,103 @@
+         return (primary[:keep]+more)[:limit]
+     return primary
+
++_PAGE_TAG_RE=re.compile(r'【第\s*(\d+)\s*[頁页]】|^第\s*(\d+)\s*[頁页][：:]')
++_EDITORIAL_PREFIX=('【原文對照','【異文備註','【勘校修正','濤注','涛注','整理者附文','編者按')
++_NEW_CLAUSE_RE=re.compile(r'^(?:[一二三四五六七八九十]+[、.]|\d+[.、)]|【|（[一二三四五六七八九十\d]+）)')
++_REVERSAL_RE=re.compile(r'但|若|惟|然|最忌|反|不忌|有救|無救|除|又|否則|須|喜|忌')
++
++def _line_page_tag(line):
++    m=_PAGE_TAG_RE.search(line.strip())
++    return (m.group(1) or m.group(2)) if m else ''
++
++def _is_boundary_line(line):
++    s=line.strip()
++    if not s:
++        return True
++    if s.startswith('《') and s.endswith(('：',':')):
++        return True
++    return s.startswith(_EDITORIAL_PREFIX)
++
++def _line_pages(raw_lines):
++    """追蹤每行所屬顯式頁標（如【第52頁】），未標記時為空字串。"""
++    pages=[]
++    cur=''
++    for ln in raw_lines:
++        tag=_line_page_tag(ln)
++        if tag:
++            cur=tag
++        pages.append(cur)
++    return pages
++
++def _can_pair(raw_lines, pages, i, j):
++    """僅允許同段、同顯式頁、非編按／書名標題、且不跨空行新條目之相鄰兩行配對。"""
++    if any(line.strip() for line in raw_lines[i+1:j]):
++        return False
++    if any(len(_PAGE_TAG_RE.findall(raw_lines[k]))>1 for k in (i,j)):
++        return False
++    if _is_boundary_line(raw_lines[i]) or _is_boundary_line(raw_lines[j]):
++        return False
++    tag_j=_line_page_tag(raw_lines[j])
++    if tag_j and pages[i] and tag_j!=pages[i]:
++        return False
++    if pages[i]!=pages[j]:
++        return False
++    has_blank=any(not raw_lines[k].strip() for k in range(i+1,j))
++    if has_blank and _NEW_CLAUSE_RE.match(raw_lines[j].strip()):
++        return False
++    return True
++
++def _adjacent_lines(body, hit_indices, max_lines=4, max_chars=400):
++    """在同段引文內取命中行前後相鄰非空行（不跨頁、不納編按、不重複命中行）。"""
++    raw_lines=re.sub(r'(?<=[^\r\n])(?=【第\s*\d+\s*[頁页]】)', '\n', body).splitlines()
++    pages=_line_pages(raw_lines)
++    non_empty=[i for i,ln in enumerate(raw_lines) if ln.strip() and not _is_boundary_line(ln)]
++    if not non_empty or not hit_indices:
++        return []
++    hit_set=set(hit_indices)
++    pos_map={orig_i:idx for idx,orig_i in enumerate(non_empty)}
++    cand=[]
++    seen=set()
++    for orig_i in hit_indices:
++        if orig_i not in pos_map:
++            continue
++        p=pos_map[orig_i]
++        for step in (1,-1):
++            q=p+step
++            if 0<=q<len(non_empty):
++                j=non_empty[q]
++                if j in hit_set or j in seen:
++                    continue
++                lo,hi=(orig_i,j) if orig_i<j else (j,orig_i)
++                if _can_pair(raw_lines,pages,lo,hi):
++                    seen.add(j)
++                    cand.append((0 if _REVERSAL_RE.search(raw_lines[j]) else 1,j,raw_lines[j]))
++    cand.sort(key=lambda x:(x[0],x[1]))
++    out,used=[],0
++    for _,_,ln in cand:
++        if len(out)>=max_lines:
++            break
++        if used+len(ln)>max_chars:
++            continue
++        out.append(ln)
++        used+=len(ln)
++    return out
++
++def _page_span(loc):
++    spans=[int(b)-int(a)+1 for a,b in re.findall(r'(\d+)[—–至-](\d+)', loc or '')]
++    if spans:
++        return max(spans)
++    nums=re.findall(r'\d+', loc or '')
++    return len(set(nums)) if len(set(nums))>1 else 1
++
++def _page_range_notice(loc):
++    """定位跨度達 5 頁以上時提醒照列頁段並鼓勵精確單頁複查。"""
++    for a,b in re.findall(r'(\d+)[—–至-](\d+)', loc or ''):
++        span=int(b)-int(a)+1
++        if span>=5:
++            return f'本段定位為寬頁段（{loc}，跨{span}頁），引用須照列頁段不得縮成單頁；欲求精確單頁請加書名與單頁或拆詞複查。'
++    return ''
++
+ def evidence(results, query, case_terms=None):
+     """僅從搜尋已命中的卡片，取出有定位的開放段落。"""
+     wanted={r['id']:r for r in results}
+@@ -281,25 +378,43 @@
+             if s['起行'] not in starts or s['書名']+' '+s['定位'] not in r['出處']:
+                 continue
+             entry={k:s[k] for k in ('書名','篇名','定位','欄位','起行','狀態','引用限制') if k in s}
++            notice=_page_range_notice(s.get('定位',''))
++            if notice:
++                entry['頁段提醒']=notice
+             if s['狀態']=='可搜尋' and '只供定位' not in s.get('引用限制',''):
+                 body=s['文字']
+                 if long_card:
+                     keyword=norm(re.sub(r'《[^》]+》(?:\s*第?\s*[0-9０-９]+\s*[頁页])?', '', query))
+                     keywords=[keyword,norm(r.get('別名加查',{}).get('加查',''))]
++                    lines=re.sub(r'(?<=[^\r\n])(?=【第\s*\d+\s*[頁页]】)', '\n', body).splitlines()
+                     if case_terms:
+-                        body='\n'.join(t for t in body.splitlines() if all(norm(k) in norm(t) for k in case_terms))
++                        hits=[i for i,t in enumerate(lines) if all(norm(k) in norm(t) for k in case_terms)]
+                     else:
+-                        body='\n'.join(t for t in body.splitlines() if any(k and k in norm(t) for k in keywords))
+-                    entry['節選提醒']='長卡只取含詞段。未見完整條件時，請縮短查詞再查。'
++                        hits=[i for i,t in enumerate(lines) if any(k and k in norm(t) for k in keywords)]
++                    body='\n'.join(lines[i] for i in hits)
++                    adj=_adjacent_lines('\n'.join(lines),hits,max_lines=4,max_chars=400)
++                    if adj:
++                        entry['同段鄰行']=adj
++                        if _page_span(s['定位'])>1:
++                            entry['跨行提醒']='多頁段落，鄰行僅供定位，未核對不得當成同頁條件。'
++                    entry['節選提醒']='長卡只取含詞段，並另附同段相鄰行供核對轉折。未見完整條件時，請縮短查詞再查。'
+                 if body:
+                     entry['文字']=body
+             elif s['狀態'] in ('圖表待核對','圖文混合待核'):
+                 entry['說明']='原文為圖表，內容未提取'
+             excerpts.append(entry)
+-        output.append({**{k:v for k,v in r.items() if k not in ('核心概念','命中段落','同書其他可搜尋出處')},
+-                       '類別':card['類別'],'引文':excerpts})
++        item={**{k:v for k,v in r.items() if k not in ('核心概念','命中段落','同書其他可搜尋出處')},
++              '類別':card['類別'],'引文':excerpts}
++        allowed={e['書名']+' '+e['定位'] for e in card['引文']
++                 if e['狀態']=='可搜尋' and e.get('文字') and '只供定位' not in e.get('引用限制','')}
++        others=[ref for ref in r.get('同書其他可搜尋出處',[]) if ref in allowed]
++        if others:
++            item['同書其他可搜尋出處']=others[:6]
++            if len(others)>6:
++                item['同書其他可搜尋出處共計']=len(others)
++            item['未載查證提醒']='本卡同書尚有其他可搜尋頁段，宣稱資料中未載前請換詞、縮詞或指定頁碼複查。'
++        output.append(item)
+     return output
+-
+ def cases(star, palace):
+     # 只作定位，不推斷兩個詞屬於同一人或同一配置。
+     terms=[norm(star),norm(palace)]
+@@ -312,7 +427,7 @@
+             and any(all(t in norm(line) for t in terms) for line in row[2]['文字'].splitlines()))
+
+ def condition_search(terms, limit=10, card_id=None, details=False):
+-    """同一原文行內的近距離共現，只供核對條件，不推定因果。"""
++    """同段原文單行或同頁相鄰兩行內的近距離共現，只供核對條件，不推定因果。"""
+     words=list(dict.fromkeys(map(norm,terms)))
+     if len(words)<2 or not all(words):
+         raise ValueError('請給至少兩個不同實詞')
+@@ -323,10 +438,20 @@
+             continue
+         if s['狀態']!='可搜尋' or s.get('引用限制') or not all(w in t for w in words):
+             continue
+-        for line in s['文字'].splitlines():
+-            if line.startswith('《') and line.endswith(('：',':')):
++        # 一個實體行可能含多個換頁標記，先切開才可正規化。
++        separated=re.sub(r'(?<=[^\r\n])(?=【第\s*\d+\s*[頁页]】)', '\n', s['文字'])
++        raw_lines=separated.splitlines()
++        pages=_line_pages(raw_lines)
++        valid=[i for i,ln in enumerate(raw_lines) if not _is_boundary_line(ln)]
++        windows=[(True,[i],raw_lines[i]) for i in valid]
++        for k in range(len(valid)-1):
++            i,j=valid[k],valid[k+1]
++            if _can_pair(raw_lines,pages,i,j):
++                windows.append((False,[i,j],raw_lines[i]+'\n'+raw_lines[j]))
++        for single_line,idxs,chunk in windows:
++            text=norm(chunk)
++            if not single_line and any(not any(w in norm(raw_lines[i]) for i in idxs) for w in words):
+                 continue
+-            text=norm(line)
+             if not all(w in text for w in words):
+                 continue
+             hits=sorted((m.start(),w) for w in words for m in re.finditer(re.escape(w),text))
+@@ -339,21 +464,31 @@
+                 right=max(i+len(key) for key,i in last.items())
+                 if right-left>80:
+                     continue
+-                score=(s['欄位']=='使用規則',left-right,any(k in title for k in words),-len(text))
++                score=(single_line,s['欄位']=='使用規則',left-right,any(k in title for k in words),-len(text))
+                 if c['id'] not in best or score>best[c['id']][0]:
+-                    best[c['id']]=(score,c,s,line)
++                    best[c['id']]=(score,c,s,idxs,chunk,single_line)
+     out=[]
+-    for _,c,s,line in sorted(best.values(),key=lambda x:x[0],reverse=True)[:limit]:
++    for _,c,s,idxs,chunk,single_line in sorted(best.values(),key=lambda x:x[0],reverse=True)[:limit]:
+         result={k:c[k] for k in ('id','標題','狀態','檔案路徑')}
+         result.update(引文起行=[s['起行']],出處=[s['書名']+' '+s['定位']],
+-                      提醒='同列不代表直接合論，須核對適用範圍及例外。')
++                      提醒='共現不代表直接合論，須核對適用範圍及例外。')
++        if not single_line:
++            result['匹配方式']='相鄰兩行'
++            if _page_span(s.get('定位',''))>1:
++                result['跨行提醒']='此命中橫跨同段相鄰兩行，且本段定位跨多頁，請核對兩行是否同屬一頁與同一條件。'
+         if details:
++            entry={**s}
++            notice=_page_range_notice(s.get('定位',''))
++            if notice:
++                entry['頁段提醒']=notice
+             if len((root/c['檔案路徑']).read_text())>6000:
+-                s={**s,'文字':line,'節選提醒':'長卡僅列命中行，條件不足請另查。'}
+-            result['引文']=[s]
++                entry={**entry,'文字':chunk,'節選提醒':'長卡僅列命中行，並另附同段相鄰行供核對轉折。條件不足請另查。'}
++                adj=_adjacent_lines(separated,idxs,max_lines=2,max_chars=300)
++                if adj:
++                    entry['同段鄰行']=adj
++            result['引文']=[entry]
+         out.append(result)
+     return out
+-
+ if __name__=='__main__':
+     p=argparse.ArgumentParser()
+     p.add_argument('query', nargs='?')
+@@ -365,7 +500,7 @@
+     p.add_argument('--evidence',action='store_true',help='只讀命中的開放引文，最多五張')
+     p.add_argument('--id',help='限本次查詞命中的卡片 ID')
+     p.add_argument('--cases',nargs=2,metavar=('星曜','宮位'),help='查含兩詞的命例候選')
+-    p.add_argument('--conditions',nargs='+',help='在同一原文行內查至少兩個鄰近實詞')
++    p.add_argument('--conditions',nargs='+',help='在同一引文內查至少兩個鄰近實詞，單行優先')
+     a=p.parse_args()
+     if a.limit<1:
+         p.error('筆數須大於零')
