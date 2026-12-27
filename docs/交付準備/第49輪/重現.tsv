@@ -1,0 +1,119 @@
+編號	題號	模式	命令	退出碼	回傳張數	依序卡號	五個短語命中位置（限引文）	錯誤
+E49-01	Q44-01	一般	python scripts/search.py '恩用仇難四種星怎麼找各代表什麼作用'	0	10	2f4baa5ceee96572、e2ae1ff9102ed436、f2fa19d30ad4a747、f8a1706a531309a8、ebe0526ea37b2855、3a20f1dd7e9a8e62、7514ba2c723a82e8、045c4ff0c5d64411、64d6519c607ec9c6、d9c405b487297288		無
+E49-01	Q44-01	條件	python scripts/search.py --conditions 恩用仇難 --evidence	2	0			search.py: error: 請給至少兩個不同實詞
+E49-01	Q44-01	限定書	python scripts/search.py '《太黅》恩難' --evidence --limit 2	0	1	a06575bbf27c00f7		無
+E49-02	Q44-01	一般	python scripts/search.py '命盤裡恩星用星仇星難星怎麼分怎麼看'	0	10	13caab877597e8c9、f870425d904cf76b、40ecb832cb477cdd、df52d5a8d3662504、6f0eeee4e236424d、8da6b9effc3c3ea2、0c0feb844a729b1e、103739c627e563a5、fe348772c15a7778、b239711c17b31ec7		無
+E49-02	Q44-01	條件	python scripts/search.py --conditions 恩星 難星 --evidence	0	5	ce290717b31e5bf6、8a190aab3b787633、85de48f7d0b20ccf、0ce182f2a5788ac0、f03fa20d1d866475		無
+E49-02	Q44-01	限定書	python scripts/search.py '《璇璣抉微》恩難' --evidence --limit 2	0	2	c6ab9b561c393fd8、506c762b53ea1741		無
+E49-03	Q44-01	一般	python scripts/search.py '恩難仇用 五行生剋'	0	10	6e15b8901b219e1f、60df00dd7cd10374、36f450b2258eaed1、fcc157c623c90553、c45044e2e0461352、c8305eccea11bc58、94684685590c1ca2、0f31ca9613d72112、3137b89e5cbd8cc2、bf9b57b8878fa78c		無
+E49-03	Q44-01	條件	python scripts/search.py --conditions 恩難 命主 --evidence	0	5	f38a58a9f5dbad85、23fc1c63c33febaa、c6ab9b561c393fd8、e9daf732db01cb2b、040575b43ea84a43		無
+E49-03	Q44-01	限定書	python scripts/search.py '《御定五星精義》恩難仇用' --evidence --limit 2	0	2	6e15b8901b219e1f、fcc157c623c90553		無
+E49-04	Q44-01	一般	python scripts/search.py '日月 恩難'	0	10	c5baf863d9a6f1b1、756452b7ed7c9895、57ba3af599c5c253、2299b27bd79bbf10、46f269fa1512bdd4、6ef3657c25734a7e、95532ba0bc44cb4f、b97fdbd4b1ebf610、b8462f0f3da0a528、d694650693a7c801		無
+E49-04	Q44-01	條件	python scripts/search.py --conditions 日月 恩難 --evidence	0	5	a06575bbf27c00f7、51d91cbbc570db80、fcc157c623c90553、06235d14ee619903、54cc141fdcc9ad0f		無
+E49-04	Q44-01	限定書	python scripts/search.py '《太黅》日月 恩難' --evidence --limit 2	0	2	a06575bbf27c00f7、e3d0c03d282499a0		無
+E49-05	Q44-02	一般	python scripts/search.py '七強宮五弱宮怎麼劃分吉星凶星效果不同'	0	10	028f1a53b115efd0、6263fb6bf3a949f8、4d7d22f2a0a51c1e、6da1882f8bc5f0bd、744832f65411da06、b532bbb2191d6b44、ec88ce346b325d0f、e4f700b590d7afdf、18a3fd912e9b2f8c、72aa55fbdaea27d6		無
+E49-05	Q44-02	條件	python scripts/search.py --conditions 七強 五弱 --evidence	0	5	2047582534578bef、3380d72925e259b2、b4b0b25748a84303、b532bbb2191d6b44、4d7d22f2a0a51c1e		無
+E49-05	Q44-02	限定書	python scripts/search.py '《唐·洞微歌》七強五弱' --evidence --limit 2	0	2	4d7d22f2a0a51c1e、f190e1c2114c88c2	1.災星在強宮@唐·洞微歌#19	無
+E49-06	Q44-02	一般	python scripts/search.py '吉星跟凶星落在七強宮五弱宮有什麼差別'	0	10	028f1a53b115efd0、4d7d22f2a0a51c1e、6da1882f8bc5f0bd、744832f65411da06、6263fb6bf3a949f8、e4f700b590d7afdf、c42ac2834d10249f、11e576f272e9ceec、ade95c43409c8fe2、9dc68f1991c99065		無
+E49-06	Q44-02	條件	python scripts/search.py --conditions 七強 凶星 --evidence	0	5	6aaf41a0b43a2e34、879ed4b498ff0246、4f8021a656dbe5a9、d89fa373e5136b03、7ecbe283657f192e		無
+E49-06	Q44-02	限定書	python scripts/search.py '《太黅》七強五弱' --evidence --limit 2	0	2	4d7d22f2a0a51c1e、744fdc7b46dacc91		無
+E49-07	Q44-02	一般	python scripts/search.py '七強五弱 吉星 災星'	0	10	4d7d22f2a0a51c1e、b4b0b25748a84303、3380d72925e259b2、86827356d24a4dbf、b532bbb2191d6b44、2047582534578bef、744832f65411da06、d90273421642e4a3、a406cce9fba52e82、0182a8755b8db052		無
+E49-07	Q44-02	條件	python scripts/search.py --conditions 七強 災星 --evidence	0	3	744832f65411da06、a406cce9fba52e82、d90273421642e4a3	2.災星在強宮@增訂天官五星集腋#196、2.此星若是三方主@增訂天官五星集腋#196、3.災星在強宮@張果星宗#11、3.此星若是三方主@張果星宗#11	無
+E49-07	Q44-02	限定書	python scripts/search.py '《唐·洞微歌》七強 災星' --evidence --limit 2	0	2	4d7d22f2a0a51c1e、921c560d0b06aead	1.災星在強宮@唐·洞微歌#19	無
+E49-08	Q44-02	一般	python scripts/search.py '五弱 災星'	0	10	4d7d22f2a0a51c1e、744832f65411da06、b4b0b25748a84303、028f1a53b115efd0、9047e13fe7b5fedc、d90273421642e4a3、a406cce9fba52e82、3380d72925e259b2、d590ca97a2ce9642、86827356d24a4dbf		無
+E49-08	Q44-02	條件	python scripts/search.py --conditions 五弱 災星 --evidence	0	4	744832f65411da06、a406cce9fba52e82、d90273421642e4a3、9047e13fe7b5fedc	2.災星在強宮@增訂天官五星集腋#196、2.此星若是三方主@增訂天官五星集腋#196、3.災星在強宮@張果星宗#11、3.此星若是三方主@張果星宗#11	無
+E49-08	Q44-02	限定書	python scripts/search.py '《唐·洞微歌》五弱 災星' --evidence --limit 2	0	2	4d7d22f2a0a51c1e、9047e13fe7b5fedc	1.災星在強宮@唐·洞微歌#19	無
+E49-09	Q44-06	一般	python scripts/search.py '太陰在晦朔跟望月不同生時吉凶條件差在哪'	0	10	e8c1b0a9ad491fc2、c3c4d824c2bb2d37、c963eec717698519、103739c627e563a5、6da1882f8bc5f0bd、a39fdfb02d04309e、efdcb05b9244d464、51d91cbbc570db80、8afef223ec8a7c9d、b65ce1694c748462		無
+E49-09	Q44-06	條件	python scripts/search.py --conditions 太陰 晦朔 --evidence	0	5	89f389e1c6a05a98、e4e5e6d1d5e665c6、7cc8c2e04c1451cd、2bd37392c003df3a、42f926d0d4c192b1		無
+E49-09	Q44-06	別名	python scripts/search.py '太陰在晦朔跟望月不同生時吉凶條件差在哪' --aliases	0	10	e8c1b0a9ad491fc2、c3c4d824c2bb2d37、c963eec717698519、103739c627e563a5、6da1882f8bc5f0bd、a39fdfb02d04309e、efdcb05b9244d464、51d91cbbc570db80、8afef223ec8a7c9d、b65ce1694c748462		無
+E49-09	Q44-06	限定書	python scripts/search.py '《望斗仙經》太陰 朔望' --evidence --limit 2	0	2	9cc0be24a2a2dcfb、dbd2d12505331085		無
+E49-10	Q44-06	一般	python scripts/search.py '月亮初一十五跟白天晚上出生喜忌差別'	0	10	bf8e666bd86c17d2、ec990bba57803433、58228dbcfdde8bf0、eb850a9d4ed6485e、89f389e1c6a05a98、1b09cfb59ad2b747、8b35d441c7f84f36、c7fe511b9f6351e7、c64d356ca4a38b6f、c87f1760e5a3518c		無
+E49-10	Q44-06	條件	python scripts/search.py --conditions 月亮 晦朔 --evidence	0	4	1201f9f80f44cf06、30db180c181ec920、c630392d6ccc541a、8b35d441c7f84f36		無
+E49-10	Q44-06	別名	python scripts/search.py '月亮初一十五跟白天晚上出生喜忌差別' --aliases	0	10	bf8e666bd86c17d2、ec990bba57803433、58228dbcfdde8bf0、eb850a9d4ed6485e、89f389e1c6a05a98、1b09cfb59ad2b747、8b35d441c7f84f36、c7fe511b9f6351e7、e8c1b0a9ad491fc2、e4e5e6d1d5e665c6		無
+E49-10	Q44-06	限定書	python scripts/search.py '《璇璣抉微》太陰 朔日' --evidence --limit 2	0	2	e8c1b0a9ad491fc2、4937d3736c28e4ee		無
+E49-11	Q44-06	一般	python scripts/search.py '太陰 晦朔 弦望 晝夜'	0	10	2bd37392c003df3a、e8c1b0a9ad491fc2、9f850fee26f1e051、103739c627e563a5、ae38622e10619b0f、e4e5e6d1d5e665c6、4c1a54895b3cec34、7cc8c2e04c1451cd、fb8566117904f02b、42f926d0d4c192b1		無
+E49-11	Q44-06	條件	python scripts/search.py --conditions 晦朔 弦望 --evidence	0	5	2bd37392c003df3a、22693304889937b5、ae38622e10619b0f、d62e75e84d063896、c197368ed23dcf81		無
+E49-11	Q44-06	限定書	python scripts/search.py '《太黅》晦朔' --evidence --limit 2	0	2	a06575bbf27c00f7、4fffa655a670d44e		無
+E49-12	Q44-06	一般	python scripts/search.py '晦朔 火羅'	0	10	e06b111739637be9、2b041af83f16ee5b、2bd37392c003df3a、e2ae1ff9102ed436、be2e69df68e741a6、0d52649da8d71fa5、103739c627e563a5、9d36897f6f1dc7e9、29aa469a1a30fc1b、102bbcc1e977c9fc		無
+E49-12	Q44-06	條件	python scripts/search.py --conditions 晦朔 火羅 --evidence	0	5	29aa469a1a30fc1b、102bbcc1e977c9fc、9d36897f6f1dc7e9、ff6322e841a1dfe3、744fdc7b46dacc91	4.孛羅並臨@璇璣抉微#11	無
+E49-12	Q44-06	限定書	python scripts/search.py '《太黅》晦朔 火羅' --evidence --limit 2	0	2	744fdc7b46dacc91、a06575bbf27c00f7		無
+E49-13	Q44-08	一般	python scripts/search.py '水星離太陽太近被燒到伏留跟有距離講法不同'	0	10	41816248fdfeb881、98c4f4ca34fdbc17、58228dbcfdde8bf0、dbe50adfd67f99d8、12fe43c1f09a3d78、a0c3851873eb5f2c、6ee13f2fa2666af2、ac0232445a0540f2、fa0e39a45005af60、f4835e892bd5e6c4		無
+E49-13	Q44-08	條件	python scripts/search.py --conditions 水星 太陽 伏留 --evidence	0	0			無
+E49-13	Q44-08	別名	python scripts/search.py '水星離太陽太近被燒到伏留跟有距離講法不同' --aliases	0	10	41816248fdfeb881、98c4f4ca34fdbc17、58228dbcfdde8bf0、dbe50adfd67f99d8、12fe43c1f09a3d78、a0c3851873eb5f2c、6ee13f2fa2666af2、ac0232445a0540f2、fa0e39a45005af60、f4835e892bd5e6c4		無
+E49-13	Q44-08	限定書	python scripts/search.py '《璇璣抉微》水星 太陽' --evidence --limit 2	0	2	98c4f4ca34fdbc17、41816248fdfeb881		無
+E49-14	Q44-08	一般	python scripts/search.py '水星靠近太陽被掩蓋光芒強弱怎麼看'	0	10	41816248fdfeb881、98c4f4ca34fdbc17、66c4dc717e21f460、103739c627e563a5、3263984a8784cf49、a0c3851873eb5f2c、fa0e39a45005af60、261c557e7d52b27a、f4835e892bd5e6c4、caba695f0ccb70b9		無
+E49-14	Q44-08	條件	python scripts/search.py --conditions 水星 伏段 --evidence	0	2	65142da62b42ebd9、6b1c17e2953f03b4		無
+E49-14	Q44-08	別名	python scripts/search.py '水星靠近太陽被掩蓋光芒強弱怎麼看' --aliases	0	10	41816248fdfeb881、98c4f4ca34fdbc17、66c4dc717e21f460、103739c627e563a5、3263984a8784cf49、a0c3851873eb5f2c、fa0e39a45005af60、261c557e7d52b27a、f4835e892bd5e6c4、caba695f0ccb70b9		無
+E49-14	Q44-08	限定書	python scripts/search.py '《唐·洞微歌》水星 伏段' --evidence --limit 2	0	2	921c560d0b06aead、a406cce9fba52e82		無
+E49-15	Q44-08	一般	python scripts/search.py '水星 伏段 朝太陽 背太陽'	0	10	65142da62b42ebd9、41816248fdfeb881、98c4f4ca34fdbc17、921c560d0b06aead、ecd1ca17e3cc561e、3263984a8784cf49、744832f65411da06、a0c3851873eb5f2c、e181f939cd59c9f8、caba695f0ccb70b9		無
+E49-15	Q44-08	條件	python scripts/search.py --conditions 五星 伏段 --evidence	0	1	744832f65411da06		無
+E49-15	Q44-08	限定書	python scripts/search.py '《源髓歌》伏居' --evidence --limit 2	0	1	41816248fdfeb881		無
+E49-16	Q44-08	一般	python scripts/search.py '伏段 災福'	0	10	921c560d0b06aead、03e9ec24a322cd60、caba695f0ccb70b9、48645d523f6c5dc5、c09c4f72ca5f1416、a56f1b060275b85b、359cd9422b133edb、fc96db4930ce5b13、debce5bf7c9d0e70、eee45c8233237afb		無
+E49-16	Q44-08	條件	python scripts/search.py --conditions 伏段 災福 --evidence	0	5	03e9ec24a322cd60、744832f65411da06、caba695f0ccb70b9、48645d523f6c5dc5、c09c4f72ca5f1416	2.若是方主@三辰通載#249、2.此星若是三方主@三辰通載#249、3.有殺而無刃@璇璣抉微#88、4.有殺而無刃@璇璣抉微#25、5.有殺而無刃@璇璣抉微#11	無
+E49-16	Q44-08	限定書	python scripts/search.py '《唐·洞微歌》伏段 災福' --evidence --limit 2	0	2	921c560d0b06aead、7b06787bb3b5dddd		無
+E49-17	Q44-14	一般	python scripts/search.py '吉星在廟旺卻碰到羅睺計都月孛同度相剋會反轉成凶嗎'	0	10	6da1882f8bc5f0bd、5dd418f128934b78、22693304889937b5、efa66b37c1f1a406、0151e0c578524801、b18f813d9436a4ed、744832f65411da06、7a2cb649f9fa4768、9f5145d6815eeed3、9506d2331c1d063e		無
+E49-17	Q44-14	條件	python scripts/search.py --conditions 廟旺 羅計 --evidence	0	5	e8c1b0a9ad491fc2、7a07ba3ea19f2be1、4f8021a656dbe5a9、0151e0c578524801、98c4f4ca34fdbc17		無
+E49-17	Q44-14	限定書	python scripts/search.py '《璇璣抉微》羅計 救' --evidence --limit 2	0	0			無
+E49-18	Q44-14	一般	python scripts/search.py '好星在強旺位置遇到四餘煞星會變凶嗎有沒有解救'	0	10	ab5c2f0daee6c607、eb6139418866fc52、aea6d76c0280867b、01a1fa3e9a38f1cd、a06a9516b155ebe3、13d0e0de0d19e201、beccc9bc79ad42cd、51d91cbbc570db80、18a1a1a3d13af8f4、4f8021a656dbe5a9		無
+E49-18	Q44-14	條件	python scripts/search.py --conditions 吉星 廟旺 煞 --evidence	0	4	c3732bf9e37f3a0e、81496d6d94b17e87、879ed4b498ff0246、d251c89fc2bf8bd4		無
+E49-18	Q44-14	限定書	python scripts/search.py '《唐·洞微歌》吉星 旺' --evidence --limit 2	0	0			無
+E49-19	Q44-14	一般	python scripts/search.py '入廟 歸垣 遇煞 救應'	0	10	7a2cb649f9fa4768、956cc66a54677580、8c605c8e0ccb102a、b18f813d9436a4ed、5dd418f128934b78、47c7a39c6b88b934、0c39ea65bcdff558、487d6eb936574959、418e871eee92e397、5214d13ccbfa9c30		無
+E49-19	Q44-14	條件	python scripts/search.py --conditions 廟旺 諸煞 --evidence	0	0			無
+E49-19	Q44-14	限定書	python scripts/search.py '《御定五星精義》跳垣' --evidence --limit 2	0	1	36a21602a4858c47		無
+E49-20	Q44-14	一般	python scripts/search.py '入垣 克度'	0	10	64ad1f82eb3356ae、b0139d597cfbd501、82b9d9cf42a255c7、3bfc42a03f84d9f2、ae80f76195c28a80、7cce571ed19625b6、4d2504af0ec15ad7、6e627ef74251bcff、b487bf3d9d9fa8d9、d5b8d74fd26d546b		無
+E49-20	Q44-14	條件	python scripts/search.py --conditions 入垣 克度 --evidence	0	3	64ad1f82eb3356ae、b0139d597cfbd501、82b9d9cf42a255c7		無
+E49-20	Q44-14	限定書	python scripts/search.py '《司臺曆數袖裡璇璣》入垣 克度' --evidence --limit 2	0	2	64ad1f82eb3356ae、956cc66a54677580		無
+E49-21	Q44-24	一般	python scripts/search.py '倒限成立條件是什麼有沒有滿足某個救應就不會成真'	0	10	caba695f0ccb70b9、c630392d6ccc541a、01a1fa3e9a38f1cd、1b61265af901756a、ebe0526ea37b2855、a66f42aa15684f76、51d91cbbc570db80、e0e0925770a8b8e0、e6a3327ac500b1a5、cc107b0e917065d1		無
+E49-21	Q44-24	條件	python scripts/search.py --conditions 倒限 條件 救 --evidence	0	0			無
+E49-21	Q44-24	限定書	python scripts/search.py '《御定五星精義》倒限' --evidence --limit 2	0	1	6f0eeee4e236424d		無
+E49-22	Q44-24	一般	python scripts/search.py '什麼情況算倒限哪些吉星或條件可以解救'	0	10	caba695f0ccb70b9、6d5cd34b3eb9f348、fa0e39a45005af60、f99083c2f53881c5、f4835e892bd5e6c4、b1772ab70e6e7359、3a1155d82e648acf、6320498fadc0e230、8359f58518d1b598、912676fcd9788267		無
+E49-22	Q44-24	條件	python scripts/search.py --conditions 倒限 解救 --evidence	0	0			無
+E49-22	Q44-24	限定書	python scripts/search.py '《三辰通載》限主 凶星' --evidence --limit 2	0	2	7bb6418ba339a770、caba695f0ccb70b9		無
+E49-23	Q44-24	一般	python scripts/search.py '倒限 難星 限主 陽刃'	0	10	caba695f0ccb70b9、d339ede37f336513、df52d5a8d3662504、a53638794e934b18、93aa682cbafafe35、691ee9b5a08b28de、6f0eeee4e236424d、4b27f39d38cb4483、a406cce9fba52e82、d8d3e13d95ec75cb		無
+E49-23	Q44-24	條件	python scripts/search.py --conditions 倒限 陽刃 --evidence	0	5	b42ff5c119df7019、089b43af6a6b93be、691ee9b5a08b28de、09200cc261df7d84、a78b7deeacad035e		無
+E49-23	Q44-24	限定書	python scripts/search.py '《璇璣抉微》倒限' --evidence --limit 2	0	2	caba695f0ccb70b9、48645d523f6c5dc5	1.有殺而無刃@璇璣抉微#88、2.有殺而無刃@璇璣抉微#25	無
+E49-24	Q44-24	一般	python scripts/search.py '倒限 殺刃'	0	10	caba695f0ccb70b9、83c0627f75d00962、595a085c22a9bd6c、279c5a2568a9b825、d1786e43c94951d7、1394d13c1ca80fae、0ed8b97410e1d922、de354bf4d1d6fb7d、48645d523f6c5dc5、6d5cd34b3eb9f348		無
+E49-24	Q44-24	條件	python scripts/search.py --conditions 倒限 殺刃 --evidence	0	5	caba695f0ccb70b9、48645d523f6c5dc5、c09c4f72ca5f1416、a56f1b060275b85b、359cd9422b133edb	1.有殺而無刃@璇璣抉微#88、2.有殺而無刃@璇璣抉微#25、3.有殺而無刃@璇璣抉微#11、4.有殺而無刃@璇璣抉微#11、5.有殺而無刃@璇璣抉微#11	無
+E49-24	Q44-24	限定書	python scripts/search.py '《璇璣抉微》倒限 殺刃' --evidence --limit 2	0	2	caba695f0ccb70b9、48645d523f6c5dc5	2.有殺而無刃@璇璣抉微#25	無
+E49-25	Q45-02	一般	python scripts/search.py '辰宮軫水立命及土木同宮直接條文'	0	10	f04228868378496e、6da1882f8bc5f0bd、0a0c6810da51c133、8fc2b766c4531eb0、c37edb68e8eae158、ba7a2a76342b2fc1、58228dbcfdde8bf0、db11c447a1bfb7d6、d7cfe62db3b35935、71af74d3ea74e074		無
+E49-25	Q45-02	條件	python scripts/search.py --conditions 辰宮 軫水 --evidence	0	5	e638bea842e10d69、51d91cbbc570db80、f04228868378496e、3000d1721c1070b8、ec3d0e8f7adf10f2		無
+E49-25	Q45-02	限定書	python scripts/search.py '《璇璣抉微》軫水' --evidence --limit 2	0	2	8bc277d8f8181f65、2391ee6b71539980	1.孛羅並臨@璇璣抉微#11	無
+E49-26	Q45-02	一般	python scripts/search.py '命宮在辰宮軫水宿忌什麼星有沒有例外'	0	10	0a0c6810da51c133、f04228868378496e、51d91cbbc570db80、6ffa8a8b96b0a48f、eedd4d0ffb89b2da、dbf8115c62f608bc、db11c447a1bfb7d6、82b9d9cf42a255c7、d7cfe62db3b35935、71af74d3ea74e074		無
+E49-26	Q45-02	條件	python scripts/search.py --conditions 軫水 辰宮 忌 --evidence	0	5	e638bea842e10d69、f04228868378496e、3000d1721c1070b8、ec3d0e8f7adf10f2、93b817155c483f0b		無
+E49-26	Q45-02	限定書	python scripts/search.py '《司臺曆數袖裡璇璣》軫水' --evidence --limit 2	0	2	93875fc6e24636b1、520c130db9407d33		無
+E49-27	Q45-02	一般	python scripts/search.py '軫水 過宮 辰 金垣'	0	10	51796908f8f81482、8bc277d8f8181f65、f04228868378496e、ff6322e841a1dfe3、3548feb661b58b79、c08de559e3cc531e、4a2cc933d0d3b3d9、a96372912e8c3145、4df10011b754641e、9bfd1339d87b4169		無
+E49-27	Q45-02	條件	python scripts/search.py --conditions 軫水 辰 --evidence	0	5	215a0941f30dade8、e638bea842e10d69、ffc3f2d5e7f60661、51d91cbbc570db80、f04228868378496e		無
+E49-27	Q45-02	限定書	python scripts/search.py '《璇璣抉微》軫水 辰' --evidence --limit 2	0	0			無
+E49-28	Q45-02	一般	python scripts/search.py '軫水 土計'	0	10	f04228868378496e、3000d1721c1070b8、ec3d0e8f7adf10f2、520c130db9407d33、93b817155c483f0b、d5d8ac8691746f6c、4c05ec0451181f71、2391ee6b71539980、d1f2083b8493b605、02c86c2d4d75c2a1		無
+E49-28	Q45-02	條件	python scripts/search.py --conditions 軫水 土計 --evidence	0	5	f04228868378496e、3000d1721c1070b8、ec3d0e8f7adf10f2、93b817155c483f0b、520c130db9407d33		無
+E49-28	Q45-02	限定書	python scripts/search.py '《璇璣抉微》軫水 土計' --evidence --limit 2	0	2	2391ee6b71539980、8bc277d8f8181f65	2.孛羅並臨@璇璣抉微#11	無
+E49-29	Q45-03	一般	python scripts/search.py '夜生條件下土星與火星喜忌怎麼看計孛在疾厄宮三緊位例外'	0	10	4f8021a656dbe5a9、b4376c76be72ab7e、d2e53fe0d7f64c58、ef7992e5a52ae23d、ffc3f2d5e7f60661、efdcb05b9244d464、094093464c4a3101、16faf193ecc9e695、995f614a2aa33e4e、b52fc0597d023b01		無
+E49-29	Q45-03	條件	python scripts/search.py --conditions 夜生 土星 火星 --evidence	0	5	879ed4b498ff0246、293d34ed072b3adc、43428e5a81826b66、49f6f3468242fee5、561c53e428e60ac3		無
+E49-29	Q45-03	限定書	python scripts/search.py '《唐·洞微歌》夜生忌土' --evidence --limit 2	0	2	eedd4d0ffb89b2da、33326f56ac4adf86		無
+E49-30	Q45-03	一般	python scripts/search.py '晚上出生怕土星有沒有例外不會出大事'	0	10	ffc3f2d5e7f60661、51d91cbbc570db80、e4903b55de39e1fe、161fe84ceecaaafb、ee0c5c96979a5fe0、ebe0526ea37b2855、3a20f1dd7e9a8e62、1201f9f80f44cf06、30db180c181ec920、01a1fa3e9a38f1cd		無
+E49-30	Q45-03	條件	python scripts/search.py --conditions 夜生 土星 例外 --evidence	0	0			無
+E49-30	Q45-03	限定書	python scripts/search.py '《唐·洞微歌》三緊位' --evidence --limit 2	0	1	d2e53fe0d7f64c58		無
+E49-31	Q45-03	一般	python scripts/search.py '夜生忌土 三合 主星 救應'	0	10	6da1882f8bc5f0bd、4f8021a656dbe5a9、459c2864b684631c、1bf4fcc9dba72681、97249705e3111365、d89fa373e5136b03、a84bfeeec93f1fc1、b0f547543fd56cce、3205dda38e3eb886、eedd4d0ffb89b2da		無
+E49-31	Q45-03	條件	python scripts/search.py --conditions 夜生 土 主 --evidence	0	5	a4fc2cadfe02bbab、756452b7ed7c9895、a21929ce8e101ed4、690d346a15fe5983、fd8486e2ace39ab4		無
+E49-31	Q45-03	限定書	python scripts/search.py '《唐·洞微歌》夜生 土' --evidence --limit 2	0	0			無
+E49-32	Q45-03	一般	python scripts/search.py '三方主 夜生'	0	10	98a623d93ad0abaa、0e6e9f517263473c、e4ca30a7c0b53a8b、d9302bc5673bd398、07cc07c00d2c61ed、7bb6418ba339a770、4f8021a656dbe5a9、594de71a4e65f35b、305b74411eee7ac9、d8fee4c02c1b3c80		無
+E49-32	Q45-03	條件	python scripts/search.py --conditions 三方主 夜生 --evidence	0	5	98a623d93ad0abaa、ef7992e5a52ae23d、4a08d6d9bf323c0c、e8c1b0a9ad491fc2、7bb6418ba339a770		無
+E49-32	Q45-03	限定書	python scripts/search.py '《唐·洞微歌》三方主 夜生' --evidence --limit 2	0	2	4f8021a656dbe5a9、f190e1c2114c88c2		無
+E49-33	Q45-08	一般	python scripts/search.py '晝生講日生忌火火星在戌宮一定大凶嗎日月不在命宮無救應'	0	10	4c7241913370b75c、4f8021a656dbe5a9、b33d8a1f20ad70f2、dc341fa5345f7e4f、550b10cf08a15e67、eedd4d0ffb89b2da、756452b7ed7c9895、6da1882f8bc5f0bd、efdcb05b9244d464、3205dda38e3eb886		無
+E49-33	Q45-08	條件	python scripts/search.py --conditions 日生忌火 戌宮 --evidence	0	0			無
+E49-33	Q45-08	限定書	python scripts/search.py '《星命總括》火 戌' --evidence --limit 2	0	0			無
+E49-34	Q45-08	一般	python scripts/search.py '白天出生怕火星在戌宮入垣算不算例外'	0	10	4c7241913370b75c、4f8021a656dbe5a9、51d91cbbc570db80、e4903b55de39e1fe、161fe84ceecaaafb、ee0c5c96979a5fe0、550b10cf08a15e67、2469e3a8746ca525、3bfc42a03f84d9f2、13d0e0de0d19e201		無
+E49-34	Q45-08	條件	python scripts/search.py --conditions 晝生 火星 正垣 --evidence	0	0			無
+E49-34	Q45-08	限定書	python scripts/search.py '《唐·洞微歌》日生忌火' --evidence --limit 2	0	2	eedd4d0ffb89b2da、debce5bf7c9d0e70		無
+E49-35	Q45-08	一般	python scripts/search.py '晝生忌火 入垣 救應 三方'	0	10	550b10cf08a15e67、4f8021a656dbe5a9、3bfc42a03f84d9f2、0e6e9f517263473c、1d7189143feaa470、dcda7dbbc89e31c6、6da1882f8bc5f0bd、efdcb05b9244d464、ef7992e5a52ae23d、4a3ed55141ce00c5		無
+E49-35	Q45-08	條件	python scripts/search.py --conditions 晝火 三方 --evidence	0	5	744832f65411da06、28681f6e030062ff、d406f47af3808eaa、d89fa373e5136b03、6da1882f8bc5f0bd		無
+E49-35	Q45-08	限定書	python scripts/search.py '《唐·洞微歌》晝火' --evidence --limit 2	0	2	9047e13fe7b5fedc、4f8021a656dbe5a9	2.若是方主@唐·洞微歌#41	無
+E49-36	Q45-08	一般	python scripts/search.py '火 正垣'	0	4	654279398d0c8d9f、6c5ec856a4d50b67、dfd0843a4408b601、dcfd658ca66551fc		無
+E49-36	Q45-08	條件	python scripts/search.py --conditions 火 正垣 --evidence	0	5	6c5ec856a4d50b67、5b775922d38acb07、dcfd658ca66551fc、caba695f0ccb70b9、654279398d0c8d9f		無
+E49-36	Q45-08	限定書	python scripts/search.py '《星命總括》火 正垣' --evidence --limit 2	0	1	654279398d0c8d9f		無
+補1	Q44-01	對照	python scripts/search.py --conditions 恩 用 仇 難 --evidence	0	5	74c8fdc7b05eaeff、60df00dd7cd10374、c08cd4c14629af64、1ac0d5cc8fef9924、13caab877597e8c9		無
+補2	Q44-24	對照	python scripts/search.py 倒限 --id caba695f0ccb70b9 --evidence	0	1	caba695f0ccb70b9		無
+補3	Q44-24	對照	python scripts/search.py 救 --id caba695f0ccb70b9 --evidence	0	1	caba695f0ccb70b9	1.有殺而無刃@璇璣抉微#88	無
+補4	Q45-02	對照	python scripts/search.py --conditions 軫水 孛羅 --evidence	0	5	ef47cefa533c4e57、a557dfae5972a4a1、8bc277d8f8181f65、51796908f8f81482、ff6322e841a1dfe3	3.孛羅並臨@璇璣抉微#11、4.孛羅並臨@增訂天官五星集腋#19、5.孛羅並臨@璇璣抉微#11	無
+補5	Q45-02	對照	python scripts/search.py --conditions 軫水 土計 --id 8bc277d8f8181f65 --evidence	0	1	8bc277d8f8181f65	1.孛羅並臨@璇璣抉微#11	無
+補6	Q45-03	對照	python scripts/search.py 夜生 --id 4f8021a656dbe5a9 --evidence	0	1	4f8021a656dbe5a9	1.若是方主@唐·洞微歌#41	無
