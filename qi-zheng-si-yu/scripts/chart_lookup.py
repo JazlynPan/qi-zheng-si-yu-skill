@@ -180,6 +180,44 @@ def lookup(terms, *, evidence_id=None):
 FIELDS = '命宮 命度 命度主 身宮 身度 身度主 晝夜 時辰 節氣 月份 年干 年支 星曜宿度 遲留逆伏 行限'.split()
 
 
+CHECKS=[
+        ('命宮','命宮'),('命度與度主','命度'),('身宮與身度','身宮 身度'),
+        ('命主落點','命宮'),('恩難仇用','命度'),('晝夜','晝夜'),('四時','節氣 月份'),
+        ('廟旺與伏段','星曜宿度 遲留逆伏'),('格局','星曜宿度'),('救應',''),
+        ('神煞起例','年干 年支'),('行限','行限 遲留逆伏')]
+
+
+def audit(entries):
+    """每步限制不同卡數，輸出按首次使用順序去重的引用清單。"""
+    if not isinstance(entries,dict) or set(entries)!={k for k,_ in CHECKS}:
+        raise ValueError('請依分項檢查的十二個名稱逐步列出引用或未核原因')
+    ids={}
+    missing={}
+    counts={}
+    for topic,_ in CHECKS:
+        value=entries[topic]
+        if isinstance(value,str) and value.startswith('未核：') and value[3:].strip():
+            missing[topic]=value
+            counts[topic]=0
+            continue
+        if not isinstance(value,list) or not all(isinstance(x,str) and re.fullmatch('[0-9a-f]{16}',x) for x in value):
+            raise ValueError(topic+'須填卡號陣列或「未核：原因」')
+        counts[topic]=len(set(value))
+        if not 1<=counts[topic]<=3:
+            raise ValueError(topic+'限 1–3 張，缺證請寫未核原因')
+        ids.update(dict.fromkeys(value))
+    unknown=set(ids)
+    if unknown:
+        with (engine.root/'index/cards.jsonl').open() as stream:
+            for line in stream:
+                unknown.discard(json.loads(line)['id'])
+                if not unknown:
+                    break
+    if unknown:
+        raise ValueError('找不到卡號：'+'、'.join(sorted(unknown)))
+    return {'各步張數':counts,'未核':missing,'實際引用總張數':len(ids),'完整卡片ID':list(ids)}
+
+
 def plan(chart):
     """從已確認的一層盤面列出查詢，不計算宮位、度數、吉凶或缺少的星位。"""
     if not isinstance(chart,dict) or chart.get('盤別')!='個人本命':
@@ -229,13 +267,8 @@ def plan(chart):
             locations[key]=[FULL[STARS[star]] for star in groups[palace]] or '未見落星，另查空宮取用'
         else:
             locations[key]='未確認'
-    checks=[
-        ('命宮','命宮'),('命度與度主','命度'),('身宮與身度','身宮 身度'),
-        ('命主落點','命宮'),('恩難仇用','命度'),('晝夜','晝夜'),('四時','節氣 月份'),
-        ('廟旺與伏段','星曜宿度 遲留逆伏'),('格局','星曜宿度'),('救應',''),
-        ('神煞起例','年干 年支'),('行限','行限 遲留逆伏')]
     checklist=[]
-    for topic,fields in checks:
+    for topic,fields in CHECKS:
         gaps=[key for key in fields.split() if key in missing]
         if topic=='晝夜' and chart.get('晝夜') not in ('晝','夜'):
             gaps=['晝夜']
@@ -253,16 +286,18 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('terms',nargs='*')
     mode=p.add_mutually_exclusive_group()
+    mode.add_argument('--audit',action='store_true',help='核對十二步引用清單')
     mode.add_argument('--plan',action='store_true',help='從標準輸入讀取單層本命 JSON，列出待查清單')
     mode.add_argument('--natal',action='store_true',help='限明寫星曜落宮的本命候選，仍需核文')
     p.add_argument('--evidence-id',help='只讀本次命中卡號的開放引文')
     p.add_argument('--limit',type=int,default=10,help='最多列出的候選定位數')
     args=p.parse_args()
     try:
-        if args.plan:
+        if args.plan or args.audit:
             if args.terms or args.evidence_id:
                 p.error('盤點不與查詢混用')
-            result=plan(json.load(sys.stdin,object_pairs_hook=unique_fields))
+            data=json.load(sys.stdin,object_pairs_hook=unique_fields)
+            result=audit(data) if args.audit else plan(data)
         else:
             if args.limit<1 or not args.terms:
                 p.error('請輸入查詞及正整數筆數')

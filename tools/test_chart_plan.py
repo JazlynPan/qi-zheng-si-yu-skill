@@ -65,6 +65,21 @@ class ChartTests(unittest.TestCase):
         targets={'3136b0b16a1df3e2','b397cbb094001c71'}
         self.assertTrue(targets <= ids('月孛','金星') & ids('金星','月孛'))
 
+    def test_audit(self):
+        steps=plan({'申宮':['木']})['分項檢查']
+        data={s['待核']:'未核：測試缺項' for s in steps}
+        a,b,c,d='3136b0b16a1df3e2 b397cbb094001c71 7b215744673d3424 577b342d3a72b445'.split()
+        data.update(命宮=[a,b,a,c],命主落點=[b,d])
+        result=run('--audit',data=json.dumps(data))
+        self.assertEqual(result['完整卡片ID'],[a,b,c,d])
+        self.assertEqual(result['實際引用總張數'],4)
+        self.assertEqual(result['各步張數']['命宮'],3)
+        self.assertEqual(len(result['未核']),10)
+        for invalid in ([a,b,c,d],[],['0000000000000000'],'未核：'):
+            run('--audit',data=json.dumps(dict(data,命宮=invalid)),ok=False)
+        del data['命宮']
+        run('--audit',data=json.dumps(data),ok=False)
+
     def test_unknown_and_day(self):
         r=plan({'申宮':['木']},命宮='辰宮',晝夜='晝')
         self.assertEqual(r['命身落星']['命宮'],'未確認')
