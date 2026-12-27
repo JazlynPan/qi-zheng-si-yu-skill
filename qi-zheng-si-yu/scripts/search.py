@@ -254,6 +254,99 @@ def expanded_search(query,limit=10,other=False,debug=False):
         return (primary[:keep]+more)[:limit]
     return primary
 
+def attach_context(entry, source, selected):
+    """附帶同一引文內的原注與反轉行，不把鄰行拼成原句。"""
+    if source.get('引用限制') or source['狀態']!='可搜尋':
+        return
+    lines=source['文字'].splitlines()
+    hits=set(selected.splitlines())
+    nearby={}
+    for i,line in enumerate(lines):
+        if not line.strip() or line not in hits:
+            continue
+        for step in (1,-1):
+            for distance in (1,2,3):
+                j=i+step*distance
+                if not 0<=j<len(lines):
+                    break
+                other=lines[j].strip()
+                if not other or re.match(r'《|【|編按|濤注|涛注|整理者|第[０-９0-9]+頁',other):
+                    break
+                # 上一行若已完句，避免把前一條的注解誤配給命中句。
+                if step<0 and re.search(r'[。！？]$',other):
+                    break
+                follows=step>0 and not re.search(r'[。！？]$',lines[j-1].strip())
+                if distance>1 and not follows and not re.match(r'原注|注[：:]|若|但|惟|反|除|救|倘|忌',other):
+                    break
+                if other not in hits:
+                    nearby[j]=other
+    if nearby:
+        priority=sorted(nearby,key=lambda j:(not re.match(r'原注|注[：:]',nearby[j]),j))[:4]
+        entry['同段鄰行']=[nearby[j] for j in sorted(priority)]
+        entry['鄰行提醒']='僅供回查，勿拼接。多頁段未必同頁，須核主詞、原注及條件。'
+
+
+def quota(rows,cap,limit):
+    counts={}
+    kept=[]
+    for row in rows:
+        books={p.rsplit(' ',1)[0] for p in row['出處']}
+        if cap and any(counts.get(b,0)>=cap for b in books):
+            continue
+        for b in books:
+            counts[b]=counts.get(b,0)+1
+        kept.append(row)
+        if len(kept)>=limit:
+            break
+    return kept
+
+
+def multi_search(terms,limit,card_id,details):
+    """所有詞均須命中。先找近距離原句，再放寬至同段。"""
+    terms=list(dict.fromkeys(terms))
+    if len({norm(t) for t in terms})<2 or any(not norm(t) for t in terms):
+        raise ValueError('多詞查詢需提供不同實詞')
+    trace=[]
+    def attempt(words):
+        if len(set(map(norm,words)))<2:
+            return []
+        trace.append(['同行近距離',words])
+        rows=condition_search(words,limit,card_id,details)
+        if rows:
+            return rows
+        trace.append(['同段分查',words])
+        tokens=list(map(norm,words))
+        result=[]
+        seen=set()
+        for card,title,s,t,_ in load(False,max(tokens,key=len)):
+            if (card['id'] in seen or (card_id and card_id!=card['id']) or
+                    s['狀態']!='可搜尋' or s.get('引用限制') or not all(w in t for w in tokens)):
+                continue
+            lines=[line for line in s['文字'].splitlines() if not line.startswith('《')]
+            selected=[next((line for line in lines if w in norm(line)),None) for w in tokens]
+            if not all(selected):
+                continue
+            r={k:card[k] for k in ('id','標題','狀態','檔案路徑')}
+            r.update(引文起行=[s['起行']],出處=[s['書名']+' '+s['定位']],提醒='同段未必同句，不可推定合論')
+            if details:
+                entry={**s,'文字':'\n'.join(dict.fromkeys(selected)),'節選提醒':'分行命中，不可拼接直引'}
+                attach_context(entry,s,entry['文字'])
+                r['引文']=[entry]
+            result.append(r)
+            seen.add(card['id'])
+            if len(result)>=limit:
+                break
+        return result
+    rows=attempt(terms)
+    if not rows:
+        for term,alt,*_ in query_aliases():
+            if norm(term) in map(norm,terms):
+                rows=attempt([alt if norm(x)==norm(term) else x for x in terms])
+                if rows:
+                    break
+    return rows,trace
+
+
 def evidence(results, query, case_terms=None):
     """僅從搜尋已命中的卡片，取出有定位的開放段落。"""
     wanted={r['id']:r for r in results}
@@ -290,6 +383,7 @@ def evidence(results, query, case_terms=None):
                         body='\n'.join(t for t in body.splitlines() if all(norm(k) in norm(t) for k in case_terms))
                     else:
                         body='\n'.join(t for t in body.splitlines() if any(k and k in norm(t) for k in keywords))
+                    attach_context(entry,s,body)
                     entry['節選提醒']='長卡只取含詞段。未見完整條件時，請縮短查詞再查。'
                 if body:
                     entry['文字']=body
@@ -349,7 +443,10 @@ def condition_search(terms, limit=10, card_id=None, details=False):
                       提醒='同列不代表直接合論，須核對適用範圍及例外。')
         if details:
             if len((root/c['檔案路徑']).read_text())>6000:
+                original=s
                 s={**s,'文字':line,'節選提醒':'長卡僅列命中行，條件不足請另查。'}
+            if s.get('節選提醒'):
+                attach_context(s,original,line)
             result['引文']=[s]
         out.append(result)
     return out
@@ -357,6 +454,8 @@ def condition_search(terms, limit=10, card_id=None, details=False):
 if __name__=='__main__':
     p=argparse.ArgumentParser()
     p.add_argument('query', nargs='?')
+    p.add_argument('more',nargs='*',help='分開輸入多個實詞，限同段')
+    p.add_argument('--per-book',type=int,help='每種書名最多幾張卡')
     p.add_argument('--topic', choices=['原10','進04','進05','進07'])
     p.add_argument('--other',action='store_true')
     p.add_argument('--aliases',action='store_true',help='另查有明文依據的星名，保留原前五')
@@ -369,11 +468,31 @@ if __name__=='__main__':
     a=p.parse_args()
     if a.limit<1:
         p.error('筆數須大於零')
+    if a.per_book is not None and a.per_book<1:
+        p.error('每書配額須為正整數')
+    limit=min(5,a.limit) if a.evidence else a.limit
+    depth=max(100,limit*5) if a.per_book else limit
+    if a.more:
+        if a.other or a.aliases or a.topic or a.cases or a.conditions:
+            p.error('多實詞查詢限一般模式')
+        terms=[a.query,*a.more]
+        if any('《' in t or '》' in t for t in terms):
+            p.error('指定書目請將完整查詢放在同一組引號中')
+        try:
+            results,trace=multi_search(terms,depth,a.id,a.evidence)
+        except ValueError as error:
+            p.error(str(error))
+        if not results:
+            import sys
+            print(json.dumps({'search_trace':trace,'提醒':'未命中，請分詞補查'},ensure_ascii=False),file=sys.stderr)
+        for row in quota(results,a.per_book,limit):
+            print(json.dumps({**row,'search_trace':trace},ensure_ascii=False))
+        raise SystemExit
     if a.conditions:
         if a.query or a.other or a.aliases or a.topic or a.cases:
             p.error('--conditions 不與其他查詢模式混用')
         try:
-            rows=condition_search(a.conditions,min(5,a.limit) if a.evidence else a.limit,a.id,a.evidence)
+            rows=quota(condition_search(a.conditions,depth,a.id,a.evidence),a.per_book,limit)
         except ValueError as error:
             p.error(str(error))
         for row in rows:
@@ -397,11 +516,20 @@ if __name__=='__main__':
         if a.aliases:
             p.error('指定 ID 時請直接查原詞或別名')
         data=cases(*a.cases) if a.cases else None
-        results=search(a.query,data=data,limit=limit,other=a.other,card_id=a.id)
+        results=search(a.query,data=data,limit=depth,other=a.other,card_id=a.id)
     else:
-        results=(expanded_search(a.query,a.limit,a.other,a.debug) if a.aliases
-                 else search(a.query,limit=limit,other=a.other))[:limit]
+        results=(expanded_search(a.query,max(depth,a.limit),a.other,a.debug) if a.aliases
+                 else search(a.query,limit=depth,other=a.other))
+    trace=[['原詞正規化',a.query]]
+    if not results and not (a.id or a.cases or a.aliases or a.other or '《' in a.query):
+        results=expanded_search(a.query,depth)
+        trace.append(['別名補查',a.query])
+    results=quota(results,a.per_book,limit)
     if a.evidence:
         results=evidence(results,a.query,a.cases)
+    if not results and a.debug:
+        import sys
+        print(json.dumps({'search_trace':trace,'提醒':'未命中，請分詞補查'},ensure_ascii=False),file=sys.stderr)
     for r in results:
+        r['search_trace']=trace+([['別名',r['別名加查']['加查']]] if r.get('別名加查') else [])
         print(json.dumps(r,ensure_ascii=False))

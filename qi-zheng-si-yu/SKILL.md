@@ -25,6 +25,8 @@ python scripts/search.py --cases 太陰 命宮 --evidence --limit 1
 - 陌生術語或未命中時按詞查 [術語表](references/glossary.md)，用表內題名與 ID 重查。仍無結果時可加 --aliases，依[查詢別名](references/query_aliases.md)另查。別名只助檢索。使用者明問書中附帶術數才用 --other，結果另列。
 - 由程式讀取[異體字](references/variants.md)、[引文](index/cards.jsonl)、[倒排索引](index/search.sqlite)、[議題](index/topics.jsonl)。索引與摘要僅供定位，原書論斷須有狀態「可搜尋」的正文。整理者或 AI 附文不得當作原典。
 
+分開輸入多個實詞如 `python scripts/search.py 女命 身度 --evidence --limit 2`，先查同行近距離，再查同段，仍未中才試已列別名。讀 search_trace 辨認層級，同段分行不可拼接。跨書比較可加 `--per-book 2`。同段鄰行須回看主詞與原注，不作獨立引文。
+
 複合問題先分開列主體、時令、宮度及例外。用 `--conditions 主詞 條件詞` 分組查原書實詞，再以同指令加 `--evidence` 核正文。共現不證明合論，須辨正反條件與適用時點。未中改查單詞或術語表，疑似整理附文先查書籍總覽。
 
 ## 問題路由
@@ -49,6 +51,7 @@ python scripts/search.py --cases 太陰 命宮 --evidence --limit 1
 ## 回答次序
 
 - 盤面題先列已確認事實及「盤面依使用者提供，未經本 skill 驗算」。
+- 整盤把十二步留作內部查核，先用三至五句講本盤主線，再按主題列白話、原文、反轉與救應，依範本列缺項和去重引用。
 - **結論要點**　每條緊接《書名》第N頁、卡片 ID。只知範圍時照列頁段，不縮成單頁。講義改列節題與原始段號。
 - **依據**　列最短充分原句及前提，保留原字。不得把省略或改寫的句子充當原文。
 - **各書說法**　逐書分列。多書同文要實核各段後才說各書皆載。未找到直接合論須明說。

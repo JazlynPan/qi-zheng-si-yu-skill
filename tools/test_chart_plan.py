@@ -80,6 +80,26 @@ class ChartTests(unittest.TestCase):
         del data['命宮']
         run('--audit',data=json.dumps(data),ok=False)
 
+    def test_search_cli(self):
+        def query(*args):
+            return [json.loads(line) for line in subprocess.check_output(
+                [sys.executable,SCRIPT.with_name('search.py'),*args],text=True).splitlines()]
+        for terms in [('女命','身度'),('餘奴犯主',),('魁官穿度',)]:
+            row=query(*terms,'--limit','1','--evidence')[0]
+            self.assertTrue(row['search_trace'])
+            self.assertTrue(all(t in row['引文'][0]['文字'] for t in terms))
+        rows=query('命宮','--per-book','1','--limit','5')
+        seen=set()
+        self.assertGreater(len(rows),1)
+        for r in rows:
+            books={x.rsplit(' ',1)[0] for x in r['出處']}
+            self.assertFalse(seen & books)
+            seen.update(books)
+        r=query('金孛同行','--id','efa66b37c1f1a406','--evidence')[0]
+        self.assertIn('或見金同',''.join(r['引文'][0]['同段鄰行']))
+        self.assertIn('亦主文科',''.join(r['引文'][0]['同段鄰行']))
+        self.assertNotIn('計都同土',''.join(r['引文'][0]['同段鄰行']))
+
     def test_structure(self):
         r=plan({'辰宮':[],'戌宮':['木','炁'],'子宮':['火','羅'],'午宮':['計']},
                命宮='辰宮',時辰='酉時',星曜宿度={'木':{'宿':'奎','度':0},'紫氣':{'宿':'奎','度':0.2},'火':{'宿':'虛'}})
