@@ -254,7 +254,37 @@ def expanded_search(query,limit=10,other=False,debug=False):
         return (primary[:keep]+more)[:limit]
     return primary
 
-def attach_context(entry, source, selected):
+def review_signals(entry):
+    """標記已開放節選中的條件。只作閱讀提示，不改原文及相關度。"""
+    if entry.get('狀態')!='可搜尋' or entry.get('引用限制'):
+        return entry
+    checks=(
+        ('原注',r'原注[：:]|^注[：:]'),
+        ('晝夜',r'[日晝昼夜](?:生|誕)|誕[晝昼夜]|[晝昼夜](?:照|則)|[晝昼]夜|日裡生'),
+        ('條件與救應',r'若|惟|但|反|除|救|然|倘|方可|始可|強時|有救|可解|不伏逆|伏逆者|不得時'),
+        ('四時',r'[春夏秋冬][令月季生]|孟[春夏秋冬]|仲[春夏秋冬]|季[春夏秋冬]'),
+        ('度與限',r'同度|同在度|行限|限度|行[一二三四五六七八九十]?[金木水火土]度|逢[金木水火土]'))
+    flags={}
+    for label,lines in [('正文',entry.get('文字','').splitlines()),('鄰行',entry.get('同段鄰行',[]))]:
+        previous=''
+        for line in lines:
+            if not line.strip() or line.strip().startswith(('《','【','濤注','涛注','編者按','编者按','整理者附文')):
+                previous=''
+                continue
+            parts=re.split('濤注|涛注|編者按|编者按|整理者附文',line.strip(),1)
+            text=parts[0]
+            # 僅提示完整正文內斷行的雙字詞。節選和鄰行可能不相連。
+            split_day=previous in ('日','晝','昼','夜') and text.startswith(('生','誕'))
+            previous=text[-1:] if label=='正文' and not entry.get('節選提醒') and len(parts)==1 else ''
+            for key,pattern in checks:
+                if re.search(pattern,text) or (key=='晝夜' and split_day):
+                    flags.setdefault(key,[])
+                    if label not in flags[key]:
+                        flags[key].append(label)
+    return {**entry,'回查提示':flags} if flags else entry
+
+
+def attach_context(entry, source, selected, *, hit_indices=None):
     """附帶同一引文內的原注與反轉行，不把鄰行拼成原句。"""
     if source.get('引用限制') or source['狀態']!='可搜尋':
         return
@@ -269,7 +299,8 @@ def attach_context(entry, source, selected):
             continue
         if line.strip() and heading is None:
             heading=line.strip()
-        if not line.strip() or line not in hits:
+        matched=i in hit_indices if hit_indices is not None else line in hits
+        if not line.strip() or not matched:
             continue
         if heading and heading not in hits:
             heads.add(heading)
@@ -285,7 +316,7 @@ def attach_context(entry, source, selected):
                 if step<0 and re.search(r'[。！？]$',other):
                     break
                 follows=step>0 and not re.search(r'[。！？]$',lines[j-1].strip())
-                if (step>0 or distance>1) and not follows and not re.match(r'原注|注[：:]|若|但|惟|反|除|救|倘|忌',other):
+                if (step>0 or distance>1) and not follows and not re.match(r'原注|注[：:]|若|但|惟|反|除|救|然|倘|忌|[日晝昼夜](?:生|誕)|誕[晝昼夜]|[晝昼夜]則',other):
                     break
                 if other not in hits:
                     nearby[j]=other
@@ -293,7 +324,7 @@ def attach_context(entry, source, selected):
         entry['段首主詞']=next(iter(heads))
         entry['段首提醒']='僅供核對主詞，勿拼接直引。'
     if nearby:
-        priority=sorted(nearby,key=lambda j:(not re.match(r'原注|注[：:]',nearby[j]),j))[:4]
+        priority=sorted(nearby,key=lambda j:(not re.match(r'原注|注[：:]',nearby[j]),j))
         entry['同段鄰行']=[nearby[j] for j in sorted(priority)]
         entry['鄰行提醒']='僅供回查，勿拼接。多頁段未必同頁，須核主詞、原注及條件。'
 
@@ -360,7 +391,7 @@ def multi_search(terms,limit,card_id,details):
             if details:
                 entry={**s,'文字':'\n'.join(dict.fromkeys(selected)),'節選提醒':'分行命中，不可拼接直引'}
                 attach_context(entry,s,entry['文字'])
-                r['引文']=[entry]
+                r['引文']=[review_signals(entry)]
             result.append(r)
         return result
     rows=attempt(terms)
@@ -415,7 +446,7 @@ def evidence(results, query, case_terms=None):
                     entry['文字']=body
             elif s['狀態'] in ('圖表待核對','圖文混合待核'):
                 entry['說明']='原文為圖表，內容未提取'
-            excerpts.append(entry)
+            excerpts.append(review_signals(entry))
         output.append({**{k:v for k,v in r.items() if k not in ('核心概念','命中段落','同書其他可搜尋出處')},
                        '類別':card['類別'],'引文':excerpts})
     return output
@@ -473,7 +504,7 @@ def condition_search(terms, limit=10, card_id=None, details=False):
                 s={**s,'文字':line,'節選提醒':'長卡僅列命中行，條件不足請另查。'}
             if s.get('節選提醒'):
                 attach_context(s,original,line)
-            result['引文']=[s]
+            result['引文']=[review_signals(s)]
         out.append(result)
     return out
 

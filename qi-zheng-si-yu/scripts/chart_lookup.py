@@ -1,4 +1,5 @@
 """個人本命盤查詢。保留正式搜尋，另列可回查的卡號和段落位置。"""
+import hashlib
 import math
 import argparse
 import json
@@ -7,9 +8,9 @@ import re
 import sys
 
 if __package__:
-    from . import search as engine
+    from . import search as engine, timeline_calc, twelve_step_coverage_gate, chart_fact_faithfulness_gate
 else:
-    import search as engine
+    import search as engine, timeline_calc, twelve_step_coverage_gate, chart_fact_faithfulness_gate
 
 STARS = dict(zip('太陽 太陰 金星 木星 水星 火星 土星 羅睺 計都 紫氣 月孛'.split(), '日月金木水火土羅計氣孛'))
 FULL={v:k for k,v in STARS.items()}
@@ -17,6 +18,7 @@ STARS.update({v:v for v in list(STARS.values())})
 STARS['炁']=STARS['紫炁']='氣'
 SIGNS='子丑寅卯辰巳午未申酉戌亥'
 LODGES='角亢氐房心尾箕斗牛女虛危室壁奎婁胃昴畢觜參井鬼柳星張翼軫'
+LODGE_NAMES={x+y for x,y in zip(LODGES,'木金土日月火水'*4)}
 TRAD=str.maketrans('虚娄毕参张轸昼','虛婁畢參張軫晝')
 HOUSES='命宮 兄弟 夫妻 男女 子女 田宅 財帛 奴僕 疾厄 遷移 官祿 福德 相貌'.split()
 
@@ -32,7 +34,7 @@ def variants(terms):
         return []
     tail=terms[1]
     # 只認完整宿名，不把任意第二字截掉。
-    if tail in {x+y for x,y in zip(LODGES,'木金土日月火水'*4)}:
+    if tail in LODGE_NAMES:
         tail=tail[0]
     if re.fullmatch(f'[{LODGES}]宿?',tail):
         return [a+'躔'+tail[0]+'宿']
@@ -138,6 +140,39 @@ def excerpt(card, segment, query):
             yield entry
 
 
+def palace_sources(positions):
+    """以專卡題名找入宮條文。地支宮不推人事宮，變曜另走原有查詢。"""
+    titles={}
+    for star,palace in positions:
+        names=[star] if star!='月孛' else [star,'孛星']
+        for name in names:
+            titles[name+'入'+palace]=(star,palace)
+    if not titles:
+        return
+    # 倒排候選為二字片段聯集。用入＋地支批次取回後再比對完整題名。
+    query=''.join(dict.fromkeys('入'+palace[0] for _,palace in titles.values()))
+    for card,_,segment,_,_ in engine.load(query=query):
+        title=card['標題'].partition('（')[0].replace('炁','氣')
+        if title not in titles or not open_text(segment) or segment['欄位'] not in ('使用規則','核心概念'):
+            continue
+        if segment['欄位']=='核心概念' and any(
+                s['欄位']=='使用規則' and open_text(s) and
+                all(s[k]==segment[k] for k in ('書名','篇名','定位')) for s in card['引文']):
+            continue
+        yield titles[title],card,segment
+
+
+def palace_pointers(positions):
+    """先列出處與條件種類，留給每步挑選。沒有詞面提示也保留專卡。"""
+    out={star:[] for star,_ in positions}
+    for (star,palace),card,segment in palace_sources(positions):
+        flags=engine.review_signals(segment).get('回查提示',{})
+        out[star].append(dict(宮位=palace,卡號=card['id'],書名=segment['書名'],
+                              定位=segment['定位'],起行=segment['起行'],欄位=segment['欄位'],
+                              條件線索=list(flags)))
+    return out
+
+
 def lookup(terms, *, evidence_id=None):
 
     seen=set()
@@ -178,6 +213,21 @@ def lookup(terms, *, evidence_id=None):
                 yield dict(加查=probe,卡號=r['id'],標題=r['標題'],起行=starts,
                            同頁另查=[s['起行'] for s in related],另查出處=related)
 
+    if len(terms)==2 and terms[0] in STARS and re.fullmatch(f'[{SIGNS}]宮',terms[1]):
+        target=(FULL[STARS[terms[0]]],terms[1])
+        for _,card,segment in palace_sources([target]):
+            cid=card['id']
+            if evidence_id:
+                if cid==evidence_id:
+                    yield from excerpt(card,segment,card['標題'].partition('（')[0])
+            elif cid not in seen:
+                seen.add(cid)
+                sources=[s for s in card['引文'] if open_text(s) and s['欄位'] in ('使用規則','核心概念')]
+                yield dict(加查=card['標題'].partition('（')[0],卡號=cid,標題=card['標題'],
+                           起行=[segment['起行']],同頁另查=[],
+                           另查出處=[{k:s[k] for k in ('書名','篇名','定位','起行')} for s in sources
+                                     if s['書名']!=segment['書名'] or s['定位']!=segment['定位']])
+
 
 FIELDS = '命宮 命度 命度主 身宮 身度 身度主 晝夜 時辰 節氣 月份 年干 年支 星曜宿度 遲留逆伏 行限'.split()
 
@@ -208,7 +258,83 @@ def source_matches(prefix, segment):
     return False
 
 
-def check_draft(text, facts, cards):
+def passages(segment):
+    # 同一段落內的整理者附文可能另起一行，也可能緊跟正文。
+    for block in re.split(r'\n\s*\n|【(?!(?:濤注|涛注|編者按|编者按|整理者附文))[^】]+】',segment['文字']):
+        body=[]
+        for raw in block.splitlines():
+            row=raw.strip()
+            if row.startswith('《'):
+                if body:
+                    yield body
+                body=[]
+                continue
+            parts=re.split(r'[（(【]?\s*(?:濤注|涛注|編者按|编者按|整理者附文)',row,1)
+            if parts[0].strip():
+                body.append(parts[0].strip())
+            if len(parts)>1:
+                break
+        yield body
+
+
+def compact(s):
+    return ''.join(ch for ch in s if ch.isalnum())
+
+
+def quote_checks(body, segment, lines):
+    """只從引文命中的行及可相連的鄰行找條件，不跨書頁標、篇題或空行。"""
+    normalized=[compact(line) for line in lines]
+    joined=''.join(normalized)
+    start=joined.find(body)
+    if start<0:
+        return
+    ends=[]
+    offset=0
+    for part in normalized:
+        offset+=len(part)
+        ends.append(offset)
+    while start>=0:
+        first=next(i for i,end in enumerate(ends) if end>start)
+        last=next(i for i,end in enumerate(ends) if end>=start+len(body))
+        selected='\n'.join(lines[first:last+1])
+        entry=dict(文字=selected,狀態='可搜尋')
+        engine.attach_context(entry,{**segment,'文字':'\n'.join(lines)},selected,
+                              hit_indices=range(first,last+1))
+        flags=engine.review_signals(entry).get('回查提示',{})
+        if flags:
+            yield {k:segment.get(k) for k in ('書名','定位','起行')} | {
+                '命中行':selected,'鄰行':entry.get('同段鄰行',[]),'須核':list(flags)}
+        start=joined.find(body,start+len(body))
+
+
+def review_keys(tasks, draft, facts):
+    """綁定草稿、盤面及條件出處，避免改盤或改稿後誤用舊紀錄。"""
+    def digest(value):
+        return hashlib.sha256(json.dumps(value,ensure_ascii=False,sort_keys=True).encode()).hexdigest()
+    version=digest([draft,facts])
+    for task in tasks:
+        task['核對碼']=digest([version,task])[:24]
+
+
+def check_review(tasks, decisions):
+    """核對回查是否逐項記錄，無法自動判斷人事推論。"""
+    if not isinstance(decisions,dict) or len(tasks)!=len(decisions):
+        return [[0,'條件複核筆數不符',len(tasks)]]
+    errors=[]
+    for task in tasks:
+        row=decisions.get(task['核對碼'])
+        if not isinstance(row,dict):
+            errors.append([task['稿行'],'回查依據變動，請重新核對',task['卡號']])
+            continue
+        if (row.get('處置') not in ('採用','排除','分列','保留')
+                or not isinstance(row.get('理由'),str) or not row['理由'].strip()):
+            errors.append([task['稿行'],'須記錄處置及理由',task['卡號']])
+        if '晝夜' in task['須核'] and task['盤面晝夜'] not in ('晝','夜') and row.get('處置')=='採用':
+            errors.append([task['稿行'],'晝夜未定，須分列、排除或保留',task['卡號']])
+    return errors
+
+
+def check_draft(text, facts, cards, *, review=None):
     """只核對明標本盤的落點及就近標號的直接引文，避免把反例當成本盤。"""
     positions=dict(facts['星宮查詢'])
     lodges=facts['宿度原標']
@@ -221,24 +347,9 @@ def check_draft(text, facts, cards):
                      rf'(?:落在|落入|位於|在|居|入|落|坐|守|躔)\s*'
                      rf'([{SIGNS}]宮|[{LODGES}][木金土日月火水]?宿)')
     palace=re.compile(rf'([命身]宮)\s*(?:落在|在|位於|立於|為|落|坐|：)?\s*([{SIGNS}]宮)')
-    def passages(segment):
-        # 同一段落內的整理者附文可能另起一行，也可能緊跟正文。
-        for block in re.split(r'\n\s*\n|【(?!(?:濤注|涛注|編者按|编者按|整理者附文))[^】]+】',segment['文字']):
-            body=[]
-            for raw in block.splitlines():
-                row=raw.strip()
-                if row.startswith('《'):
-                    if body:
-                        yield ''.join(body)
-                    body=[]
-                    continue
-                parts=re.split(r'[（(【]?\s*(?:濤注|涛注|編者按|编者按|整理者附文)',row,1)
-                body.append(parts[0])
-                if len(parts)>1:
-                    break
-            yield ''.join(body)
-    def compact(s):
-        return ''.join(ch for ch in s if ch.isalnum())
+    # 只核對完整的本盤事實分句，避免把書中假設或否定句視作本盤斷言。
+    joint=re.compile(rf'({names})\s*(?:[、與及和]\s*)?({names})\s*(同宮|分宮|同宿|同度)')
+    day=re.compile(r'(?:本盤|本命盤)?(?:為|屬|晝夜[：:])?([晝夜])生?')
     for no,line in enumerate(text.splitlines(),1):
         matches=list(quote_re.finditer(line))
         if re.search('[「」『』"]',quote_re.sub('',line)):
@@ -256,15 +367,50 @@ def check_draft(text, facts, cards):
             allowed=[s for s in card.get('引文',[]) if s['狀態']=='可搜尋' and not s.get('引用限制') and s['定位']]
             if len(body)<4:
                 errors.append([no,'引文至少四字',cid])
-            elif not any(source_matches(line[:m.start()],segment) and body in compact(block)
-                         for segment in allowed for block in passages(segment)):
-                errors.append([no,'引文與所標書頁未在該卡同一可直引段命中',cid])
-            else:
+                continue
+            found=False
+            for segment in allowed:
+                if not source_matches(line[:m.start()],segment):
+                    continue
+                for lines in passages(segment):
+                    if body not in compact(''.join(lines)):
+                        continue
+                    found=True
+                    if review is not None:
+                        for item in quote_checks(body,segment,lines):
+                            task={'稿行':no,'卡號':cid,'引句':m.group()[1:-1],
+                                  '盤面晝夜':facts.get('晝夜處理'),**item}
+                            if task not in review:
+                                review.append(task)
+            if found:
                 quotes+=1
+            else:
+                errors.append([no,'引文與所標書頁未在該卡同一可直引段命中',cid])
         plain=quote_re.sub(' ',line)
-        if not re.match(r'^\s*(?:[-*] )?(?:本盤|本命盤|本盤事實)[：: ]?',plain):
+        prefix=re.match(r'^\s*(?:[-*] )?(?:本盤事實|本命盤|本盤)[：: ]?',plain)
+        if not prefix:
             continue
         plain=plain.translate(TRAD)
+        clauses=plain[prefix.end():]
+        for part in re.split(r'[，。；,;]',clauses):
+            part=part.strip()
+            if match:=day.fullmatch(part):
+                if match[1]!=facts.get('晝夜處理'):
+                    errors.append([no,part,'晝夜不符或未定'])
+            if match:=joint.fullmatch(part):
+                left,right,relation=match.groups()
+                a,b=FULL[STARS[left]],FULL[STARS[right]]
+                x,y=lodges.get(a,{}),lodges.get(b,{})
+                if relation in ('同宮','分宮'):
+                    valid=a in positions and b in positions and (positions[a]==positions[b])==(relation=='同宮')
+                else:
+                    valid=x and y and x['宿']==y['宿']
+                    if relation=='同度':
+                        valid=valid and x.get('度') is not None and x.get('度')==y.get('度')
+                if a==b or not valid:
+                    errors.append([no,part,'兩星關係不符或缺少落點、宿度'])
+                else:
+                    checked+=1
         for key,place in palace.findall(plain):
             center=facts.get(key+'結構',{}).get('本宮',{}).get('宮位')
             if center!=place:
@@ -275,7 +421,9 @@ def check_draft(text, facts, cards):
             for star in re.split(r'\s*[、與及和]\s*',stars):
                 name=FULL[STARS[star]]
                 actual=positions.get(name) if place.endswith('宮') else lodges.get(name,{}).get('宿','')+'宿'
-                if actual!=place[0]+place[-1]:
+                if len(place)==3 and place[:2] not in LODGE_NAMES:
+                    errors.append([no,name,place,'宿名與宿主不符'])
+                elif actual!=place[0]+place[-1]:
                     errors.append([no,name,place,'落點不符或未提供'])
                 else:
                     checked+=1
@@ -400,9 +548,12 @@ def plan(chart):
     """從已確認的一層盤面列出查詢，不計算宮位、度數、吉凶或缺少的星位。"""
     if not isinstance(chart,dict) or chart.get('盤別')!='個人本命':
         raise ValueError('僅接受已確認的個人本命盤，事件、擇日與流年請分開。')
-    extra=set(chart)-set(FIELDS)-{'盤別','落星'}
+    extra=set(chart)-set(FIELDS)-{'盤別','落星','四柱','命主','身主','命宮主','身宮主','config','timeline'}
     if extra:
         raise ValueError('未識別的欄位：'+'、'.join(sorted(extra)))
+    for field in ('命主','身主','命宮主','身宮主'):
+        if chart.get(field) and chart[field] not in STARS:
+            raise ValueError(field+'須為盤面星名')
     groups=chart.get('落星')
     if not isinstance(groups,dict) or not groups:
         raise ValueError('落星須依地支宮分組')
@@ -460,7 +611,7 @@ def plan(chart):
         if topic=='晝夜' and chart.get('晝夜') not in ('晝','夜'):
             gaps=['晝夜']
         checklist.append({'待核':topic,'相關缺項':gaps})
-    return {**facts,'分項檢查':checklist,
+    result = {**facts,'分項檢查':checklist,
             '盤圖另標':{k:chart[k] for k in ('命度主','身度主') if chart.get(k)},
             '主星查詞':primary,'命身落星':locations,'星宮查詢':singles,'同宮分查':pairs,'須另查合論':multiple,
             '未提供':missing,'未定位星曜':[name for name in FULL.values() if name not in seen],
@@ -468,33 +619,204 @@ def plan(chart):
             '回查':['分辨命主、度主與坐命星，查所落宮及恩仇','核對宮度陰陽、四時及衰旺',
                   '查同段反例、破格與救應，缺合論不相抵','核命例差異，缺項不得補算']}
 
+    result['must_cover_fields'] = twelve_step_coverage_gate.required(chart,result)
+    result['timeline'] = timeline_calc.chart_timeline(chart)
+    return result
+
+
+def compare_charts(a, b):
+    """各盤獨立驗證。空宮、未知和未列星曜不互補。"""
+    def snapshot(chart):
+        facts=plan(chart)
+        positions=dict(facts['星宮查詢'])
+        palaces={p:sorted(FULL[STARS[x]] for x in group)
+                 for p,group in chart['落星'].items()}
+        return {
+            '欄位':{k:(chart[k].translate(TRAD) if k=='晝夜' else chart[k])
+                  for k in FIELDS if isinstance(chart.get(k),str)},
+            '宮內星曜':palaces,
+            '落宮':positions,
+            '宿度':facts['宿度原標'],
+            '命身結構':{k:{side:{'宮位':x['宮位'],'星曜':palaces.get(x['宮位'])}
+                         for side,x in facts[k+'結構'].items()}
+                      for k in ('命宮','身宮') if k+'結構' in facts},
+            '同宮':{tuple(sorted(pair[:2])) for pair in facts['同宮分查']},
+            '缺項':facts['未提供'],'未定位星曜':facts['未定位星曜']}
+    left,right=map(snapshot,(a,b))
+    result={}
+    for key in ('欄位','宮內星曜','落宮','宿度','命身結構'):
+        x,y=left[key],right[key]
+        result[key]={k:{'甲':x.get(k),'乙':y.get(k)} for k in sorted(x.keys() | y.keys())
+                     if x.get(k)!=y.get(k)}
+    for label,x,y in [('僅甲見同宮',left,right),('僅乙見同宮',right,left)]:
+        result[label]=[{'星曜':list(pair),'另盤':'分宮' if all(k in y['落宮'] for k in pair)
+                        else '未定位，不能排除'} for pair in sorted(x['同宮']-y['同宮'])]
+    for key in ('缺項','未定位星曜'):
+        result[key]={'甲':left[key],'乙':right[key]}
+    result['提醒']='只比輸入。空陣列為已確認空宮，null 為未提供。兩盤分別查證，勿沿用已改變的條件。'
+    return result
+
+
+def check_delivery(text, audit_result):
+    """核對正文、逐步紀錄與文末清單，不以命中文句替代語意審查。"""
+    errors=[]
+    headings=list(re.finditer(r'(?m)^[ #*\t]*實際引用共[ \t]*(\d+)[ \t]*張',text))
+    if len(headings)!=1:
+        return [[0,'文末須有唯一的實際引用共 N 張及去重卡號清單']]
+    heading=headings[0]
+    body,footer=text[:heading.start()],text[heading.end():]
+    ids=re.compile(r'(?<![a-zA-Z0-9])[a-f0-9]{16}(?![a-zA-Z0-9])')
+    expected=set(audit_result['完整卡片ID'])
+    if int(heading[1])!=len(expected):
+        errors.append([0,'引用總數與十二步清單不符',len(expected)])
+    for name,section in [('正文',body),('文末',footer)]:
+        found=ids.findall(section)
+        if set(found)!=expected:
+            errors.append([0,name+'卡號與十二步不符',
+                           {'缺少':sorted(expected-set(found)),'多出':sorted(set(found)-expected)}])
+        if name=='文末' and len(set(found))!=len(found):
+            errors.append([0,'文末卡號重複'])
+    for topic in audit_result['未核']:
+        if not any(topic in line and '未核' in line for line in body.splitlines()):
+            errors.append([0,'正文未交代未核步驟',topic])
+    return errors
+
+
+def preflight(chart, facts):
+    """依輸入觸發查證，不推算星位、月相或換限。"""
+    jobs={}
+    def add(topic,keys,query,reverse,limited=False):
+        jobs[topic]=dict(原標={k:chart[k] for k in keys.split() if chart.get(k)},
+                         正查=query,反查=reverse,僅供查證=limited)
+    if chart.get('命宮'):
+        add('命主落點','命宮','宮主 所躔','坐命星與宮主是否混用')
+    if chart.get('命度') or chart.get('命度主'):
+        add('恩難仇用','命度 命度主','命度 恩難','核宿內度段、跨宮及救應')
+    if chart.get('晝夜') or chart.get('時辰'):
+        add('晝夜','晝夜 時辰','晝生 夜生','日出沒、夜誕及例外',facts['晝夜處理'] not in ('晝','夜'))
+    if chart.get('月份') or chart.get('節氣'):
+        month=re.fullmatch(f'[甲乙丙丁戊己庚辛壬癸]?([{SIGNS}])月',chart.get('月份') or '')
+        season='冬冬春春春夏夏夏秋秋秋冬'[SIGNS.index(month[1])] if month else ''
+        add('四時','月份 節氣',season+'令 調候' if season else '四時 得令',
+            '月支只作檢索詞，另核節氣交界與失令',not season and not chart.get('節氣'))
+    if chart.get('年干') or chart.get('年支'):
+        add('神煞起例','年干 年支','十干化曜' if chart.get('年干') else '年支 起例',
+            '分訣核對，缺干不補干，缺支不補支')
+    positions=dict(facts['星宮查詢'])
+    if '太陽' in positions and positions['太陽']==positions.get('太陰'):
+        add('格局','落星','日月 同宮','另查晦朔、月光及度距，不能由同宮判朔',True)
+    if facts['餘奴待核']:
+        add('救應','命度 身度 命度主 身度主','餘奴 傷主','核正度、時點和救星，同宿不足定犯',True)
+    if chart.get('行限'):
+        add('行限','行限','大限 小限','先核目標年、換年法、限度，再查是否放大原局或解除救應')
+    # 盤面任何欄位變動均須重核，避免在不同盤間重用。
+    key=hashlib.sha256(json.dumps([chart,jobs],sort_keys=True,ensure_ascii=False).encode()).hexdigest()
+    return dict(盤面核對碼=key,任務=jobs)
+
+
+def check_preflight(plan_data, records, entries, cards):
+    """核對先查紀錄與可引用原句。規則含義仍須另核。"""
+    jobs=plan_data['任務']
+    if not isinstance(records,dict) or records.get('盤面核對碼')!=plan_data['盤面核對碼']:
+        return [[0,'前置盤面核對碼不符']]
+    rows=records.get('紀錄')
+    if not isinstance(rows,dict) or set(rows)!=set(jobs):
+        return [[0,'前置任務缺漏或多列',list(jobs)]]
+    errors=[]
+    for topic,job in jobs.items():
+        row=rows[topic]
+        if not isinstance(row,dict) or not all(isinstance(row.get(k),str) and row[k].strip()
+                                                for k in ('查詞','反查結果','處置','理由')):
+            errors.append([0,topic,'缺查詞、反查結果、處置或理由'])
+            continue
+        status=row['處置']
+        if status not in ('採用','排除','分列','保留') or (job['僅供查證'] and status=='採用'):
+            errors.append([0,topic,'前提不足，不能直接採用'])
+        for field in job['原標']:
+            if '缺'+field in str(entries[topic]) or '缺'+field in row['理由']:
+                errors.append([0,topic,'已有原標，請指出真正缺少的條件',field])
+        if status=='保留':
+            continue
+        cid=row.get('卡號')
+        quote=row.get('依據')
+        if (not isinstance(entries[topic],list) or cid not in entries[topic]
+                or not isinstance(quote,str) or len(compact(quote))<4
+                or not any(compact(quote) in compact(''.join(block))
+                           for s in cards[cid]['引文'] if open_text(s) and s['定位']
+                           for block in passages(s))):
+            errors.append([0,topic,'缺本步可核原句'])
+    return errors
+
 
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('terms',nargs='*')
     mode=p.add_mutually_exclusive_group()
+    mode.add_argument('--compare',nargs=2,metavar=('A','B'),help='分別盤點兩份本命 JSON 並列出差異')
+    p.add_argument('--delivery',action='store_true',help='另核整盤正文、文末卡號與未核步驟')
     mode.add_argument('--audit',action='store_true',help='核對十二步引用清單')
     mode.add_argument('--plan',action='store_true',help='從標準輸入讀取單層本命 JSON，列出待查清單')
     mode.add_argument('--natal',action='store_true',help='限明寫星曜落宮的本命候選，仍需核文')
     p.add_argument('--evidence-id',help='只讀本次命中卡號的開放引文')
     p.add_argument('--limit',type=int,default=10,help='最多列出的候選定位數')
+    p.add_argument('--preflight',help='前置查證紀錄 JSON，與 --delivery 合用')
+    p.add_argument('--review',help='與 --delivery 合用，核對逐項條件回查 JSON')
     p.add_argument('--chart',help='本盤 JSON 路徑，與 --audit --draft 合用')
     p.add_argument('--draft',help='標註引文與本盤事實的草稿路徑')
     args=p.parse_args()
-    if (args.chart or args.draft) and not (args.audit and args.chart and args.draft):
+    if (args.review or args.preflight) and not args.delivery:
+        p.error('--review 或 --preflight 須合用 --delivery')
+    if (args.chart or args.draft or args.delivery) and not (args.audit and args.chart and args.draft):
         p.error('請合用 --audit --chart --draft')
     try:
-        if args.plan or args.audit:
+        if args.compare:
+            if args.terms or args.evidence_id:
+                p.error('雙盤比較不與查詢混用')
+            charts=[]
+            for path in args.compare:
+                with open(path,encoding='utf-8') as stream:
+                    charts.append(json.load(stream,object_pairs_hook=unique_fields))
+            result=compare_charts(*charts)
+        elif args.plan or args.audit:
             if args.terms or args.evidence_id:
                 p.error('盤點不與查詢混用')
             data=json.load(sys.stdin,object_pairs_hook=unique_fields)
             cards={}
             result=audit(data,cards) if args.audit else plan(data)
+            if args.plan:
+                terms = dict.fromkeys(term for scenario in result['timeline'].get('算表',[])
+                                      for term in scenario.get('現行',{}).get('查詢',[]))
+                result['行限候選'] = {term:engine.multi_search([term[:-2],"行限"],3,None,False)[0] for term in terms}
+                result['前置查證']=preflight(data,result)
+                result['入宮另查']=palace_pointers(result['星宮查詢'])
             if args.chart:
                 with open(args.chart,encoding='utf-8') as stream:
-                    facts=plan(json.load(stream,object_pairs_hook=unique_fields))
+                    chart=json.load(stream,object_pairs_hook=unique_fields)
+                    facts=plan(chart)
                 with open(args.draft,encoding='utf-8') as stream:
-                    result.update(check_draft(stream.read(),facts,cards))
+                    draft=stream.read()
+                tasks=[] if args.delivery else None
+                result.update(check_draft(draft,facts,cards,review=tasks))
+                if args.delivery:
+                    for key,gate in [('覆蓋',twelve_step_coverage_gate),('忠實度',chart_fact_faithfulness_gate)]:
+                        result[key] = gate.check(chart,draft,facts)
+                        if result[key]['status']=='FAIL':
+                            result['差異'].append([0,key,result[key]['缺失']])
+                    result['差異'].extend(check_delivery(draft,result))
+                    result['前置紀錄']='未核對'
+                    if args.preflight:
+                        with open(args.preflight,encoding='utf-8') as stream:
+                            pre=check_preflight(preflight(chart,facts),json.load(stream,object_pairs_hook=unique_fields),data,cards)
+                        result['差異'].extend(pre)
+                        result['前置紀錄']='有差異' if pre else '紀錄核符，語義另核'
+                    review_keys(tasks,draft,facts)
+                    result['條件回查']=tasks
+                    result['回查紀錄']='未核對'
+                    if args.review:
+                        with open(args.review,encoding='utf-8') as stream:
+                            errors=check_review(tasks,json.load(stream,object_pairs_hook=unique_fields))
+                        result['差異'].extend(errors)
+                        result['回查紀錄']='有差異' if errors else '逐項已填，語義另核'
         else:
             if args.limit<1 or not args.terms:
                 p.error('請輸入查詞及正整數筆數')

@@ -1,0 +1,264 @@
+"""以明示口徑做相對時間運算。年標只供定位，非曆法換算。"""
+import json
+import math
+from pathlib import Path
+
+BR = '子丑寅卯辰巳午未申酉戌亥'
+ST = '甲乙丙丁戊己庚辛壬癸'
+U = 'unspecified'
+KEYS = ('xiu_system coord_system ming_gong_method shen_gong_method life_master_rule '
+        'huayao_mode tongxian_base tongxian_rounding limit_year_boundary day_night_method '
+        'node_convention dingxing_tolerance_deg combust_mode degree_model month_limit_start '
+        'xiaoxian_start xiaoxian_handover tri_aspect_weight tongxian_method limit_system use_flying_limit').split()
+SPANS = {'uniform_30':30, 'ancient_30_4375':30.4375}
+
+
+def settings(config):
+    if not isinstance(config, dict):
+        raise ValueError('config 須為物件')
+    return {**config, **{k:U if config.get(k) in (None,'') else config[k] for k in KEYS}}
+
+
+def table(name):
+    return json.loads((Path(__file__).resolve().parents[1]/'data'/(name+'.json')).read_text('utf8'))
+
+
+def idx(branch, seq=BR):
+    if not isinstance(branch,str) or len(branch)!=1 or branch not in seq:
+        raise ValueError('未知干支 '+str(branch))
+    return seq.index(branch)
+
+
+def shift(b,n):
+    return BR[(idx(b)+n)%12]
+
+
+def huayao_lookup(year_stem, mode=None, *, config):
+    mode = mode or settings(config)['huayao_mode']
+    if mode == U:
+        return {'mode':U}
+    roles = '祿暗福耗蔭貴刑印囚權' if mode=='xingzong_A' else '祿暗福耗蔭權刑貴囚印'
+    if mode not in ('xingzong_A','yuding_shishen'):
+        raise ValueError('化曜口徑不明')
+    i = idx(year_stem,ST)
+    rows = table('huayao')['rows']
+    return {'天'+role:rows[n]['values'][i].translate(str.maketrans('计罗','計羅'))
+            for n,role in enumerate(roles)}
+
+
+def kuixing_lookup(year_stem, *, config):
+    return '月日羅計火金水孛炁木'[idx(year_stem,ST)]
+
+
+def palace_geometry(ming_branch, shen_branch, placements, config):
+    for b in placements.values():
+        idx(b)
+    luo = placements.get('羅睺',placements.get('羅'))
+    ji = placements.get('計都',placements.get('計'))
+    if luo and ji and shift(luo,6)!=ji:
+        raise ValueError('羅計非對宮')
+    return {k:{'本宮':b,'對宮':shift(b,6),'三合':[shift(b,i) for i in (4,8)],
+               '夾宮':[shift(b,i) for i in (-1,1)]}
+            for k,b in [('命',ming_branch),('身',shen_branch)] if b}
+
+
+def small_limit_and_month_limit(life_branch,birth_branch,tai_sui_branch,birth_month,config):
+    c = settings(config)
+    base = shift(life_branch,idx(birth_branch)-idx(tai_sui_branch))
+    starts = {'ming':base,'after_zhongqi':shift(base,1)}
+    if c['xiaoxian_start'] == 'mingxue_zhongqi':
+        if type(c.get('after_zhongqi')) is not bool:
+            raise ValueError('須確認是否已過中氣')
+        base = shift(base,int(c['after_zhongqi']))
+    elif c['xiaoxian_start'] not in ('ming',U):
+        raise ValueError('小限起點不明')
+    if type(birth_month)!=int or not 1<=birth_month<=12:
+        raise ValueError('生月須為 1–12')
+    modes = {'birth_month':birth_month,'zhengyue':1}
+    mode = c['month_limit_start']
+    if mode not in (*modes,U):
+        raise ValueError('月限起點不明')
+    def months(start):
+        return {(start-1+i)%12+1:shift(base,-i) for i in range(12)}
+    return {'小限':base,'月限':months(modes[mode]) if mode!=U else U,
+            '月限分列':{k:months(v) for k,v in modes.items()},
+            '起例':c['xiaoxian_start'],'起例未定時按命宮試算':starts if c['xiaoxian_start']==U else {},
+            '交限':c['xiaoxian_handover'],'優先序':['原守星','行年星','宮主']}
+
+
+def tongxian_calc(life_deg_in_palace,config):
+    c = settings(config)
+    d,b,r = life_deg_in_palace,c['tongxian_base'],c['tongxian_rounding']
+    if type(d) not in (float,int) or not 0<d<=30 or b not in (9,10,11,U):
+        raise ValueError('須填宮內度大於 0 至 30，基數僅 9、10、11')
+    if b==U:
+        return {'基數':U,'試算':[tongxian_calc(d,{**c,'tongxian_base':n}) for n in (10,9,11)]}
+    if r not in ('floor','round','exact',U):
+        raise ValueError('童限取整口徑不明')
+    raw = 12*b+4*d
+    m = {'floor':math.floor(raw),'round':math.floor(raw+.5)}.get(r,raw)
+    return {'基數':b,'取整':r,'月數':m,'年':int(m//12),'餘月':m%12,'速率':round(12*d/m,4),
+            '飛宮':list('命財疾妻福官遷疾妻奴男田兄財命'),
+            '實行':list(('命財疾妻福官遷疾妻奴男田兄財命'+'命'*6)[:math.ceil(m/12)])}
+
+
+def degree_age(entry,duration,degree,config):
+    span = SPANS[settings(config)['degree_model']]
+    if not 0<=degree<=span:
+        raise ValueError('超出宮幅')
+    age = entry+degree*duration/span
+    y,rem = divmod(round(age*360),360)
+    return {'實齡':age,'年月日':[y,rem//30,rem%30]}
+
+
+def dongwei_limit_table(life_branch,life_deg_in_palace,birth_year,config):
+    c = settings(config)
+    if c['degree_model'] not in (*SPANS,U):
+        raise ValueError('未知度制')
+    child = tongxian_calc(life_deg_in_palace,c)
+    if c['limit_system'] not in (U,'dongwei_100_5') or c['tongxian_method'] not in (U,'feigong','degree_split'):
+        raise ValueError('限法不符')
+    durations = [15,*table('limits')['items'][0]['values']]
+    if sum(durations)!=100.5:
+        raise ValueError('百六限表不符')
+    out = {'名義年數':sum(durations),'生亡分界':67,'童限':child,'算表':[],
+           '名義宮表':dict(zip('命相福官遷疾妻奴男田兄財',durations)),
+           '交界說明':'實齡區間含起不含迄。年標為出生年加實齡，非公曆交限日期。'}
+    for model,span in SPANS.items():
+        if c['degree_model'] not in (U,model):
+            continue
+        choices = child.get('試算',[child])
+        if c['tongxian_method']=='feigong':
+            choices = [{'基數':'飛宮','月數':180}]
+        for t in choices:
+            rows = []
+            start = 0
+            for i,(name,length) in enumerate(zip('命相福官遷疾妻奴男田兄財',durations)):
+                if i==0:
+                    length = t['月數']/12
+                end = start+length
+                row = {'宮':name,'支':shift(life_branch,i),'入齡':start,'出齡':end,
+                       '年標':[birth_year+start,birth_year+end],
+                       '飛限':['本本對對三三'[j%6] for j in range(math.ceil(length))],
+                       '末年長':length-math.ceil(length)+1}
+                row['宮幅'] = life_deg_in_palace if i==0 else span
+                row['度每年'] = row['宮幅']/length
+                if c['use_flying_limit'] is False:
+                    row.pop('飛限')
+                rows.append(row)
+                start = end
+            trial = any(c[k]==U for k in ('tongxian_base','degree_model','tongxian_rounding','limit_year_boundary'))
+            out['算表'].append({'基數':t['基數'],'度制':model,'試算':trial,'限法':c['tongxian_method'],'宮表':rows,'總年':start})
+    if c['tongxian_base']==U or c['degree_model']==U:
+        out['敏感度']='以 B10 為比較中心，B9／11 令交宮提前／延後一年。未指定度制並列兩制，非定論。'
+    return out
+
+
+def tai_sui_trigger_analyzer(tai_sui_branch,limit_branch,natal_stars,transit_stars,config):
+    moves = {shift(tai_sui_branch,n):label for n,label in [(0,'填'),(6,'沖'),(4,'吊'),(8,'吊'),(1,'迎')]}
+    tri = settings(config)['tri_aspect_weight']
+    if tri not in (.3,.4,U):
+        raise ValueError('三合力分僅接受 0.3、0.4')
+    limit_year = config.get('limit_year')
+    if limit_year is not None and (type(limit_year)!=int or limit_year<1):
+        raise ValueError('限年須為正整數')
+    result = []
+    blades = [set(),set()]
+    for layer,stars in enumerate((natal_stars,transit_stars)):
+        for s in stars:
+            b = s['支']
+            delta = (idx(b)-idx(limit_branch))%12
+            if b not in moves:
+                continue
+            if s.get('刃') is True:
+                blades[layer].add(b)
+            force,years = {0:([1.0],[1,2]),6:([.7],[3,4])}.get(delta,([],[]))
+            if delta in (4,8):
+                force,years = ([.4,.3] if tri==U else [tri]),[5,6]
+            result.append({**s,'層':'原流'[layer],
+                           '應期內':U if not limit_year or not years else (limit_year-1)%6+1 in years,
+                           '動':moves[b],'應期':years,'力分':force,
+                           '伏段力分':[[round(w*.3,3),round(w*.4,3)] for w in force]
+                           if s.get('伏段') is True else []})
+    return {'四動':moves,'引動':result,'雙刃同支':sorted(blades[0]&blades[1]),
+            '雙刃':bool(blades[0] and blades[1]),'殺戰':config.get('殺戰',U),
+            '提醒':'須核身命二限主與殺戰，不據此斷必倒限。'}
+
+
+def body_palace(moon_branch,degree,lunar_day,hour,config):
+    if not 1<=lunar_day<=30 or not 0<=degree<30:
+        raise ValueError('月日或度數無效')
+    adj = degree+idx(hour)-(9 if lunar_day<=15 else 3)
+    return {'果老':shift(moon_branch,0),'琴堂':shift(moon_branch,idx(hour)-9),
+            '晨昏度':adj,'跨界待核':not 0<=adj<30,'取法':settings(config)['shen_gong_method']}
+
+
+def chart_timeline(chart):
+    c = settings(chart.get('config',{}))
+    inputs = chart.get('timeline',{})
+    if not isinstance(inputs,dict):
+        raise ValueError('timeline 須為物件')
+    life = (chart.get('命宮') or '')[:1]
+    born = inputs.get('birth_year')
+    degree = inputs.get('life_deg_in_palace')
+    tai = inputs.get('tai_sui_branch')
+    result = {'config':c}
+    if chart.get('年干'):
+        result['化曜'] = huayao_lookup(chart['年干'],config=c)
+    if tai and life and chart.get('年支') and inputs.get('birth_month'):
+        result['小月限'] = small_limit_and_month_limit(life,chart['年支'],tai,inputs['birth_month'],c)
+    if inputs.get('moon_branch') and all(inputs.get(k) is not None for k in ('moon_degree','lunar_day','hour')):
+        result['身宮分列'] = body_palace(inputs['moon_branch'],inputs['moon_degree'],
+                                      inputs['lunar_day'],inputs['hour'],c)
+    if not life or born is None or degree is None:
+        result['缺項'] = [k for k,v in [('命宮',life),('birth_year',born),('life_deg_in_palace',degree)]
+                        if v in (None,'')]
+        return result
+    if c['limit_system'] not in (U,'dongwei_100_5') or c['degree_model']=='real_lodge_span':
+        result['限制'] = '非洞微或實宿幅口徑，未代算'
+        return result
+    if type(born)!=int:
+        raise ValueError('birth_year 須為整年')
+    result.update(dongwei_limit_table(life,degree,born,c))
+    age = inputs.get('elapsed_years')
+    if age is None and inputs.get('target_year') is not None:
+        age = inputs['target_year']-born
+        result['年標提醒'] = '僅按年份差估列，未校生日與交節'
+    natal = [{'星':s,'支':p[0]} for p,stars in chart['落星'].items() for s in stars]
+    if 'natal_stars' in inputs:
+        for record in inputs['natal_stars']:
+            if not any(record.get('星')==a['星'] and record.get('支')==a['支'] for a in natal):
+                raise ValueError('本命附註與本命星位不符')
+            for a in natal:
+                if record['星']==a['星']:
+                    a.update(record)
+    for scenario in result['算表']:
+        scenario['試算'] |= c['limit_system']==U or c['tongxian_method']==U
+        if age is None:
+            scenario['限制'] = '缺目標實齡或年份'
+            continue
+        if not isinstance(age,(float,int)) or not math.isfinite(age) or age<0:
+            raise ValueError('實齡無效')
+        for row in scenario['宮表']:
+            if not row['入齡']<=age<row['出齡']:
+                continue
+            ratio = (age-row['入齡'])/(row['出齡']-row['入齡'])
+            pos = degree*(1-ratio) if row['宮']=='命' else ratio*SPANS[scenario['度制']]
+            if row['宮']=='命' and c['tongxian_method']=='feigong':
+                offset = [0,1,7,6,10,9,8,7,6,5,4,3,2,1,0][int(age)]
+                b = shift(life,-offset)
+                pos = None
+            else:
+                b = row['支']
+            current = {'限宮':b,'宮名':row['宮'] if pos is not None else '命財疾妻福官遷疾妻奴男田兄財命'[int(age)],
+                       '限度':round(pos,6) if pos is not None else U,'查詢':[b+'宮行限']}
+            if tai:
+                trigger = tai_sui_trigger_analyzer(tai,b,natal,
+                                                   inputs.get('transit_stars',[]),{**c,'limit_year':int(age-row['入齡'])+1})
+                current['太歲'] = trigger
+                current['查詢'].extend(s['星']+'行限' for s in trigger['引動'] if s.get('星'))
+            scenario['現行'] = current
+            break
+        else:
+            scenario['限制'] = '超出算表'
+    return result
