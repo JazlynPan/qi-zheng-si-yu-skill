@@ -1,8 +1,11 @@
 """格式及引文訊號檢查，不計算命中率或自造信心。"""
 import re
 
-QUESTION = re.compile(r'(?mi)^\s*#{1,6}[ \t]*(?:Q\s*\d+|第[一二三四五六七八九十\d]+題)[^\n]*\n')
-HEDGE = re.compile('或|也許|可能|一方面|另一方面|不排除|可進可退|有好有壞|亦可能|一則|皆有|都有|吉凶參半|[／/；]|但|然而|也可|亦可|也偏|未必')
+QUESTION = re.compile(r'(?mi)^\s*#{1,6}[ \t]*(?:Q\s*\d+|第[一二三四五六七八九十\d]+題)[^\n]*(?:\n|$)')
+HEDGE = re.compile(
+    r'先升後降|先降後升|先吉後凶|先凶後吉|先順後逆|先逆後順|喜憂參半|難言定論|勝負難料|'
+    r'或(?:偏|不|升|降|上升|下降|轉好|轉差|順|逆|吉|凶|勝|負|受阻|失敗|退)|'
+    r'也許|可能|一方面|另一方面|不排除|可進可退|有好有壞|亦可能|一則|皆有|都有|吉凶參半|[／/；]|但|然而|也可|亦可|也偏|未必')
 
 
 def answer(main, confidence, counter):
@@ -15,7 +18,10 @@ def answer(main, confidence, counter):
 
 def check(text):
     errors = []
-    for n,body in enumerate(QUESTION.split(text)[1:],1):
+    questions = QUESTION.split(text)[1:]
+    if not questions:
+        return [[0,'缺分題標題，請用 ### Q1 或 ### 第一題']]
+    for n,body in enumerate(questions,1):
         m = re.match(r'\s*主斷：([^\n]+)\n信心：([高中低])\n反證／保留條件：([^\n]+)',body)
         try:
             if not m:

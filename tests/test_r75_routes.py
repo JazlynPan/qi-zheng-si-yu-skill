@@ -98,8 +98,9 @@ bda2352d211de332
             '--chart',tmp_path/'chart','--draft',tmp_path/'draft'],input=json.dumps(data),
             capture_output=True,text=True)
         return json.loads(run.stdout)['差異']
+    assert check(draft)  # 75.5 不再接受缺題頭
+    draft+='\n### Q1\n'+fmt.answer('偏動','低','未核救應')
     assert not check(draft)
-    assert not check(draft+'\n### Q1\n'+fmt.answer('偏動','低','未核救應'))
     assert check(draft+'\n### Q1\n主斷：或進或退\n信心：低\n反證／保留條件：未知')
     assert check(draft+'\n「偽造一段引文」 '+cid)
     assert check(draft.replace(json.dumps(['木星']),'["火星"]'))
@@ -141,13 +142,14 @@ def test_engine_contract():
     ch=ci.normalize(raw)
     assert ch['命度']=='女0度' and ch['晝夜']=='夜'
     cfg=ch['config']
-    assert (cfg['xiu_system'],cfg['coord_system'],cfg['day_night_method'])==('郑案恒星','equatorial','engine_default')
+    assert (cfg['xiu_system'],cfg['coord_system'],cfg['day_night_method'])==('鄭案恆星','equatorial','engine_default')
     assert cfg['huayao_mode']=='unspecified'
     plan=c.plan(ch)
     assert plan['化曜分流'][2]['用途']=='僅對照'
-    assert '天祿' in str(plan['timeline']['算表'][0]['現行']['太歲']['證據簡報'][CORE])
+    assert not plan['timeline']['算表'][0]['現行']['太歲']['證據簡報'][CORE]
+    assert ci.normalize(raw,config={'coord_system':'ecliptic'})['config']['coord_system']=='ecliptic'
     with pytest.raises(ValueError,match='衝突'):
-        ci.normalize(raw,config={'coord_system':'ecliptic'})
+        ci.normalize(dict(raw,coord_system='ecliptic'))
 
 
 def test_marks_distinct():
@@ -203,14 +205,15 @@ def test_zheng_routes_and_synthetic_controls():
                      and master in dict(facts['星宮查詢']))
         lord=routes.LORDS[t.idx(missing)]
         test=dict(chart,落星={**chart['落星'],missing+'宮':[]},遲留逆伏=lord+'逆行')
-        star,place=facts['星宮查詢'][0]
+        star,place=next((s,b) for s,b in facts['星宮查詢'] if s==lord)
         test['timeline']=dict(at,tai_sui_branch=place[0],
-            natal_stars=[dict(星=star,支=place[0],化曜原標=['天祿'])],
+            natal_stars=[dict(星=star,支=place[0],化曜原標=['天祿'],核定角色=['恩星'])],
             transit_planets=[dict(星='火星',支=place[0])])
         trial=c.plan(test)
-        assert any(r['宮']==missing+'宮' and 'SUPPRESS' in str(r[CHANGE]) for r in trial['空宮救應'])
+        row=next(r for r in trial['空宮救應'] if r['宮']==missing+'宮')
+        assert ('SUPPRESS' in str(row[CHANGE]))==bool(row[CORE])
         trigger=trial['timeline']['算表'][0]['現行']['太歲']
-        assert '天祿' in str(trigger['證據簡報'][CORE])
+        assert '天祿' not in str(trigger['證據簡報'][CORE]) and '恩星' in str(trigger['證據簡報'][CORE])
         assert trigger['引動'][-1]['層']=='流'
         assert not fmt.check('### Q1\n'+fmt.answer('偏動','低','待核救應'))
         assert fmt.specificity(['十二宮之論皆以宮主度主而論'],trial)['條件句候選']==0

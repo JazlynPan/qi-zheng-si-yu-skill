@@ -207,7 +207,7 @@ def body_palace(moon_branch,degree,lunar_day,hour,config):
             '晨昏度':adj,'跨界待核':not 0<=adj<span,'取法':settings(config)['shen_gong_method']}
 
 
-def transit_snapshot(inputs):
+def transit_snapshot(inputs, degree_model=U):
     if 'transit_planets' not in inputs:
         return inputs.get('transit_stars',[])
     if 'transit_stars' in inputs:
@@ -215,6 +215,7 @@ def transit_snapshot(inputs):
     planets = inputs['transit_planets']
     if not isinstance(planets,list):
         raise ValueError('transit_planets 須為單年陣列')
+    span = SPANS.get(degree_model,30)
     names = '太陽 太陰 金星 木星 水星 火星 土星 羅睺 計都 紫氣 月孛'.split()
     seen = {}
     for row in planets:
@@ -222,10 +223,11 @@ def transit_snapshot(inputs):
             raise ValueError('流曜須用完整星名且不得重複')
         seen[row['星']] = idx(row.get('支'))
         degree = row.get('宮內度')
-        if degree is not None and (type(degree) not in (int,float) or not 0<=degree<30):
-            raise ValueError('流曜宮內度限 30 度平分制')
-        if '年份' in row and row['年份']!=inputs.get('target_year'):
-            raise ValueError('流曜年份須對應目標年')
+        if degree is not None and (type(degree) not in (int,float) or not 0<=degree<span):
+            raise ValueError(f'流曜宮內度應在 [0, {span})')
+        if inputs.get('target_year') is not None or '年份' in row:
+            if type(row.get('年份')) is not int or row['年份']!=inputs.get('target_year'):
+                raise ValueError('流曜年份須對應目標年')
     if '羅睺' in seen and '計都' in seen and abs(seen['羅睺']-seen['計都'])!=6:
         raise ValueError('流曜羅計不同層或不對宮')
     return planets
@@ -240,7 +242,7 @@ def chart_timeline(chart):
     born = inputs.get('birth_year')
     degree = inputs.get('life_deg_in_palace')
     tai = inputs.get('tai_sui_branch')
-    planets = transit_snapshot(inputs)
+    planets = transit_snapshot(inputs,c['degree_model'])
     result = {'config':c}
     if 'transit_planets' in inputs:
         result['流曜快照'] = planets
@@ -298,6 +300,9 @@ def chart_timeline(chart):
                        '限度':round(pos,6) if pos is not None else U,'查詢':[b+'宮行限']}
             current['座標'] = '本段已行度，入宮歸零，非宿度'
             current['剩餘度'] = round(row['宮幅']-pos,6) if pos is not None else U
+            if row['宮']=='命' and degree==0:
+                current['限度'] = current['剩餘度'] = U
+                current['座標'] = '零度邊界，命段無可量宮幅，不計已行或剩餘度'
             if tai:
                 trigger = tai_sui_trigger_analyzer(tai,b,natal,
                                                    planets,{**c,'limit_year':int(age-row['入齡'])+1})

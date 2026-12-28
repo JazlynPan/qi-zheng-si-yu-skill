@@ -38,10 +38,13 @@ def shoushi_offset(p):
     return round(offset,8)
 
 
-def explicit_config(raw, override):
-    """只認同義欄位。preset 為整套預設時不能反推出二十項細節。"""
+def _xiu(value):
+    return value.translate(str.maketrans('郑恒归','鄭恆歸')) if isinstance(value,str) else value
+
+
+def _settings(*sources):
     values = {}
-    for source in (raw, raw.get('settings') or {}, raw.get('config') or {},override or {}):
+    for source in sources:
         if not isinstance(source,dict):
             raise ValueError('流派設定須為物件')
         for key in t.KEYS:
@@ -50,15 +53,27 @@ def explicit_config(raw, override):
                 value = source.get(label)
                 if value in (None,'',t.U):
                     continue
+                if key=='xiu_system':
+                    value = _xiu(value)
                 if key in values and values[key]!=value:
                     raise ValueError('流派參數衝突 '+key)
                 values[key] = value
-    preset = raw.get('preset')
-    if preset in ('郑案恒星','鄭案恆星','回歸今宿','回归今宿'):
-        if 'xiu_system' in values and values['xiu_system']!=preset:
+    return values
+
+
+def explicit_config(raw, override, notes=None):
+    """先核來源自洽，才套用呼叫端明示口徑。"""
+    values = _settings(raw,raw.get('settings') or {},raw.get('config') or {})
+    preset = _xiu(raw.get('preset'))
+    if preset in ('鄭案恆星','回歸今宿'):
+        if values.get('xiu_system',preset)!=preset:
             raise ValueError('宿制與 preset 衝突')
         values['xiu_system'] = preset
-    return t.settings({**(raw.get('config') or {}),**(override or {}),**values})
+    for key,value in _settings(override or {}).items():
+        if notes is not None and key in values and values[key]!=value:
+            notes.append(f'--config 覆寫 {key} {values.get(key,t.U)} → {value}')
+        values[key] = value
+    return t.settings(values)
 
 
 def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_year=False):
@@ -69,7 +84,7 @@ def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_ye
         notes = []
     if source=='qizheng-mcp':
         raw = raw.get('structuredContent',raw)
-    cfg = explicit_config(raw, config)
+    cfg = explicit_config(raw, config, notes)
     chart = {'盤別':'個人本命','落星':{},'config':cfg}
     motions = []
     labels = []

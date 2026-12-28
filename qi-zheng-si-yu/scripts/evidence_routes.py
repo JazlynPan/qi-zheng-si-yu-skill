@@ -34,6 +34,7 @@ WHITELIST = {
     '天刑': ('9a95825c3883fcb2','查刑囚欺本，不直接判凶'),
     '值難': ('8fdca53ab65ce8f4','身宮難忌，另核救應'),
 }
+RISKS = {'難星','忌星','無救傷命度主'}
 MARKS = str.maketrans('产禄难','產祿難')
 
 
@@ -60,6 +61,7 @@ def polarity(events, migration=None, body=None):
         if e['會型'] != '內會':
             out[COLUMNS[3]].append(label+'外會勿論')
             continue
+        start = len(out[COLUMNS[0]])
         tags = set(e.get('核定角色',[]))
         if e['層']=='原' and migration and (
                 e['支']==migration or star==LORDS[BR.index(migration)]):
@@ -79,7 +81,7 @@ def polarity(events, migration=None, body=None):
             elif tag!='天祿':
                 out[COLUMNS[2]].append(label+tag+'，'+why)
         plus = tags & {'天祿','恩星','當令吉星'}
-        minus = tags & {'難星','忌星','無救傷命度主'}
+        minus = tags & RISKS
         if move=='填' and plus:
             out[COLUMNS[0]].append(label+'支持候選（'+'、'.join(sorted(plus))+'）')
             out['source_card_id'].extend(SOURCES['填吉'])
@@ -89,6 +91,10 @@ def polarity(events, migration=None, body=None):
             out[COLUMNS[1]].append('TRANSFORM '+label+'中性偏動，查遠行或重組')
             out['source_card_id'].extend(SOURCES['遷移'])
         if minus:
+            if len(out[COLUMNS[0]])>start:
+                out[COLUMNS[1]].append('DOWNGRADE '+label+'同星支持與難忌相衝')
+                out[COLUMNS[2]].extend(out[COLUMNS[0]][start:])
+                del out[COLUMNS[0]][start:]
             out[COLUMNS[2]].append(label+'承壓候選（'+'、'.join(sorted(minus))+'）')
             out['source_card_id'].extend(SOURCES['難忌'])
         elif not (move=='填' and plus):
@@ -114,7 +120,7 @@ def empty_review(chart, positions, roles):
         house = HOUSES[(BR.index(life[0])-n)%12]
         lord = LORDS[n]
         if not re.search(r'(?:^|[、，,；;\s])(?:'+lord+'|'+{'太陽':'日','太陰':'月'}.get(lord,lord[0])+
-                         r')\s*(?:遲|逆)', motions):
+                         r')\s*(?:遲|[伏留]?逆)', motions):
             continue
         row = brief('宮位','空宮','恩星')
         row.update(宮=palace,宮職=house,宮主=lord)
@@ -127,9 +133,9 @@ def empty_review(chart, positions, roles):
                 row[COLUMNS[2]].append(b+'未列')
             for s in peers:
                 flags = roles.get(s,set())
-                if flags & {'難星','忌星'}:
-                    row[COLUMNS[2]].append(key+s+'難忌')
-                if '恩星' in flags:
+                if flags & RISKS:
+                    row[COLUMNS[2]].append(key+s+'難忌承壓')
+                elif '恩星' in flags:
                     row[COLUMNS[0]].append(key+s+'恩星')
                 elif offset==6:
                     row[COLUMNS[3]].append('對照'+s+'待辨生克')
@@ -144,7 +150,9 @@ def empty_review(chart, positions, roles):
                     continue
                 cid,why = WHITELIST[tag]
                 row['source_card_id'].append(cid)
-                if tag=='科甲' and house=='官祿' and '科甲條件已核' in tags:
+                if tags & RISKS:
+                    row[COLUMNS[2]].append(star+tag+'兼難忌，保留承壓')
+                elif tag=='科甲' and house=='官祿' and '科甲條件已核' in tags:
                     row[COLUMNS[0]].append(star+'科甲限學業')
                 elif tag=='天祿' or (tag=='祿神' and house in ('財帛','官祿') and '恩星' in tags):
                     row[COLUMNS[0]].append(star+tag+'支持候選')
@@ -163,6 +171,7 @@ def attach(chart, facts, short):
     timeline = facts['timeline']
     roles = {}
     marks_review = []
+    lu = timeline.get('化曜',{}).get('天祿')
     for entry in chart.get('timeline',{}).get('natal_stars',[]):
         star = entry['星']
         if positions.get(star)!=entry['支']+'宮':
@@ -176,14 +185,15 @@ def attach(chart, facts, short):
             raise ValueError('化曜原標須為字串陣列')
         for raw in marks:
             tag = raw.translate(MARKS)
-            if tag in WHITELIST:
-                roles[star].add(tag)
             cid,reason = WHITELIST.get(tag,(None,'僅對照'))
+            if tag=='天祿' and not lu:
+                reason = '未定化曜口徑，僅對照'
+            elif tag in WHITELIST:
+                roles[star].add(tag)
             marks_review.append(dict(星=star,原標=raw,用途=reason,source_card_id=cid))
         if star=='木星' and chart.get('年干') in ('甲','乙') and '高強' in tags:
             roles[star].add('科甲條件已核')
     facts['化曜分流'] = marks_review
-    lu = timeline.get('化曜',{}).get('天祿')
     if lu:
         for star,tags in roles.items():
             if '天祿' in tags and short[star]!=lu:
@@ -207,6 +217,6 @@ def attach(chart, facts, short):
             facts['空宮救應'] = empty_review(chart,positions,roles)
         elif node=='裁決':
             for row in facts['空宮救應']:
-                row[COLUMNS[1]].append('SUPPRESS 空宮加遲逆不足以斷少或阻')
                 if row[COLUMNS[0]]:
+                    row[COLUMNS[1]].append('SUPPRESS 空宮加遲逆不足以斷少或阻')
                     row[COLUMNS[1]].append('DOWNGRADE 有反證，降低單向阻滯推論')
