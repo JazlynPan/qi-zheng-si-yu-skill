@@ -7,8 +7,9 @@ import json
 import sys
 
 if __package__:
-    from . import chart_lookup as c, timeline_calc as t
+    from . import chart_lookup as c, timeline_calc as t, evidence_routes
 else:
+    import evidence_routes
     import chart_lookup as c
     import timeline_calc as t
 
@@ -188,6 +189,7 @@ def annual_transits(samples, target, cfg, *, notes=None):
         rows.extend(sample)
     if not samples:
         raise ValueError('流曜採樣不可空白')
+    evidence_routes.mark_returns(rows)
     mars = [r for r in rows if r['星']=='火星' and not r['採樣'].startswith('未標')]
     # 同宮期間若有明確離宮採樣，歸返後重新起算。
     mars.sort(key=lambda row:row['採樣'])

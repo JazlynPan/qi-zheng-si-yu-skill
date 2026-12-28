@@ -183,3 +183,84 @@ def test_calendar_words(text):
     facts=dict(星宮查詢=[('太陽','子宮'),('太陰','亥宮')],宿度原標={})
     assert specificity([text],facts)['專盤數']==0
     assert specificity(['日入午宮'],facts)['專盤數']==1
+
+
+@pytest.mark.parametrize('step',[31,90,0,True])
+def test_coarse_step(chart,step):
+    chart['config']['local_ephemeris']['step_days']=step
+    with pytest.raises(ValueError,match='step_days'):
+        e.integrate(chart,2025,2025)
+
+
+def test_mars_saturn(ae,chart):
+    year=e.t.scan_years(chart,2025,2025,local_ephemeris=True)[0]
+    rows=year['已接入流曜']
+    mars=[r for r in rows if r['星']=='火星' and r['支']=='未']
+    assert len(mars)==1 and mars[0]['採樣次數']==3 and '逆留' in mars[0]['依據']
+    saturn=[r for r in rows if r['星']=='土星' and r['支']=='亥']
+    assert len(saturn)==1 and saturn[0]['採樣次數']==10
+    assert saturn[0]['採樣範圍']==[]
+    assert saturn[0]['採樣區段']==[['2025-01-01','2025-05-01'],['2025-09-28','2025-12-31']]
+
+
+def test_filter_does_not_join_returns():
+    from evidence_routes import merge_transits
+    rows=[dict(星='土星',支=b,採樣='2025-'+day,會型='內會',層='流',動='沖')
+          for day,b in [('12-01','亥'),('01-01','亥'),('06-01','戌')]]
+    assert len(next(merge_transits(rows))['採樣區段'])==2
+    assert all('段首' not in r for r in rows)
+    assert len(list(merge_transits(rows+[
+        dict(rows[0],年份=2026,採樣='2026-01-01')])))==3
+
+
+def test_prebirth(chart):
+    with pytest.raises(ValueError,match='早於出生年'):
+        e.integrate(chart,1980,1989)
+
+
+def test_ji_incomplete(chart):
+    chart['config']['local_ephemeris'].update(ji_source='合成',ji_ect_by_date={'2025-01-01':0})
+    with pytest.raises(ValueError,match='2025-01-31'):
+        e.integrate(chart,2025,2025)
+
+
+def test_complete_ji_and_clock(ae,chart):
+    opts=chart['config']['local_ephemeris']
+    opts.update(utc_time='9:05')
+    _,samples=e.integrate(chart,1989,1990)
+    assert '略過' in samples[0]['採樣備註'][0]
+    anchors={r['date']:0 for r in samples[0]['原始採樣']}
+    opts.update(utc_time='09:05:00',ji_ect_by_date=anchors,ji_source='合成')
+    _,full=e.integrate(chart,1990,1990)
+    assert full[0]['各星採樣數']['紫氣']==len(anchors)
+    assert samples[0]['原始採樣'][0]['stars']==full[0]['原始採樣'][0]['stars'][:-1]
+    with pytest.raises(ValueError,match='1991-01-01'):
+        e.integrate(chart,1990,1991)
+
+
+@pytest.mark.parametrize('version,allowed',[('2.1.18',False),('2.1.19',True),('2.2.0',True),('3.0.0',False)])
+def test_version(version,allowed):
+    if allowed:
+        e.check_version(version)
+    else:
+        with pytest.raises(ValueError):
+            e.check_version(version)
+
+
+def test_public_nutation(ae):
+    pts=e.snapshot('2000-01-01T12:00:00Z')['四餘參考']
+    assert pts['章動黃經改正']==pytest.approx(-0.0038996712,abs=1e-7)
+
+
+def test_target_cli(ae,chart):
+    chart['timeline']['target_year']=2025
+    chart['config']['node_convention']='unspecified'
+    def run(*args):
+        return json.loads(subprocess.check_output([sys.executable,str(SCRIPTS/'chart_lookup.py'),
+            *args,'--local-ephemeris'],input=json.dumps(chart).encode()))
+    one=run('--plan')
+    many=run('--scan-years','2025:2025')
+    assert '180°' in one['羅計方向提醒']==many['羅計方向提醒']
+    assert one['本地採樣'][0]['原始採樣']==many['本地採樣'][0]['原始採樣']
+    assert {row['星'] for row in one['timeline']['流曜快照']}=={'火星','木星','土星','月孛'}
+    assert one['引擎']=='astronomy-engine '+e.version('astronomy-engine')

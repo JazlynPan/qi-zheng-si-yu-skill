@@ -3,6 +3,7 @@ import argparse
 import datetime as dt
 import json
 import math
+import re
 from functools import lru_cache
 from importlib.metadata import version
 
@@ -16,12 +17,17 @@ EPOCH_UT = 2188925.236666667  # 大都地方平時及經度假設，見規格
 PERIOD = 10227.1792
 
 
+def check_version(release):
+    match=re.fullmatch(r'(\d+)\.(\d+)\.(\d+)(?:\.post\d+)?(?:\+[\w.-]+)?',release)
+    if not match or not (2,1,19)<=tuple(map(int,match.groups()))<(3,0,0):
+        raise ValueError('本地星曆須 astronomy-engine >=2.1.19,<3 正式版')
+
+
 @lru_cache(maxsize=1)
 def engine():
     try:
         import astronomy as a
-        if version('astronomy-engine')!='2.1.19':
-            raise ValueError('本地星曆僅驗證 astronomy-engine 2.1.19')
+        check_version(version('astronomy-engine'))
         return a
     except ImportError as exc:
         raise ValueError('缺少選配套件，請依 requirements-ephemeris.txt 安裝') from exc
@@ -64,8 +70,13 @@ def lunar_points(a,time):
     distance=math.hypot(*r)
     ex,ey,_=[x/mu-y/distance for x,y in zip(cross(v,h),r)]
     apo=math.degrees(math.atan2(-ey,-ex))%360
-    # 版本鎖定的內部介面，dpsi 單位為角秒。原始平值也保留供對照。
-    nutation=time._etilt().dpsi/3600
+    # IAU 2006 GMST 與公開 GAST 的春分點差，除以平均黃赤交角餘弦。
+    era=360*((0.7790572732640+time.ut%1+0.00273781191135448*time.ut)%1)
+    gmst=era+(0.014506+4612.156534*T+1.3915817*T**2-0.00000044*T**3
+              -0.000029956*T**4-0.0000000368*T**5)/3600
+    eps=(84381.406-46.836769*T-0.0001831*T**2+0.00200340*T**3
+         -0.000000576*T**4-0.0000000434*T**5)/3600
+    nutation=delta(15*a.SiderealTime(time),gmst)/math.cos(math.radians(eps))
     return dict(平升交點=mean_node,平遠地點=mean_apo,章動黃經改正=nutation,
                 真升交點=node,瞬時遠地點=apo,
                 紫氣距箕初=qi_days(time.ut+2451545-EPOCH_UT)*360/PERIOD)
@@ -168,12 +179,23 @@ def integrate(chart,start,end):
     if not isinstance(opts,dict) or not all(k in opts for k in ('zero_branch','branch_step','utc_time','step_days')):
         raise ValueError('須明示 config.local_ephemeris 的宮界、支序及 UTC 採樣步長')
     step=opts['step_days']
-    if type(step)!=int or not 1<=step<=365 or not 1<=start<=end<9999:
+    if type(step)!=int or not 1<=step<=30:
+        raise ValueError('step_days 須為 1 至 30 天')
+    if type(start)!=int or type(end)!=int or not 1<=start<=end<9999:
         raise ValueError('年度或採樣步長無效')
     if not isinstance(opts['utc_time'],str) or not isinstance(opts.get('ji_ect_by_date',{}),dict):
         raise ValueError('UTC 時刻須為字串，箕初須按日期提供')
-    if dt.time.fromisoformat(opts['utc_time']).tzinfo is not None:
+    clock=re.fullmatch(r'(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d{1,6}))?)?',opts['utc_time'])
+    if not clock:
         raise ValueError('utc_time 僅填 UTC 鐘面時間')
+    h,m,sec,frac=clock.groups()
+    stamp=dt.time(int(h),int(m),int(sec or 0),int((frac or '').ljust(6,'0')))
+    opts=dict(opts,utc_time=stamp.isoformat())
+    cfg=dict(cfg,local_ephemeris=opts)
+    if cfg['node_convention']==t.U and opts.get('node_mode',t.U) in ('mean','true'):
+        opts['node_mode']=t.U
+    if not isinstance(chart.get('timeline'),dict):
+        raise ValueError('本地星曆需要 timeline')
     line=dict(chart['timeline'])
     if any(key in line for key in ('transit_planets','transit_stars')):
         raise ValueError('請分開核對本地及外部流曜，不可混入同一掃描')
@@ -181,11 +203,23 @@ def integrate(chart,start,end):
     rows=[]
     coverage=[]
     birth=line.get('birth_year')
+    if type(birth)==int and end<birth:
+        raise ValueError('掃描區間早於出生年')
     for year in range(max(start,birth) if type(birth)==int else start,end+1):
         first=dt.date(year,1,1)
         days=(dt.date(year+1,1,1)-first).days
-        samples=[annual_sample((first+dt.timedelta(days=i)).isoformat(),cfg) for i in sorted(set(range(0,days,step))|{days-1})]
+        dates=[(first+dt.timedelta(days=i)).isoformat() for i in sorted(set(range(0,days,step))|{days-1})]
+        anchors=opts.get('ji_ect_by_date')
+        if anchors:
+            missing=[day for day in dates if anchors.get(day) is None]
+            if missing:
+                raise ValueError(f'箕初未涵蓋全部採樣日，缺 {len(missing)} 日，首缺 {missing[0]}')
+        samples=[annual_sample(day,cfg) for day in dates]
         notes=[]
+        if type(birth)==int and start<birth==year:
+            notes.append(f'略過出生前年份 {start}–{birth-1}')
+        if cfg['node_convention']==t.U:
+            notes.append('羅計方向未指定，未接入流年羅計，請核對本命與流年方向（相差可達 180°）')
         _,filtered=annual_transits(samples,year,cfg,notes=notes)
         rows.extend(filtered)
         coverage.append(dict(年份=year,採樣備註=notes,採樣數=len(samples),原始採樣=samples,變化括區=brackets(samples),

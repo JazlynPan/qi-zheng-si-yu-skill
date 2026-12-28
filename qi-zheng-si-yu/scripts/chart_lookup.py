@@ -769,13 +769,40 @@ def check_preflight(plan_data, records, entries, cards):
     return errors
 
 
+def local_metadata(chart,coverage):
+    from importlib.metadata import version
+    result=dict(本地採樣=coverage,星曆口徑=chart['config'],引擎='astronomy-engine '+version('astronomy-engine'))
+    if timeline_calc.settings(chart['config'])['node_convention']==timeline_calc.U and any(
+            STARS.get(star) in ('羅','計') for stars in chart['落星'].values() for star in stars):
+        result['羅計方向提醒']='請核對本命羅計方向，升降交點互換相差 180°，未接入流年羅計'
+    return result
+
+
+def local_target(chart):
+    if __package__:
+        from .local_ephemeris import integrate
+    else:
+        from local_ephemeris import integrate
+    line=chart.get('timeline') if isinstance(chart,dict) else None
+    year=line.get('target_year') if isinstance(line,dict) else None
+    if type(year)!=int:
+        raise ValueError('單年本地星曆須明示 timeline.target_year')
+    plan(dict(chart,timeline={}))
+    data,coverage=integrate(chart,year,year)
+    data['timeline']['target_year']=year
+    if not line.get('tai_sui_branch'):
+        data['timeline']['tai_sui_branch']=timeline_calc.BR[(year-4)%12]
+        coverage[0]['採樣備註'].append('太歲依公曆年標推列，未校交節')
+    return data,coverage
+
+
 def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('terms',nargs='*')
     mode=p.add_mutually_exclusive_group()
     mode.add_argument('--scan-years',nargs=2,type=int,metavar=('START','END'),
                       help='從標準輸入讀取正規化盤，逐年列事實，不排名')
-    p.add_argument('--local-ephemeris',action='store_true',help='多年表使用明示口徑的離線星曆')
+    p.add_argument('--local-ephemeris',action='store_true',help='單年 --plan 或多年表使用明示口徑的離線星曆')
     mode.add_argument('--compare',nargs=2,metavar=('A','B'),help='分別盤點兩份本命 JSON 並列出差異')
     p.add_argument('--delivery',action='store_true',help='另核整盤正文、文末卡號與未核步驟')
     mode.add_argument('--audit',action='store_true',help='核對十二步引用清單')
@@ -793,8 +820,8 @@ def main():
             argv[i+1:i+2]=argv[i+1].split(':')
             break
     args=p.parse_args(argv)
-    if args.local_ephemeris and not args.scan_years:
-        p.error('--local-ephemeris 須與 --scan-years 合用')
+    if args.local_ephemeris and not (args.scan_years or args.plan):
+        p.error('--local-ephemeris 須與 --scan-years 或 --plan 合用')
     if (args.review or args.preflight) and not args.delivery:
         p.error('--review 或 --preflight 須合用 --delivery')
     if (args.chart or args.draft or args.delivery) and not (args.audit and args.chart and args.draft):
@@ -812,7 +839,7 @@ def main():
             result={'逐年引動事實表':timeline_calc.scan_years(
                 chart,*args.scan_years,local_ephemeris=args.local_ephemeris,coverage=coverage)}
             if args.local_ephemeris:
-                result.update(本地採樣=coverage,星曆口徑=chart['config'],引擎='astronomy-engine 2.1.19')
+                result.update(local_metadata(chart,coverage))
         elif args.compare:
             if args.terms or args.evidence_id:
                 p.error('雙盤比較不與查詢混用')
@@ -825,8 +852,12 @@ def main():
             if args.terms or args.evidence_id:
                 p.error('盤點不與查詢混用')
             data=json.load(sys.stdin,object_pairs_hook=unique_fields)
+            if args.local_ephemeris:
+                data,coverage=local_target(data)
             cards={}
             result=audit(data,cards) if args.audit else plan(data)
+            if args.local_ephemeris:
+                result.update(local_metadata(data,coverage))
             if args.plan:
                 terms = dict.fromkeys(term for scenario in result['timeline'].get('算表',[])
                                       for term in scenario.get('現行',{}).get('查詢',[]))

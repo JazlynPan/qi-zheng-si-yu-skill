@@ -177,6 +177,12 @@ def tai_sui_trigger_analyzer(tai_sui_branch,limit_branch,natal_stars,transit_sta
     natal_branches = {idx(s['支']) for s in natal_stars}
     result = []
     blades = [set(),set()]
+    if __package__:
+        from .evidence_routes import mark_returns
+    else:
+        from evidence_routes import mark_returns
+    transit_stars=[dict(row) for row in transit_stars]
+    mark_returns(transit_stars)
     for layer,stars in enumerate((natal_stars,transit_stars)):
         for s in stars:
             b = s['支']

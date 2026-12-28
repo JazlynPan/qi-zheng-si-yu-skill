@@ -166,19 +166,36 @@ def empty_review(chart, positions, roles):
     return out
 
 
+def mark_returns(rows):
+    """先標出離宮後的歸返，避免中間樣本被火星或四動篩選移除。"""
+    last={}
+    for row in sorted(rows,key=lambda r:r.get('採樣') or ''):
+        if not row.get('採樣') or row['採樣'].startswith('未標'):
+            continue
+        key=(row.get('年份'),row['星'])
+        state=(row['支'],row.get('段首'))
+        if key not in last or last[key][0]!=state:
+            last[key]=(state,row['採樣'])
+        row['段首']=last[key][1]
+
+
 def merge_transits(events):
     """單年流曜依星、支、動合併，原守星與原始引動表均不改寫。"""
+    flows=[dict(e) for e in events if e['層']=='流']
+    mark_returns(flows)
     groups = {}
-    for event in events:
-        if event['層']=='流':
-            key = (event['星'],event['支'],event.get('動'))
-            groups.setdefault(key,[]).append(event)
+    for event in flows:
+        key=(event.get('年份'),event['星'],event['支'],event.get('動'))
+        groups.setdefault(key,[]).append(event)
     for rows in groups.values():
-        dates = sorted({e['採樣'] for e in rows if e.get('採樣')
-                        and not e['採樣'].startswith('未標')})
+        runs={}
+        for row in rows:
+            if row.get('段首'):
+                runs.setdefault(row['段首'],[]).append(row['採樣'])
+        spans=[[min(days),max(days)] for _,days in sorted(runs.items())]
         yield dict(星=rows[0]['星'],支=rows[0]['支'],動=rows[0].get('動'),
                    層='流',會型=rows[0]['會型'],採樣次數=len(rows),
-                   採樣範圍=[dates[0],dates[-1]] if dates else [],
+                   採樣範圍=spans[0] if len(spans)==1 else [],採樣區段=spans,
                    依據='、'.join(sorted({e.get('年度依據','慢星或四餘') for e in rows})))
 
 

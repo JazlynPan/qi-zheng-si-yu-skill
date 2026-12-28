@@ -246,3 +246,10 @@ python scripts/chart_lookup.py --scan-years 2025 2034 --local-ephemeris < normal
 也可用 `--scan-years 2025:2034 --local-ephemeris`，或呼叫 `timeline_calc.scan_years(chart, 2025, 2034, local_ephemeris=True)`。Python 呼叫若需逐點紀錄，另傳空清單 `coverage=records` 接收本地採樣。火星離宮後返回會留下「非連續同宮」備註，停留跨度重新起算。
 
 `chinese_desc_rahu` 與 `rahu_descending` 同義，`indian_asc_rahu` 與 `rahu_ascending` 同義。月孛的 `true` 代表 `osculating`。這些選項不會自動套用。
+
+單年目標在 `timeline.target_year` 填入整年，執行 `python scripts/chart_lookup.py --plan --local-ephemeris < normalized.json`。若未指定太歲支，按公曆年標估列並加註未校交節。原盤有羅計而未指定方向時，保留其他星曜、略過流年羅計並提醒核對。
+
+- step_days 只接受 1–30 天整數，UTC 時刻可填 9:05 或 09:05:00。整段早於出生年拒算，部分重疊列明略過年份。
+- ji_ect_by_date 留空時不算紫氣，一旦填入，必須附來源並涵蓋全部實際採樣日，包含各年末日。
+- 同星同宮離開後歸返，仍只計一次。請讀「採樣區段」取得每段首末採樣日，多段時「採樣範圍」留空。未見離宮樣本不代表整段確定停駐。
+- 執行時支援 astronomy-engine 正式版 >=2.1.19 且 <3。前述雜湊安裝命令仍固定使用已驗證的 2.1.19。
