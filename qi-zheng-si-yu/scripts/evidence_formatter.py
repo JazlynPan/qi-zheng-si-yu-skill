@@ -1,6 +1,11 @@
 """格式及引文訊號檢查，不計算命中率或自造信心。"""
 import re
 
+if __package__:
+    from .evidence_routes import SOURCES
+else:
+    from evidence_routes import SOURCES
+
 QUESTION = re.compile(r'(?mi)^\s*#{1,6}[ \t]*(?:Q\s*\d+|第[一二三四五六七八九十\d]+題)[^\n]*(?:\n|$)')
 HEDGE = re.compile(
     r'先升後降|先降後升|先吉後凶|先凶後吉|先順後逆|先逆後順|喜憂參半|難言定論|勝負難料|'
@@ -34,17 +39,31 @@ def check(text):
 
 def specificity(verified, facts):
     # 僅計可對上盤面名詞的條件句。定義句不會因重複引述而加分。
-    unique = set(verified)
-    anchors = {star for star,_ in facts['星宮查詢']}
-    anchors.update(p for _,p in facts['星宮查詢'])
+    # 同一短句只計一次。通則以實際通過核對的卡號判斷。
+    general_ids = {cid for group in SOURCES.values() for cid in group}
+    unique, general = set(),set()
+    for item in verified:
+        body,cid = item if isinstance(item,tuple) else (item,None)
+        unique.add(body)
+        if cid in general_ids:
+            general.add(body)
+    positions = dict(facts['星宮查詢'])
+    anchors = set(positions) | set(positions.values())
     anchors.update(v['宿']+'宿' for v in facts['宿度原標'].values())
     day = facts.get('晝夜處理')
     if day in ('晝','夜'):
         anchors.add(day+'生')
+    short = dict(zip('太陽 太陰 水星 金星 火星 木星 土星 羅睺 計都 月孛 紫氣'.split(),
+                     '日 月 水 金 火 木 土 羅 計 孛 氣炁'.split()))
+    chars = ''.join(short.get(star,'') for star in positions)
+    pair = re.compile(f'[{chars}]{{1,2}}(?:入|守|躔|臨|居|照|會|克|犯|夾|拱|沖|同宮)') if chars else None
+
     def relevant(s):
-        return (any(a in s for a in anchors)
-                and re.search('同宮|躔|若|惟|反|忌|則|喜|逢|守|入|臨|照|會|晝生|夜生',s))
-    count = sum(bool(relevant(s)) for s in unique)
-    return {'去重直引':len(unique),'條件句候選':count,
+        return (pair and pair.search(s)) or (any(a in s for a in anchors)
+                and re.search('同宮|躔|若|惟|反|忌|則|喜|逢|守|入|臨|居|照|會|克|犯|晝生|夜生',s))
+
+    count = sum(1 for s in unique-general if relevant(s))
+    return {'去重直引':len(unique),'通則數':len(general),'專盤數':count,
+            '其他引文數':len(unique-general)-count,'條件句候選':count,
             '專盤實質條文比例':count/len(unique) if unique else None,
             '限制':'詞面代理，未確認全部前提，非評分'}

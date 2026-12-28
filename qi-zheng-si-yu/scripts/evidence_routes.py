@@ -54,10 +54,11 @@ def brief(*rules):
 
 def polarity(events, migration=None, body=None):
     out = brief('四動','宮位')
-    for e in events:
+    events = list(events)
+    for e in [x for x in events if x['層']=='原'] + list(merge_transits(events)):
         star = e.get('星','未標星')
         move = e['動']
-        label = (f"流[{e['採樣']}]" if e['層']=='流' and e.get('採樣') else '')+move+star
+        label = (f"流[{e['支']}宮]" if e['層']=='流' else '')+move+star
         if e['會型'] != '內會':
             out[COLUMNS[3]].append(label+'外會勿論')
             continue
@@ -165,32 +166,58 @@ def empty_review(chart, positions, roles):
     return out
 
 
+def merge_transits(events):
+    """單年流曜依星、支、動合併，原守星與原始引動表均不改寫。"""
+    groups = {}
+    for event in events:
+        if event['層']=='流':
+            key = (event['星'],event['支'],event.get('動'))
+            groups.setdefault(key,[]).append(event)
+    for rows in groups.values():
+        dates = sorted({e['採樣'] for e in rows if e.get('採樣')
+                        and not e['採樣'].startswith('未標')})
+        yield dict(星=rows[0]['星'],支=rows[0]['支'],動=rows[0].get('動'),
+                   層='流',會型=rows[0]['會型'],採樣次數=len(rows),
+                   採樣範圍=[dates[0],dates[-1]] if dates else [],
+                   依據='、'.join(sorted({e.get('年度依據','慢星或四餘') for e in rows})))
+
+
 def annual_review(chart, current, events, report):
-    """提高覆核順序，不把同年多次採樣當成多份獨立證據。"""
-    transits = [e for e in events if e['層']=='流' and e.get('採樣') and e['會型']=='內會']
+    """先記錄流曜，再分列空限交界的原守與流年證據。"""
+    transits = [dict(e,同宮原守=chart['落星'].get(e['支']+'宮'))
+                for e in merge_transits(events) if e['會型']=='內會']
     if transits:
-        report['流曜複核'] = [dict(星=e['星'],支=e['支'],動=e['動'],採樣=e['採樣'],
-                                     同宮原守=chart['落星'].get(e['支']+'宮'),
-                                     依據=e.get('年度依據','慢星或四餘')) for e in transits]
+        report['流曜複核'] = transits
     b = current['限宮']
     pos = current['限度']
     if chart['落星'].get(b+'宮') != []:
         return
-    if not (current['跨宮'] or isinstance(pos,(float,int)) and 0<=pos<=5):
+    if not (current.get('跨宮') or isinstance(pos,(float,int)) and 0<=pos<=5):
         return
     opposite = BR[(BR.index(b)+6)%12]
     lord = LORDS[BR.index(b)]
     natal = [e for e in events if e['層']=='原']
-    filled = [e['星'] for e in natal if e['支']==opposite and e['動']=='填'
-              and e['星'] in ('羅睺','計都','月孛','紫氣')]
-    lifted = next((e for e in natal if e['星']==lord and e['動']=='吊'),None)
-    if filled and lifted:
-        current['優先警示'] = dict(事件='空限交界，填對宮餘曜沖限並吊限主',
-                                   對宮=opposite,填實=filled,限主=lord,吊宮=lifted['支'],
-                                   限主同宮=[e['星'] for e in natal
-                                             if e['支']==lifted['支'] and e['星']!=lord],
-                                   source_card_id=brief('四動','空宮','宮位')['source_card_id'])
-        report[COLUMNS[2]].insert(0,'優先複核空限交界與限主救應，不以沖定凶')
+    active = natal + transits
+    filled = [e for e in active if e['支']==opposite and e['動']=='填'
+              and (e['星'] in ('羅睺','計都','月孛','紫氣')
+                   or (e['層']=='流' and e['星'] in ('木星','土星')))]
+    rulers = [e for e in active if e['星']==lord and e['動'] in ('填','沖','吊','迎')]
+    if not filled or not rulers:
+        return
+    names = list(dict.fromkeys(e['星'] for e in filled))
+    alert = dict(事件='空限交界，對宮填實且限主受動',對宮=opposite,填實=names,
+                 填實來源=[e['層']+e['星'] for e in filled],
+                 吉餘=[n for n in names if n=='紫氣'],
+                 凶餘=[n for n in names if n in ('羅睺','計都','月孛')],
+                 限主=lord,限主引動=[e['層']+e['動']+e['星']+e['支'] for e in rulers],
+                 限主同宮=[e['星'] for e in natal if e['星']!=lord and
+                           any(r['支']==e['支'] for r in rulers)],
+                 source_card_id=brief('四動','空宮','宮位')['source_card_id'])
+    current['優先警示'] = alert
+    if alert['凶餘']:
+        report[COLUMNS[2]].insert(0,'優先複核空限交界凶餘與限主救應，不以沖定凶')
+    if alert['吉餘']:
+        report[COLUMNS[1]].append('紫氣填對宮，查吉餘救應，不自動抵銷凶餘')
 
 
 def attach(chart, facts, short):
@@ -244,7 +271,9 @@ def attach(chart, facts, short):
                     small = timeline.get('小月限',{})
                     if migration and small.get('小限')==migration:
                         career = BR[(BR.index(migration)-1)%12]
-                        if any(e['層']=='原' and e['支']==career for e in events):
+                        if trigger['四動'].get(career)=='填' or any(
+                                e['層']=='原' and (e['支']==career or e['星']==LORDS[BR.index(career)])
+                                for e in events):
                             trigger['證據簡報']['轉譯提醒'] = dict(
                                 提示='官祿受動且小限到遷移，查職務與環境轉換，勿預設機構內調職',
                                 小限起例=small['起例'],source_card_id=SOURCES['遷移']+SOURCES['四動'])

@@ -62,8 +62,7 @@ def palace_geometry(ming_branch, shen_branch, placements, config):
             for k,b in [('命',ming_branch),('身',shen_branch)] if b}
 
 
-def small_limit_and_month_limit(life_branch,birth_branch,tai_sui_branch,birth_month,config):
-    c = settings(config)
+def _small_limit(life_branch,birth_branch,tai_sui_branch,c):
     base = shift(life_branch,idx(birth_branch)-idx(tai_sui_branch))
     starts = {'ming':base,'after_zhongqi':shift(base,1)}
     if c['xiaoxian_start'] == 'mingxue_zhongqi':
@@ -72,6 +71,12 @@ def small_limit_and_month_limit(life_branch,birth_branch,tai_sui_branch,birth_mo
         base = shift(base,int(c['after_zhongqi']))
     elif c['xiaoxian_start'] not in ('ming',U):
         raise ValueError('小限起點不明')
+    return base,starts
+
+
+def small_limit_and_month_limit(life_branch,birth_branch,tai_sui_branch,birth_month,config):
+    c = settings(config)
+    base,starts = _small_limit(life_branch,birth_branch,tai_sui_branch,c)
     if type(birth_month)!=int or not 1<=birth_month<=12:
         raise ValueError('生月須為 1–12')
     modes = {'birth_month':birth_month,'zhengyue':1}
@@ -157,8 +162,12 @@ def dongwei_limit_table(life_branch,life_deg_in_palace,birth_year,config):
     return out
 
 
+def year_moves(branch):
+    return {shift(branch,n):label for n,label in [(0,'填'),(6,'沖'),(4,'吊'),(8,'吊'),(1,'迎')]}
+
+
 def tai_sui_trigger_analyzer(tai_sui_branch,limit_branch,natal_stars,transit_stars,config):
-    moves = {shift(tai_sui_branch,n):label for n,label in [(0,'填'),(6,'沖'),(4,'吊'),(8,'吊'),(1,'迎')]}
+    moves = year_moves(tai_sui_branch)
     tri = settings(config)['tri_aspect_weight']
     if tri not in (.3,.4,U):
         raise ValueError('三合力分僅接受 0.3、0.4')
@@ -325,4 +334,62 @@ def chart_timeline(chart):
             break
         else:
             scenario['限制'] = '超出算表'
+    return result
+
+
+def scan_years(chart, start_year, end_year):
+    """按公曆年差列事實，年界未校。不同度制與童限基數分列，無排名。"""
+    if __package__:
+        from . import evidence_routes as routes
+    else:
+        import evidence_routes as routes
+    if type(start_year)!=int or type(end_year)!=int or not 1<=start_year<=end_year<=9999:
+        raise ValueError('須提供遞增的整年區間')
+    base = dict(chart.get('timeline',{}))
+    base.pop('elapsed_years',None)
+    target = base.pop('target_year',None)
+    snapshots = {}
+    for field in ('transit_planets','transit_stars'):
+        for row in base.pop(field,[]):
+            year = row.get('年份',target)
+            if type(year)!=int or target is not None and year!=target:
+                raise ValueError('掃描須明示流曜所屬年且與目標年一致')
+            snapshots.setdefault(year,{}).setdefault(field,[]).append(row)
+    result = []
+    for year in range(start_year,end_year+1):
+        tai = BR[(year-4)%12]
+        inputs = dict(base,target_year=year,tai_sui_branch=tai,**snapshots.get(year,{}))
+        timeline = chart_timeline(dict(chart,timeline=inputs))
+        small = U
+        if chart.get('命宮') and chart.get('年支'):
+            small,_ = _small_limit(chart['命宮'][0],chart['年支'],tai,timeline['config'])
+        moves = year_moves(tai)
+        samples = inputs.get('transit_planets',inputs.get('transit_stars',[]))
+        flows = [dict(e,層='流',動=moves.get(e['支']),會型=U) for e in samples]
+        item = dict(年份=year,太歲=tai,小限=small,小限起例=timeline['config']['xiaoxian_start'],
+                    太歲四動=moves,已接入流曜=list(routes.merge_transits(flows)),
+                    情境=[],年標='公曆年差，未校生日與交節',
+                    流曜已接入=year in snapshots)
+        if not timeline.get('算表'):
+            item['限制'] = timeline.get('缺項',timeline.get('限制'))
+        for scenario in timeline.get('算表',[]):
+            row = dict(基數=scenario['基數'],度制=scenario['度制'],試算=scenario['試算'])
+            item['情境'].append(row)
+            if '現行' not in scenario:
+                row['限制'] = scenario.get('限制')
+                continue
+            current = scenario['現行']
+            trigger = current['太歲']
+            lord = routes.LORDS[idx(current['限宮'])]
+            events = trigger['引動']
+            routes.annual_review(chart,current,events,routes.brief())
+            natal = [dict(星=e['星'],支=e['支'],動=e['動'],層='原') for e in events if e['層']=='原']
+            moving = list(routes.merge_transits(events))
+            row.update(大限=current['限宮'],距入界度=current['限度'],距出界度=current['剩餘度'],
+                       跨宮=current['跨宮'],限主=lord,太歲四動=trigger['四動'],原守引動=natal,
+                       限主四動=[e for e in natal+moving if e['星']==lord],
+                       流曜=moving)
+            if '優先警示' in current:
+                row['交界事實'] = current['優先警示']
+        result.append(item)
     return result

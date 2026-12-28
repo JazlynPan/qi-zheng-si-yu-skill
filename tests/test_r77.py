@@ -99,7 +99,7 @@ def test_cli(tmp_path,b,n):
                         input=json.dumps(natal()),capture_output=True,text=True,check=True)
     chart=json.loads(proc.stdout)
     assert len(chart['timeline']['transit_planets'])==n
-    assert len(current(chart)['太歲']['證據簡報']['流曜複核'])==n
+    assert len(current(chart)['太歲']['證據簡報']['流曜複核'])==n//2
 
 
 @pytest.mark.parametrize('problem',['mixed','repeat','nodes','system','duplicate','invalid'])
@@ -138,7 +138,9 @@ def test_ancient_boundary():
 def test_unknown_dates_do_not_promote_mars():
     sample1=sample()
     del sample1['date']
-    chart=ci.normalize(natal(),transits=[sample1,sample1])
+    with pytest.raises(ValueError):
+        ci.normalize(natal(),transits=[sample1,sample1])
+    chart=ci.normalize(natal(),transits=[sample1])
     assert all(x['星']!='火星' for x in chart['timeline']['transit_planets'])
 
 

@@ -80,14 +80,30 @@ def explicit_config(raw, override, notes=None):
 
 def boundary_warnings(raw, chart):
     warnings = []
-    clock = raw.get('trueSolarTime')
-    if clock:
-        time = datetime.time.fromisoformat(clock)
+    layers = [raw]+[raw[key] for key in ('q','qizheng','meta') if isinstance(raw.get(key),dict)]
+    times = set()
+    for layer in layers:
+        clock = layer.get('trueSolarTime')
+        if not clock:
+            continue
+        if not isinstance(clock,str):
+            raise ValueError('真太陽時須為時間字串')
+        clock = re.sub(r'^(\d):',r'0\1:',clock.strip())
+        if re.match(r'^\d{4}-\d{2}-\d{2}[T ]',clock):
+            time = datetime.datetime.fromisoformat(clock).time()
+        else:
+            time = datetime.time.fromisoformat(clock)
+        times.add(time.replace(tzinfo=None))
+    if len(times)>1:
+        raise ValueError('真太陽時標記矛盾')
+    if times:
+        time = times.pop()
         seconds = time.hour*3600 + time.minute*60 + time.second + time.microsecond/1e6
         distance = abs(seconds % 7200 - 3600)
         if distance <= 900:
             warnings.append(dict(項目='真太陽時',距時辰界分鐘=distance/60))
-    degree = (raw.get('life') or {}).get('palaceDegree')
+    degree = next((layer['life']['palaceDegree'] for layer in layers
+                   if (layer.get('life') or {}).get('palaceDegree') is not None),None)
     if degree is None:
         degree = chart.get('timeline',{}).get('life_deg_in_palace')
     if degree is not None:
@@ -97,6 +113,9 @@ def boundary_warnings(raw, chart):
             raise ValueError('命宮宮內度無效')
         if spans[0] and degree>max(spans):
             raise ValueError('命宮宮內度超出指定度制')
+        if model==t.U and degree<=1.5:
+            warnings.append(dict(項目='命宮',試算宮幅=spans,距宮界度=degree))
+            return warnings
         for span in spans:
             if span and 0 <= degree <= span and min(degree,span-degree) <= 1.5:
                 warnings.append(dict(項目='命宮',試算宮幅=span,距宮界度=min(degree,span-degree)))
@@ -110,12 +129,16 @@ def annual_transits(samples, target, cfg):
     for number, data in enumerate(samples,1):
         q = data.get('q',data.get('qizheng',data))
         meta = data.get('input') or {}
+        if any(not isinstance(obj.get('date'),str) for obj in (data,meta,q) if 'date' in obj):
+            raise ValueError('採樣日期須為 ISO 日期')
         days = {obj['date'] for obj in (data,meta,q) if obj.get('date')}
         years = {str(obj['year']) for obj in (data,meta,q) if obj.get('year') is not None}
         if len(days)>1 or len(years)>1:
             raise ValueError('流曜日期矛盾')
         day = next(iter(days),None)
         year = next(iter(years),None)
+        if len(samples)>1 and not day:
+            raise ValueError('多檔流曜每份均須標示採樣日期')
         if day:
             day = datetime.date.fromisoformat(day)
             if day in dates or (year is not None and int(year)!=day.year):
@@ -162,9 +185,12 @@ def annual_transits(samples, target, cfg):
     if not samples:
         raise ValueError('流曜採樣不可空白')
     mars = [r for r in rows if r['星']=='火星' and not r['採樣'].startswith('未標')]
-    for row in mars:
-        if sum(m['支']==row['支'] for m in mars)>=2:
-            row.setdefault('年度依據','跨採樣同宮')
+    for palace in {r['支'] for r in mars}:
+        group = [r for r in mars if r['支']==palace]
+        days = [datetime.date.fromisoformat(r['採樣']) for r in group]
+        if (max(days)-min(days)).days>=60:
+            for row in group:
+                row.setdefault('年度依據','跨採樣同宮')
     return target,[r for r in rows if r['星']!='火星' or '年度依據' in r]
 
 
@@ -286,6 +312,8 @@ def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_ye
         elif type(star.get('retrograde')) is bool:
             motions.append(name+('逆行' if star['retrograde'] else '未標逆行'))
     # 十一星完整，才可從未占用的宮位確認空宮。
+    if len(positions)<11:
+        chart['missing_stars'] = [name for name in c.FULL.values() if name not in positions]
     if len(positions)==11 and source!='zheng':
         for b in t.BR:
             chart['落星'].setdefault(b+'宮',[])

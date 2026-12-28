@@ -397,7 +397,7 @@ def check_draft(text, facts, cards, *, review=None):
                                 review.append(task)
             if found:
                 quotes+=1
-                verified.append(body)
+                verified.append((body,cid))
             else:
                 errors.append([no,'引文與所標書頁未在該卡同一可直引段命中',cid])
         plain=quote_re.sub(' ',line)
@@ -562,7 +562,7 @@ def plan(chart):
     """從已確認的一層盤面列出查詢，不計算宮位、度數、吉凶或缺少的星位。"""
     if not isinstance(chart,dict) or chart.get('盤別')!='個人本命':
         raise ValueError('僅接受已確認的個人本命盤，事件、擇日與流年請分開。')
-    extra=set(chart)-set(FIELDS)-{'盤別','落星','四柱','命主','身主','命宮主','身宮主','config','timeline','轉接備註','boundary_warning'}
+    extra=set(chart)-set(FIELDS)-{'盤別','落星','四柱','命主','身主','命宮主','身宮主','config','timeline','轉接備註','boundary_warning','missing_stars'}
     if extra:
         raise ValueError('未識別的欄位：'+'、'.join(sorted(extra)))
     for field in ('命主','身主','命宮主','身宮主'):
@@ -634,6 +634,8 @@ def plan(chart):
                   '查同段反例、破格與救應，缺合論不相抵','核命例差異，缺項不得補算']}
 
     result['must_cover_fields'] = twelve_step_coverage_gate.required(chart,result)
+    if 'missing_stars' in chart:
+        result['missing_stars'] = result['未定位星曜']
     if chart.get('boundary_warning'):
         result['boundary_warning'] = chart['boundary_warning']
     result['timeline'] = timeline_calc.chart_timeline(chart)
