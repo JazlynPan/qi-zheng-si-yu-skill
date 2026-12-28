@@ -35,6 +35,21 @@ def required(chart, facts):
     return out
 
 
+def machine_row(line, fields):
+    """僅豁免已知非字串值的完整機讀行，不以標題或圍欄跳過整段。"""
+    item = re.fullmatch(r'\s*[-*]?\s*([^：:]+?)\s*[:：]\s*(.+)\s*',line)
+    if not item:
+        return False
+    value = fields.get(item[1].strip('*_` '))
+    if value is None or isinstance(value,str):
+        return False
+    try:
+        decoded = json.loads(item[2])
+    except ValueError:
+        return False
+    return json.dumps(decoded,sort_keys=True)==json.dumps(value,sort_keys=True)
+
+
 def check(chart,text,facts):
     fields = required(chart,facts)
     rows = {}

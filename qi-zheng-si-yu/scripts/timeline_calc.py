@@ -207,6 +207,30 @@ def body_palace(moon_branch,degree,lunar_day,hour,config):
             '晨昏度':adj,'跨界待核':not 0<=adj<span,'取法':settings(config)['shen_gong_method']}
 
 
+def transit_snapshot(inputs):
+    if 'transit_planets' not in inputs:
+        return inputs.get('transit_stars',[])
+    if 'transit_stars' in inputs:
+        raise ValueError('流曜不可同時提供兩份')
+    planets = inputs['transit_planets']
+    if not isinstance(planets,list):
+        raise ValueError('transit_planets 須為單年陣列')
+    names = '太陽 太陰 金星 木星 水星 火星 土星 羅睺 計都 紫氣 月孛'.split()
+    seen = {}
+    for row in planets:
+        if not isinstance(row,dict) or row.get('星') not in names or row['星'] in seen:
+            raise ValueError('流曜須用完整星名且不得重複')
+        seen[row['星']] = idx(row.get('支'))
+        degree = row.get('宮內度')
+        if degree is not None and (type(degree) not in (int,float) or not 0<=degree<30):
+            raise ValueError('流曜宮內度限 30 度平分制')
+        if '年份' in row and row['年份']!=inputs.get('target_year'):
+            raise ValueError('流曜年份須對應目標年')
+    if '羅睺' in seen and '計都' in seen and abs(seen['羅睺']-seen['計都'])!=6:
+        raise ValueError('流曜羅計不同層或不對宮')
+    return planets
+
+
 def chart_timeline(chart):
     c = settings(chart.get('config',{}))
     inputs = chart.get('timeline',{})
@@ -216,7 +240,12 @@ def chart_timeline(chart):
     born = inputs.get('birth_year')
     degree = inputs.get('life_deg_in_palace')
     tai = inputs.get('tai_sui_branch')
+    planets = transit_snapshot(inputs)
     result = {'config':c}
+    if 'transit_planets' in inputs:
+        result['流曜快照'] = planets
+        if not tai:
+            result['流曜提醒'] = '缺太歲支，未推引動'
     if chart.get('年干'):
         result['化曜'] = huayao_lookup(chart['年干'],config=c)
     if tai and life and chart.get('年支') and inputs.get('birth_month'):
@@ -257,7 +286,7 @@ def chart_timeline(chart):
             if not row['入齡']<=age<row['出齡']:
                 continue
             ratio = (age-row['入齡'])/(row['出齡']-row['入齡'])
-            pos = degree*(1-ratio) if row['宮']=='命' else ratio*SPANS[scenario['度制']]
+            pos = ratio*row['宮幅']
             if row['宮']=='命' and c['tongxian_method']=='feigong':
                 step = min(14,int(age))
                 offset = [0,1,7,6,10,9,8,7,6,5,4,3,2,1,0][step]
@@ -267,9 +296,11 @@ def chart_timeline(chart):
                 b = row['支']
             current = {'限宮':b,'宮名':row['宮'] if pos is not None else '命財疾妻福官遷疾妻奴男田兄財命'[step],
                        '限度':round(pos,6) if pos is not None else U,'查詢':[b+'宮行限']}
+            current['座標'] = '本段已行度，入宮歸零，非宿度'
+            current['剩餘度'] = round(row['宮幅']-pos,6) if pos is not None else U
             if tai:
                 trigger = tai_sui_trigger_analyzer(tai,b,natal,
-                                                   inputs.get('transit_stars',[]),{**c,'limit_year':int(age-row['入齡'])+1})
+                                                   planets,{**c,'limit_year':int(age-row['入齡'])+1})
                 current['太歲'] = trigger
                 current['查詢'].extend(s['星']+'行限' for s in trigger['引動'] if s.get('星'))
             scenario['現行'] = current

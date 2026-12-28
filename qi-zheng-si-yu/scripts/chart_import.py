@@ -38,6 +38,29 @@ def shoushi_offset(p):
     return round(offset,8)
 
 
+def explicit_config(raw, override):
+    """只認同義欄位。preset 為整套預設時不能反推出二十項細節。"""
+    values = {}
+    for source in (raw, raw.get('settings') or {}, raw.get('config') or {},override or {}):
+        if not isinstance(source,dict):
+            raise ValueError('流派設定須為物件')
+        for key in t.KEYS:
+            first,*more = key.split('_')
+            for label in (key,first+''.join(w.title() for w in more)):
+                value = source.get(label)
+                if value in (None,'',t.U):
+                    continue
+                if key in values and values[key]!=value:
+                    raise ValueError('流派參數衝突 '+key)
+                values[key] = value
+    preset = raw.get('preset')
+    if preset in ('郑案恒星','鄭案恆星','回歸今宿','回归今宿'):
+        if 'xiu_system' in values and values['xiu_system']!=preset:
+            raise ValueError('宿制與 preset 衝突')
+        values['xiu_system'] = preset
+    return t.settings({**(raw.get('config') or {}),**(override or {}),**values})
+
+
 def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_year=False):
     """接受 get_qizheng_positions、通用快照或單筆鄭案，不根據姓名、時間或經度排盤。"""
     if not isinstance(raw,dict) or raw.get('盤別','個人本命')!='個人本命':
@@ -46,9 +69,10 @@ def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_ye
         notes = []
     if source=='qizheng-mcp':
         raw = raw.get('structuredContent',raw)
-    cfg = t.settings({**(raw.get('config') or {}), **(config or {})})
+    cfg = explicit_config(raw, config)
     chart = {'盤別':'個人本命','落星':{},'config':cfg}
     motions = []
+    labels = []
     if source=='zheng':
         p = raw['printed']
         life,stars = p['lifePalace'],p['stars']
@@ -62,7 +86,21 @@ def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_ye
                                      life_deg_in_palace=shoushi_offset(p))
             notes.append('年標採 GoodStar 推定年，宮內度依授時赤道試算，非原圖明載')
     elif source in ('generic','qizheng-mcp'):
-        life = raw.get('命宮') or raw.get('lifePalace') or (raw.get('mingGong') or {}).get('branch')
+        life_data = raw.get('life') or {}
+        body = raw.get('self') or {}
+        if not isinstance(life_data,dict) or not isinstance(body,dict):
+            raise ValueError('外部命身欄位須為物件')
+        if life_data or body:
+            for item,field in [(life_data,'命度'),(body,'身度')]:
+                if item.get('mansion') and item.get('mansionDegree') is not None:
+                    chart[field] = item['mansion'].translate(c.TRAD)+str(item['mansionDegree'])+'度'
+            if body.get('palace'):
+                chart['身宮'] = branch(body['palace'])+'宮'
+            if raw.get('lifeLord') in ALIASES:
+                chart['命主'] = c.FULL[ALIASES[raw['lifeLord']]]
+        life = raw.get('命宮') or raw.get('lifePalace') or (raw.get('mingGong') or {}).get('branch') or life_data.get('palace')
+        if life_data.get('palace') and branch(life_data['palace'])!=branch(life):
+            raise ValueError('命宮標記矛盾')
         stars = raw.get('bodies',raw.get('stars',[]))
         if '落星' in raw:
             if stars:
@@ -78,8 +116,19 @@ def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_ye
                     stars.append(dict(star=name,palace=b,mansion=record.get('宿'),degree=record.get('度')))
         for k in [*c.FIELDS,'命主','身主','命宮主','身宮主','四柱','timeline']:
             if k not in ('命宮','星曜宿度') and raw.get(k) is not None:
+                if k in chart and chart[k]!=raw[k]:
+                    raise ValueError(k+'標記矛盾')
                 chart[k] = raw[k]
-        day = (raw.get('sun') or {}).get('isDaytime')
+        day = (raw.get('sun') or {}).get('isDaytime',raw.get('dayBirth'))
+        if 'dayBirth' in raw and day!=raw['dayBirth']:
+            raise ValueError('晝夜標記矛盾')
+        if 'transit_planets' in raw:
+            timeline = dict(chart.get('timeline',{}))
+            if 'transit_planets' in timeline:
+                raise ValueError('流曜重複輸入')
+            chart['timeline'] = dict(timeline,transit_planets=raw['transit_planets'])
+        if day is not None and type(day) is not bool:
+            raise ValueError('晝夜布林值不明')
         if type(day) is bool:
             value = '晝' if day else '夜'
             if chart.get('晝夜',value).translate(c.TRAD)!=value:
@@ -89,7 +138,10 @@ def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_ye
         if hour:
             chart['時辰'] = branch(hour)+'時'
         if raw.get('bodyPalace'):
-            chart['身宮'] = branch(raw['bodyPalace'])+'宮'
+            body_branch = branch(raw['bodyPalace'])+'宮'
+            if chart.get('身宮',body_branch)!=body_branch:
+                raise ValueError('身宮標記矛盾')
+            chart['身宮'] = body_branch
     else:
         raise ValueError('不支援的資料格式')
     if life:
@@ -117,8 +169,35 @@ def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_ye
         if mansion:
             degree = star.get('mansionDegree',star.get('degree'))
             chart.setdefault('星曜宿度',{})[name] = dict(宿=mansion.removesuffix('宿').translate(c.TRAD),度=degree)
-        if type(star.get('retrograde')) is bool:
+        if star.get('huayao'):
+            tags = star['huayao']
+            if not isinstance(tags,list) or not all(isinstance(x,str) for x in tags):
+                raise ValueError('huayao 須為字串陣列')
+            labels.append((name,positions[name],tags))
+        if star.get('motion') in ('遲','迟','逆','伏','留','順','顺','速'):
+            motions.append(name+star['motion'].translate(str.maketrans('迟顺','遲順')))
+        elif type(star.get('retrograde')) is bool:
             motions.append(name+('逆行' if star['retrograde'] else '未標逆行'))
+    # 十一星完整，才可從未占用的宮位確認空宮。
+    if len(positions)==11 and source!='zheng':
+        for b in t.BR:
+            chart['落星'].setdefault(b+'宮',[])
+    for b,slots in (raw.get('落星') or {}).items():
+        if slots==[]:
+            key = branch(b)+'宮'
+            if chart['落星'].get(key):
+                raise ValueError('空宮與落星衝突')
+            chart['落星'][key]=[]
+    if labels:
+        chart['timeline'] = dict(chart.get('timeline',{}))
+        records = [dict(r) for r in chart['timeline'].get('natal_stars',[])]
+        chart['timeline']['natal_stars'] = records
+        for star,b,tags in labels:
+            entry = next((r for r in records if r['星']==star and r['支']==b),None)
+            if entry is None:
+                entry = dict(星=star,支=b)
+                records.append(entry)
+            entry['化曜原標'] = tags
     if motions:
         chart['遲留逆伏'] = '、'.join(filter(None,[chart.get('遲留逆伏'),*motions]))
     t.palace_geometry(branch(life) if life else None,None,positions,cfg)

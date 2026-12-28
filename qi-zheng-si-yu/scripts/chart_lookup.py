@@ -8,9 +8,9 @@ import re
 import sys
 
 if __package__:
-    from . import search as engine, timeline_calc, twelve_step_coverage_gate, chart_fact_faithfulness_gate
+    from . import search as engine, timeline_calc, evidence_routes, evidence_formatter, twelve_step_coverage_gate, chart_fact_faithfulness_gate
 else:
-    import search as engine, timeline_calc, twelve_step_coverage_gate, chart_fact_faithfulness_gate
+    import search as engine, timeline_calc, evidence_routes, evidence_formatter, twelve_step_coverage_gate, chart_fact_faithfulness_gate
 
 STARS = dict(zip('太陽 太陰 金星 木星 水星 火星 土星 羅睺 計都 紫氣 月孛'.split(), '日月金木水火土羅計氣孛'))
 FULL={v:k for k,v in STARS.items()}
@@ -350,6 +350,7 @@ def check_draft(text, facts, cards, *, review=None):
     lodges=facts['宿度原標']
     errors=[]
     checked=quotes=0
+    verified=[]
     quote_re=re.compile(r'「([^」]+)」|『([^』]+)』|"([^"]+)"')
     id_re=re.compile(r'(?<![a-zA-Z0-9])[0-9a-f]{16}(?![a-zA-Z0-9])')
     names='(?:'+'|'.join(sorted(STARS,key=len,reverse=True))+')'
@@ -361,6 +362,8 @@ def check_draft(text, facts, cards, *, review=None):
     joint=re.compile(rf'({names})\s*(?:[、與及和]\s*)?({names})\s*(同宮|分宮|同宿|同度)')
     day=re.compile(r'(?:本盤|本命盤)?(?:為|屬|晝夜[：:])?([晝夜])生?')
     for no,line in enumerate(text.splitlines(),1):
+        if twelve_step_coverage_gate.machine_row(line, facts.get('must_cover_fields',{})):
+            continue
         matches=list(quote_re.finditer(line))
         if re.search('[「」『』"]',quote_re.sub('',line)):
             errors.append([no,'引號未配對或巢狀，請分行核對'])
@@ -394,6 +397,7 @@ def check_draft(text, facts, cards, *, review=None):
                                 review.append(task)
             if found:
                 quotes+=1
+                verified.append(body)
             else:
                 errors.append([no,'引文與所標書頁未在該卡同一可直引段命中',cid])
         plain=quote_re.sub(' ',line)
@@ -441,7 +445,7 @@ def check_draft(text, facts, cards, *, review=None):
         errors.append([0,'未核到本盤星宮或宿名，請用本盤：木星在戌宮等明示格式'])
     if cards and not quotes:
         errors.append([0,'未核到直接引文'])
-    return {'核對星宮宿數':checked,'核對原句數':quotes,'差異':errors}
+    return {'核對星宮宿數':checked,'核對原句數':quotes,'舉證':evidence_formatter.specificity(verified,facts),'差異':errors}
 
 
 def audit(entries, cards=None):
@@ -631,6 +635,7 @@ def plan(chart):
 
     result['must_cover_fields'] = twelve_step_coverage_gate.required(chart,result)
     result['timeline'] = timeline_calc.chart_timeline(chart)
+    evidence_routes.attach(chart,result,STARS)
     return result
 
 
@@ -667,7 +672,7 @@ def compare_charts(a, b):
     return result
 
 
-def check_delivery(text, audit_result):
+def check_delivery(text, audit_result, fields=None):
     """核對正文、逐步紀錄與文末清單，不以命中文句替代語意審查。"""
     errors=[]
     headings=list(re.finditer(r'(?m)^[ #*\t]*實際引用共[ \t]*(\d+)[ \t]*張',text))
@@ -675,12 +680,14 @@ def check_delivery(text, audit_result):
         return [[0,'文末須有唯一的實際引用共 N 張及去重卡號清單']]
     heading=headings[0]
     body,footer=text[:heading.start()],text[heading.end():]
-    ids=re.compile(r'(?<![a-zA-Z0-9])[a-f0-9]{16}(?![a-zA-Z0-9])')
+    ids=re.compile(r'(?<![a-zA-Z0-9])(?<![0-9]\.)(?:[a-f0-9]{16})(?![a-zA-Z0-9])')
     expected=set(audit_result['完整卡片ID'])
     if int(heading[1])!=len(expected):
         errors.append([0,'引用總數與十二步清單不符',len(expected)])
     for name,section in [('正文',body),('文末',footer)]:
-        found=ids.findall(section)
+        found=[cid for line in section.splitlines()
+               if not twelve_step_coverage_gate.machine_row(line, fields or {})
+               for cid in ids.findall(line)]
         if set(found)!=expected:
             errors.append([0,name+'卡號與十二步不符',
                            {'缺少':sorted(expected-set(found)),'多出':sorted(set(found)-expected)}])
@@ -812,7 +819,8 @@ def main():
                         result[key] = gate.check(chart,draft,facts)
                         if result[key]['status']=='FAIL':
                             result['差異'].append([0,key,result[key]['缺失']])
-                    result['差異'].extend(check_delivery(draft,result))
+                    result['差異'].extend(check_delivery(draft,result,facts['must_cover_fields']))
+                    result["差異"].extend(evidence_formatter.check(draft))
                     result['前置紀錄']='未核對'
                     if args.preflight:
                         with open(args.preflight,encoding='utf-8') as stream:
