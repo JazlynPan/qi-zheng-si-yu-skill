@@ -242,3 +242,7 @@ python scripts/chart_lookup.py --scan-years 2025 2034 --local-ephemeris < normal
 - 每公曆年由元旦起每隔 step_days 日採樣並補 12 月 31 日，全年均按 UTC。只接受回歸等宮，不算出生時刻、真太陽時、立命或二十八宿。切年沿用多年表，未校立春。不得同時提供外部流曜。
 - node_mode 可選 mean 或 true，須配合 rahu_ascending 或 rahu_descending。apogee_mode 可選 mean 或 osculating。兩個 mode 未選則不接入對應星。紫氣僅於 local_ephemeris.ji_ect_by_date 具該日 YYYY-MM-DD 對應的箕初 ECT 黃經且有 ji_source 出處時試算。歷史曆元尚待複核。
 - 本地採樣中 ECT 為度、speed 為度／日。station_deg_per_day 由呼叫者指定，未指定不判留。變化括區只列相鄰樣本差異，缺測不連線。疏採樣可能漏掉短暫換宮與逆留，不能當成精確交界時刻。年度事實表仍套用原有火星篩選與同宮去重。
+
+也可用 `--scan-years 2025:2034 --local-ephemeris`，或呼叫 `timeline_calc.scan_years(chart, 2025, 2034, local_ephemeris=True)`。Python 呼叫若需逐點紀錄，另傳空清單 `coverage=records` 接收本地採樣。火星離宮後返回會留下「非連續同宮」備註，停留跨度重新起算。
+
+`chinese_desc_rahu` 與 `rahu_descending` 同義，`indian_asc_rahu` 與 `rahu_ascending` 同義。月孛的 `true` 代表 `osculating`。這些選項不會自動套用。

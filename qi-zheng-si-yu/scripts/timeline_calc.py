@@ -337,7 +337,7 @@ def chart_timeline(chart):
     return result
 
 
-def scan_years(chart, start_year, end_year):
+def scan_years(chart, start_year, end_year, *, local_ephemeris=False, coverage=None):
     """按公曆年差列事實，年界未校。不同度制與童限基數分列，無排名。"""
     if __package__:
         from . import evidence_routes as routes
@@ -345,6 +345,14 @@ def scan_years(chart, start_year, end_year):
         import evidence_routes as routes
     if type(start_year)!=int or type(end_year)!=int or not 1<=start_year<=end_year<=9999:
         raise ValueError('須提供遞增的整年區間')
+    if local_ephemeris:
+        if __package__:
+            from .local_ephemeris import integrate
+        else:
+            from local_ephemeris import integrate
+        chart, samples = integrate(chart,start_year,end_year)
+        if coverage is not None:
+            coverage.extend(samples)
     base = dict(chart.get('timeline',{}))
     base.pop('elapsed_years',None)
     target = base.pop('target_year',None)

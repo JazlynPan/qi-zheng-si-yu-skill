@@ -131,3 +131,55 @@ def test_reject_local_clock(ae):
         e.snapshot('2025-01-01T12:00:00')
     with pytest.raises(ValueError):
         e.snapshot('2025-01-01T12:00:00Z',-1)
+
+
+@pytest.mark.parametrize('utc,expected',[
+    ('2025-03-20T09:01:00Z',[359.9996543,246.3528602,7.8907563,4.3245342,110.2495370,74.3183762,353.0750101]),
+    ('2026-06-21T08:24:00Z',[89.9996519,173.2712264,113.6089701,129.1577045,54.6471182,118.1222036,13.7005890])])
+def test_season_horizons(ae,utc,expected):
+    rows=e.snapshot(utc)['七政']
+    for name,ref in zip('太陽 太陰 水星 金星 火星 木星 土星'.split(),expected):
+        assert abs(e.delta(rows[name]['黃經'],ref))<.01
+
+
+def test_qi_epoch():
+    assert e.qi_days(103*365.2425)==pytest.approx(8194.9623,abs=1e-8)
+
+
+@pytest.mark.parametrize('mode',['true','mean'])
+def test_opposite(ae,chart,mode):
+    cfg=chart['config']
+    cfg['local_ephemeris']['node_mode']=mode
+    def sample(direction):
+        return {r['name']:r['ECT'] for r in e.annual_sample(
+            '2025-03-20',dict(cfg,node_convention=direction))['stars']}
+    china=sample('chinese_desc_rahu')
+    india=sample('indian_asc_rahu')
+    assert china['羅睺']==pytest.approx(india['計都'])
+    assert abs(e.delta(china['羅睺'],india['羅睺']))==pytest.approx(180)
+    with pytest.raises(ValueError):
+        sample('unspecified')
+
+
+def test_python_cli_same(ae,chart):
+    result=json.loads(subprocess.check_output([sys.executable,str(SCRIPTS/'chart_lookup.py'),
+        '--scan-years','2025:2026','--local-ephemeris'],input=json.dumps(chart).encode()))
+    assert result['逐年引動事實表']==e.t.scan_years(chart,2025,2026,local_ephemeris=True)
+    assert 'transit_planets' not in chart['timeline']
+
+
+def test_return_notice():
+    from chart_import import annual_transits
+    notes=[]
+    samples=[dict(date='2025-'+day,stars=[dict(name='火星',palace=place)])
+             for day,place in [('05-01','午'),('01-01','午'),('03-01','未')]]
+    assert not annual_transits(samples,2025,e.t.settings({}),notes=notes)[1]
+    assert len(notes)==1 and '非連續同宮' in notes[0]
+
+
+@pytest.mark.parametrize('text',['今日入京','本月會子弟','日時入命','今日入午門'])
+def test_calendar_words(text):
+    from evidence_formatter import specificity
+    facts=dict(星宮查詢=[('太陽','子宮'),('太陰','亥宮')],宿度原標={})
+    assert specificity([text],facts)['專盤數']==0
+    assert specificity(['日入午宮'],facts)['專盤數']==1

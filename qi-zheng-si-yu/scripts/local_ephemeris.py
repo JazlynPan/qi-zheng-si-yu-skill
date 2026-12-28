@@ -46,6 +46,10 @@ def cross(r,v):
     return y*c-z*b,z*a-x*c,x*b-y*a
 
 
+def qi_days(elapsed_days):
+    return (1256.5224+elapsed_days)%PERIOD
+
+
 def lunar_points(a,time):
     """平值為日期平春分點；瞬時軌道在當日真黃道，以地月合計引力參數計算。"""
     T=time.tt/36525
@@ -64,7 +68,7 @@ def lunar_points(a,time):
     nutation=time._etilt().dpsi/3600
     return dict(平升交點=mean_node,平遠地點=mean_apo,章動黃經改正=nutation,
                 真升交點=node,瞬時遠地點=apo,
-                紫氣距箕初=((1256.5224+time.ut+2451545-EPOCH_UT)%PERIOD)*360/PERIOD)
+                紫氣距箕初=qi_days(time.ut+2451545-EPOCH_UT)*360/PERIOD)
 
 
 def motion(speed,epsilon):
@@ -107,6 +111,7 @@ def annual_sample(day,cfg):
     points=snap['四餘參考']
     values={k:v['黃經'] for k,v in snap['七政'].items()}
     direction=cfg.get('node_convention',t.U)
+    direction={'chinese_desc_rahu':'rahu_descending','indian_asc_rahu':'rahu_ascending'}.get(direction,direction)
     mode=opts.get('node_mode',t.U)
     if mode!=t.U:
         if direction not in ('rahu_ascending','rahu_descending') or mode not in ('mean','true'):
@@ -117,7 +122,7 @@ def annual_sample(day,cfg):
     apogee=opts.get('apogee_mode',t.U)
     if apogee=='mean':
         values['月孛']=(points['平遠地點']+points['章動黃經改正'])%360
-    elif apogee=='osculating':
+    elif apogee in ('true','osculating'):
         values['月孛']=points['瞬時遠地點']
     elif apogee!=t.U:
         raise ValueError('未知月孛口徑')
@@ -180,9 +185,10 @@ def integrate(chart,start,end):
         first=dt.date(year,1,1)
         days=(dt.date(year+1,1,1)-first).days
         samples=[annual_sample((first+dt.timedelta(days=i)).isoformat(),cfg) for i in sorted(set(range(0,days,step))|{days-1})]
-        _,filtered=annual_transits(samples,year,cfg)
+        notes=[]
+        _,filtered=annual_transits(samples,year,cfg,notes=notes)
         rows.extend(filtered)
-        coverage.append(dict(年份=year,採樣數=len(samples),原始採樣=samples,變化括區=brackets(samples),
+        coverage.append(dict(年份=year,採樣備註=notes,採樣數=len(samples),原始採樣=samples,變化括區=brackets(samples),
                              各星採樣數={name:sum(any(r['name']==name for r in s['stars']) for s in samples)
                                        for name in ('火星','木星','土星','羅睺','計都','月孛','紫氣')}))
     return dict(chart,timeline=dict(line,transit_planets=rows)),coverage

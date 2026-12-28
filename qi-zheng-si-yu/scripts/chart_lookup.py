@@ -787,7 +787,12 @@ def main():
     p.add_argument('--review',help='與 --delivery 合用，核對逐項條件回查 JSON')
     p.add_argument('--chart',help='本盤 JSON 路徑，與 --audit --draft 合用')
     p.add_argument('--draft',help='標註引文與本盤事實的草稿路徑')
-    args=p.parse_args()
+    argv=sys.argv[1:]
+    for i,arg in enumerate(argv):
+        if arg=='--scan-years' and i+1<len(argv) and re.fullmatch(r'\d+:\d+',argv[i+1]):
+            argv[i+1:i+2]=argv[i+1].split(':')
+            break
+    args=p.parse_args(argv)
     if args.local_ephemeris and not args.scan_years:
         p.error('--local-ephemeris 須與 --scan-years 合用')
     if (args.review or args.preflight) and not args.delivery:
@@ -803,15 +808,11 @@ def main():
                 p.error('多年表須輸入含 timeline 的正規化盤')
             # 先驗本命，避免把多年流曜塞入單年查核。
             plan(dict(chart,timeline={}))
-            result={}
+            coverage=[]
+            result={'逐年引動事實表':timeline_calc.scan_years(
+                chart,*args.scan_years,local_ephemeris=args.local_ephemeris,coverage=coverage)}
             if args.local_ephemeris:
-                if __package__:
-                    from . import local_ephemeris
-                else:
-                    import local_ephemeris
-                chart,coverage=local_ephemeris.integrate(chart,*args.scan_years)
                 result.update(本地採樣=coverage,星曆口徑=chart['config'],引擎='astronomy-engine 2.1.19')
-            result['逐年引動事實表']=timeline_calc.scan_years(chart,*args.scan_years)
         elif args.compare:
             if args.terms or args.evidence_id:
                 p.error('雙盤比較不與查詢混用')

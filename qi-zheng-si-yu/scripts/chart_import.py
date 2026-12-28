@@ -126,7 +126,7 @@ def boundary_warnings(raw, chart):
     return warnings
 
 
-def annual_transits(samples, target, cfg):
+def annual_transits(samples, target, cfg, *, notes=None):
     """每個採樣點獨立驗證。未標日期者不能佐證火星跨日同宮。"""
     rows, dates = [], set()
     systems = dict(cfg)
@@ -191,8 +191,12 @@ def annual_transits(samples, target, cfg):
     mars = [r for r in rows if r['星']=='火星' and not r['採樣'].startswith('未標')]
     # 同宮期間若有明確離宮採樣，歸返後重新起算。
     mars.sort(key=lambda row:row['採樣'])
-    for _,segment in groupby(mars,key=lambda row:row['支']):
+    seen=set()
+    for place,segment in groupby(mars,key=lambda row:row['支']):
         group = list(segment)
+        if notes is not None and place in seen:
+            notes.append(f"{group[0]['採樣']} 火星回到{place}宮，非連續同宮，重新起算")
+        seen.add(place)
         start = datetime.date.fromisoformat(group[0]['採樣'])
         end = datetime.date.fromisoformat(group[-1]['採樣'])
         if (end-start).days>=60:
@@ -348,7 +352,7 @@ def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_ye
         timeline = chart.setdefault('timeline',{})
         if 'transit_planets' in timeline or 'transit_stars' in timeline:
             raise ValueError('流曜重複輸入')
-        year,rows = annual_transits(transits,timeline.get('target_year'),cfg)
+        year,rows = annual_transits(transits,timeline.get('target_year'),cfg,notes=notes)
         timeline.update(target_year=year,transit_planets=rows)
     warnings = boundary_warnings(raw,chart)
     if warnings:

@@ -57,13 +57,14 @@ def specificity(verified, facts):
                      '日 月 水 金 火 木 土 羅 計 孛 氣炁'.split()))
     chars = ''.join(short.get(star,'') for star in positions)
     # 單字須有星宮語境；「孛羅夾」等雙星關係可省略賓語。
-    obj = (r'[子丑寅卯辰巳午未申酉戌亥命身]|財帛|兄弟|田宅|男女|奴僕|夫妻|疾厄|遷移|官祿|福德|相貌'
+    obj = (r'[子丑寅卯辰巳午未申酉戌亥命身限度]|財帛|兄弟|田宅|男女|奴僕|夫妻|疾厄|遷移|官祿|福德|相貌'
            r'|[角亢氐房心尾箕斗牛女虛危室壁奎婁胃昴畢觜參井鬼柳星張翼軫]宿')
     pair = re.compile(
         rf'[{chars}]{{2}}(?:夾|拱|沖|同宮)|[{chars}]躔[角亢氐房心尾箕斗牛女虛危室壁奎婁胃昴畢觜參井鬼柳星張翼軫]'
         rf'|[{chars}](?:入|守|臨|居|照|會|克|犯|夾|拱|沖)(?:{obj}|[{chars}])') if chars else None
 
     def relevant(s):
+        s = re.sub(r"今日|本月|日時"," ",s)
         return (pair and pair.search(s)) or (any(a in s for a in anchors)
                 and re.search('同宮|躔|若|惟|反|忌|則|喜|逢|守|入|臨|居|照|會|克|犯|晝生|夜生',s))
 
