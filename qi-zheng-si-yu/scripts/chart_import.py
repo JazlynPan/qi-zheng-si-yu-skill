@@ -50,7 +50,7 @@ def _settings(*sources):
     for source in sources:
         if not isinstance(source,dict):
             raise ValueError('流派設定須為物件')
-        for key in t.KEYS:
+        for key in [*t.KEYS, 'local_ephemeris']:
             first,*more = key.split('_')
             for label in (key,first+''.join(w.title() for w in more)):
                 value = source.get(label)

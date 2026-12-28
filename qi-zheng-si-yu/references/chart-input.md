@@ -215,3 +215,30 @@ python scripts/chart_lookup.py --scan-years 2010 2015 < normalized.json
 ```
 
 輸入為已有 `timeline` 的正規化個人本命盤。輸出 `逐年引動事實表`，包含首尾年，不排名。出生前保留「出生前，不試算」空列。官遷提醒在年度層，交界條件仍按各試算情境分列。多年度流曜須依上一節逐筆附年份，不能把單年 `--transit-json` 當多年匯入。火星若有明確離宮採樣，回到原宮後重新起算 60 天，逆留可獨立入列。未載星曆的年份不補算。
+
+### 選用本地星曆
+
+在 Skill 目錄執行。首次安裝需取得指定 wheel，之後推算全程離線。未安裝仍可照常使用外部流曜。
+
+```sh
+python -m pip install --only-binary=:all: --require-hashes -r requirements-ephemeris.txt
+python scripts/local_ephemeris.py --at 2000-01-01T12:00:00Z
+python scripts/chart_lookup.py --scan-years 2025 2034 --local-ephemeris < normalized.json
+```
+
+以下為合成範例的 config，應按原盤設定填寫。黃經零度起戌，黃經增加一宮時支序減一。若無法確認原盤口徑，請維持外部輸入。
+
+```json
+{
+  "coord_system":"ECT", "degree_model":"uniform_30", "xiu_system":"回歸今宿",
+  "node_convention":"rahu_descending",
+  "local_ephemeris":{
+    "zero_branch":"戌", "branch_step":-1, "utc_time":"12:00:00", "step_days":30,
+    "node_mode":"mean", "apogee_mode":"mean"
+  }
+}
+```
+
+- 每公曆年由元旦起每隔 step_days 日採樣並補 12 月 31 日，全年均按 UTC。只接受回歸等宮，不算出生時刻、真太陽時、立命或二十八宿。切年沿用多年表，未校立春。不得同時提供外部流曜。
+- node_mode 可選 mean 或 true，須配合 rahu_ascending 或 rahu_descending。apogee_mode 可選 mean 或 osculating。兩個 mode 未選則不接入對應星。紫氣僅於 local_ephemeris.ji_ect_by_date 具該日 YYYY-MM-DD 對應的箕初 ECT 黃經且有 ji_source 出處時試算。歷史曆元尚待複核。
+- 本地採樣中 ECT 為度、speed 為度／日。station_deg_per_day 由呼叫者指定，未指定不判留。變化括區只列相鄰樣本差異，缺測不連線。疏採樣可能漏掉短暫換宮與逆留，不能當成精確交界時刻。年度事實表仍套用原有火星篩選與同宮去重。
