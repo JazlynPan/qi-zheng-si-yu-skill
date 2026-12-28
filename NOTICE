@@ -5,4 +5,14 @@ shoushi-mansions.json 為 GoodStar（https://goodstar.app）qizheng-data 原檔�
 來源 https://github.com/goodstar-app/qizheng-data/tree/main/data
 授權 Creative Commons Attribution 4.0 International (CC BY 4.0)
 https://creativecommons.org/licenses/by/4.0/
-各表保留原始 attribution 與版本資訊。此授權僅指上述四表。
+各表保留原始 attribution 與版本資訊。此授權僅指上述四表及下列星案資料。
+
+qi-zheng-si-yu/data/zheng-charts.json 為 GoodStar（https://goodstar.app）
+qizheng-data 1.1.1 未修改原檔，依 CC BY 4.0 使用。
+https://github.com/goodstar-app/qizheng-data/blob/main/data/zheng-charts.json
+原圖出自《古今圖書集成》所收《張果星宗·鄭氏星案》。
+https://creativecommons.org/licenses/by/4.0/
+
+轉接欄位參照 hutton206/qizheng-mcp 的 get_qizheng_positions 公開 JSON 契約
+https://github.com/hutton206/qizheng-mcp （MIT，Copyright 2026 Goxingtang）。
+未收入該專案程式碼。

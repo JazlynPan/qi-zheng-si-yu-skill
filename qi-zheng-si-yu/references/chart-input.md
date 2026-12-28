@@ -163,3 +163,17 @@ python scripts/chart_lookup.py --natal 金星 子宮
 python scripts/twelve_step_coverage_gate.py --chart chart.json --draft report.md
 python scripts/chart_fact_faithfulness_gate.py --chart chart.json --draft report.md
 ```
+
+## 外部盤轉接
+
+在 Skill 根目錄執行下列任一指令。僅讀本機 JSON，輸入須為同一層本命。先核對轉接備註，沒有宮位的星不當作空宮證據。
+
+```sh
+python scripts/chart_import.py --source qizheng-mcp < positions.json > chart.json
+python scripts/chart_import.py --source generic < snapshot.json > chart.json
+python scripts/chart_lookup.py --plan < chart.json
+```
+
+第一種格式接受 get_qizheng_positions 的 bodies、mingGong.branch、birthShichen.branch 與 sun.isDaytime。第二種接受本庫單盤或 lifePalace 與 stars 陣列，每筆填 star、palace、mansion、degree，degree 僅指宿內度。可用 --config 傳入 JSON 物件。未指定的口徑保留 unspecified。兩種輸入都排除天王、海王、冥王，不將黃經代填為宮內度。
+
+--source zheng 接受 zheng-charts.json 中單筆 charts 元素。預設只取 printed。工程試算另需 --use-inferred-year 及顯性指定 xiu_system 為 shoushi、coord_system 為 equatorial、degree_model 為 ancient_30_4375。此時才用推定年份及授時赤道宮界，不能將算表稱作原圖限年。遇到多個基數要明列採用情境，年標容差不代表已確認日期。

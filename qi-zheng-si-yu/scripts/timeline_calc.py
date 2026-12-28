@@ -89,8 +89,13 @@ def small_limit_and_month_limit(life_branch,birth_branch,tai_sui_branch,birth_mo
 def tongxian_calc(life_deg_in_palace,config):
     c = settings(config)
     d,b,r = life_deg_in_palace,c['tongxian_base'],c['tongxian_rounding']
-    if type(d) not in (float,int) or not 0<d<=30 or b not in (9,10,11,U):
-        raise ValueError('須填宮內度大於 0 至 30，基數僅 9、10、11')
+    model = c['degree_model']
+    if model not in (*SPANS,U):
+        raise ValueError('未知度制')
+    # 未選制時，僅接受兩制共同範圍，不將古度當成平分度。
+    span = min(SPANS.values()) if model==U else SPANS[model]
+    if type(d) not in (float,int) or not 0<=d<=span or b not in (9,10,11,U):
+        raise ValueError(f'宮內度須介於 0 至 {span}，古度請明定度制，基數僅 9、10、11')
     if b==U:
         return {'基數':U,'試算':[tongxian_calc(d,{**c,'tongxian_base':n}) for n in (10,9,11)]}
     if r not in ('floor','round','exact',U):
@@ -99,7 +104,7 @@ def tongxian_calc(life_deg_in_palace,config):
     m = {'floor':math.floor(raw),'round':math.floor(raw+.5)}.get(r,raw)
     return {'基數':b,'取整':r,'月數':m,'年':int(m//12),'餘月':m%12,'速率':round(12*d/m,4),
             '飛宮':list('命財疾妻福官遷疾妻奴男田兄財命'),
-            '實行':list(('命財疾妻福官遷疾妻奴男田兄財命'+'命'*6)[:math.ceil(m/12)])}
+            '實行':list(('命財疾妻福官遷疾妻奴男田兄財命'+'命'*7)[:math.ceil(m/12)])}
 
 
 def degree_age(entry,duration,degree,config):
@@ -128,8 +133,6 @@ def dongwei_limit_table(life_branch,life_deg_in_palace,birth_year,config):
         if c['degree_model'] not in (U,model):
             continue
         choices = child.get('試算',[child])
-        if c['tongxian_method']=='feigong':
-            choices = [{'基數':'飛宮','月數':180}]
         for t in choices:
             rows = []
             start = 0
@@ -162,6 +165,7 @@ def tai_sui_trigger_analyzer(tai_sui_branch,limit_branch,natal_stars,transit_sta
     limit_year = config.get('limit_year')
     if limit_year is not None and (type(limit_year)!=int or limit_year<1):
         raise ValueError('限年須為正整數')
+    natal_branches = {idx(s['支']) for s in natal_stars}
     result = []
     blades = [set(),set()]
     for layer,stars in enumerate((natal_stars,transit_stars)):
@@ -170,12 +174,17 @@ def tai_sui_trigger_analyzer(tai_sui_branch,limit_branch,natal_stars,transit_sta
             delta = (idx(b)-idx(limit_branch))%12
             if b not in moves:
                 continue
-            if s.get('刃') is True:
+            inner = layer==0 or any((idx(b)-n)%12 in (0,4,6,8) for n in natal_branches)
+            if inner and s.get('刃') is True:
                 blades[layer].add(b)
             force,years = {0:([1.0],[1,2]),6:([.7],[3,4])}.get(delta,([],[]))
             if delta in (4,8):
                 force,years = ([.4,.3] if tri==U else [tri]),[5,6]
-            result.append({**s,'層':'原流'[layer],
+            if not inner:
+                force,years = [],[]
+            result.append({**s,'會型':'內會' if inner else '外會(勿論)',
+                           '關會身命二限主':s.get('關會身命二限主',U) if inner else False,
+                           '層':'原流'[layer],
                            '應期內':U if not limit_year or not years else (limit_year-1)%6+1 in years,
                            '動':moves[b],'應期':years,'力分':force,
                            '伏段力分':[[round(w*.3,3),round(w*.4,3)] for w in force]
@@ -186,11 +195,16 @@ def tai_sui_trigger_analyzer(tai_sui_branch,limit_branch,natal_stars,transit_sta
 
 
 def body_palace(moon_branch,degree,lunar_day,hour,config):
-    if not 1<=lunar_day<=30 or not 0<=degree<30:
+    model = settings(config)['degree_model']
+    if model not in (*SPANS,U):
+        raise ValueError('未知度制')
+    span = min(SPANS.values()) if model==U else SPANS[model]
+    if not 1<=lunar_day<=30 or not 0<=degree<=span:
         raise ValueError('月日或度數無效')
-    adj = degree+idx(hour)-(9 if lunar_day<=15 else 3)
+    ref = 9 if lunar_day<=15 else 3
+    adj = degree+(idx(hour)-ref+6)%12-6
     return {'果老':shift(moon_branch,0),'琴堂':shift(moon_branch,idx(hour)-9),
-            '晨昏度':adj,'跨界待核':not 0<=adj<30,'取法':settings(config)['shen_gong_method']}
+            '晨昏度':adj,'跨界待核':not 0<=adj<span,'取法':settings(config)['shen_gong_method']}
 
 
 def chart_timeline(chart):
@@ -245,12 +259,13 @@ def chart_timeline(chart):
             ratio = (age-row['入齡'])/(row['出齡']-row['入齡'])
             pos = degree*(1-ratio) if row['宮']=='命' else ratio*SPANS[scenario['度制']]
             if row['宮']=='命' and c['tongxian_method']=='feigong':
-                offset = [0,1,7,6,10,9,8,7,6,5,4,3,2,1,0][int(age)]
+                step = min(14,int(age))
+                offset = [0,1,7,6,10,9,8,7,6,5,4,3,2,1,0][step]
                 b = shift(life,-offset)
                 pos = None
             else:
                 b = row['支']
-            current = {'限宮':b,'宮名':row['宮'] if pos is not None else '命財疾妻福官遷疾妻奴男田兄財命'[int(age)],
+            current = {'限宮':b,'宮名':row['宮'] if pos is not None else '命財疾妻福官遷疾妻奴男田兄財命'[step],
                        '限度':round(pos,6) if pos is not None else U,'查詢':[b+'宮行限']}
             if tai:
                 trigger = tai_sui_trigger_analyzer(tai,b,natal,

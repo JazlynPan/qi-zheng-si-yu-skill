@@ -18,13 +18,14 @@ def required(chart, facts):
         if not stars:
             out['落星.'+palace] = []
     positions = dict(facts['星宮查詢'])
-    short = dict(zip('太陽 太陰 金星 木星 水星 火星 土星 羅睺 計都 紫氣 月孛'.split(),'日月金木水火土羅計氣孛'))
+    if __package__:
+        from .chart_lookup import FULL, ruler
+    else:
+        from chart_lookup import FULL, ruler
     for k in ('命主','身主','命度主','身度主','命宮主','身宮主'):
-        host = chart.get(k)
-        if host:
-            for star,p in positions.items():
-                if host.replace('炁','氣')==star or host.replace('炁','氣').endswith(short[star]):
-                    out[k+'落點'] = p
+        name = FULL.get(ruler(chart.get(k)))
+        if name in positions:
+            out[k+'落點'] = positions[name]
     for key in ('命宮結構','身宮結構','同宮分查','餘奴待核','同宿同度待核','穿度待核'):
         walk(key,facts.get(key))
     if '計都' in positions and '羅睺' in positions:
@@ -40,7 +41,8 @@ def check(chart,text,facts):
     for line in text.splitlines():
         m = re.fullmatch(r'\s*[-*]?\s*([^：:]+?)\s*[:：]\s*(.*?)\s*',line)
         if m:
-            rows.setdefault(m[1],[]).append(m[2])
+            key = m[1].strip('*_` ')
+            rows.setdefault(key,[]).append(m[2])
     errors = []
     for k,v in fields.items():
         values = rows.get(k,[])
@@ -54,7 +56,11 @@ def check(chart,text,facts):
                 parsed = None
             if parsed!=v or type(parsed)!=type(v):
                 errors.append([k,'未核或不符',raw])
-        if re.search(re.escape(k)+r'(?:為|仍|[:：\s])*(?:未提供|未核|不詳)',text):
+        label = re.escape(k)
+        if k in ('月份','節氣'):
+            label = '(?:'+label+'|四時)'
+        denial = r'(?:未提供|未核|不詳|缺資料|無法確認|尚待核對|\bwithheld\b)'
+        if re.search(label+r'[^。；，、！？\n]{0,16}'+denial,text,re.I):
             errors.append([k,'已知卻稱未核'])
     return {'status':'FAIL' if errors else 'PASS','缺失':errors}
 

@@ -20,6 +20,16 @@ SIGNS='子丑寅卯辰巳午未申酉戌亥'
 LODGES='角亢氐房心尾箕斗牛女虛危室壁奎婁胃昴畢觜參井鬼柳星張翼軫'
 LODGE_NAMES={x+y for x,y in zip(LODGES,'木金土日月火水'*4)}
 TRAD=str.maketrans('虚娄毕参张轸昼','虛婁畢參張軫晝')
+def ruler(label):
+    raw = (label or '').strip().translate(TRAD)
+    if raw in STARS:
+        return STARS[raw]
+    m = re.fullmatch(rf'([{LODGES}])宿?([木金土日月火水])(?:[一-龥])?',raw)
+    if m and ''.join(m.groups()) in LODGE_NAMES:
+        return m[2]
+    return None
+
+
 HOUSES='命宮 兄弟 夫妻 男女 子女 田宅 財帛 奴僕 疾厄 遷移 官祿 福德 相貌'.split()
 
 
@@ -532,7 +542,7 @@ def structure(chart, singles):
             reasons.append('同宮')
         for k in ('命','身'):
             host=(chart.get(k+'度主') or '').strip().translate(TRAD)
-            if host not in (master,master[0]) and not re.fullmatch(f'[{LODGES}]宿?'+master[0],host):
+            if ruler(host)!=STARS[master]:
                 continue
             if positions[slave]==chart.get(k+'宮'):
                 reasons.append(k+'宮見餘星')
@@ -548,7 +558,7 @@ def plan(chart):
     """從已確認的一層盤面列出查詢，不計算宮位、度數、吉凶或缺少的星位。"""
     if not isinstance(chart,dict) or chart.get('盤別')!='個人本命':
         raise ValueError('僅接受已確認的個人本命盤，事件、擇日與流年請分開。')
-    extra=set(chart)-set(FIELDS)-{'盤別','落星','四柱','命主','身主','命宮主','身宮主','config','timeline'}
+    extra=set(chart)-set(FIELDS)-{'盤別','落星','四柱','命主','身主','命宮主','身宮主','config','timeline','轉接備註'}
     if extra:
         raise ValueError('未識別的欄位：'+'、'.join(sorted(extra)))
     for field in ('命主','身主','命宮主','身宮主'):
