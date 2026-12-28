@@ -350,13 +350,21 @@ def scan_years(chart, start_year, end_year):
     target = base.pop('target_year',None)
     snapshots = {}
     for field in ('transit_planets','transit_stars'):
-        for row in base.pop(field,[]):
+        rows = base.pop(field,[])
+        if not isinstance(rows,list):
+            raise ValueError('多年流曜須為陣列')
+        for row in rows:
+            if not isinstance(row,dict) or not row.get('星') or row.get('支') not in tuple(BR):
+                raise ValueError('多年流曜缺星名或地支無效')
             year = row.get('年份',target)
             if type(year)!=int or target is not None and year!=target:
                 raise ValueError('掃描須明示流曜所屬年且與目標年一致')
             snapshots.setdefault(year,{}).setdefault(field,[]).append(row)
     result = []
     for year in range(start_year,end_year+1):
+        if type(base.get('birth_year'))==int and year<base['birth_year']:
+            result.append(dict(年份=year,限制='出生前，不試算',情境=[]))
+            continue
         tai = BR[(year-4)%12]
         inputs = dict(base,target_year=year,tai_sui_branch=tai,**snapshots.get(year,{}))
         timeline = chart_timeline(dict(chart,timeline=inputs))
@@ -370,6 +378,9 @@ def scan_years(chart, start_year, end_year):
                     太歲四動=moves,已接入流曜=list(routes.merge_transits(flows)),
                     情境=[],年標='公曆年差，未校生日與交節',
                     流曜已接入=year in snapshots)
+        reminder = routes.career_reminder(chart,dict(小限=small,起例=item['小限起例']),moves)
+        if reminder:
+            item['轉譯提醒'] = reminder
         if not timeline.get('算表'):
             item['限制'] = timeline.get('缺項',timeline.get('限制'))
         for scenario in timeline.get('算表',[]):

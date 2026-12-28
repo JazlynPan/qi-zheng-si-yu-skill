@@ -773,6 +773,8 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     p.add_argument('terms',nargs='*')
     mode=p.add_mutually_exclusive_group()
+    mode.add_argument('--scan-years',nargs=2,type=int,metavar=('START','END'),
+                      help='從標準輸入讀取正規化盤，逐年列事實，不排名')
     mode.add_argument('--compare',nargs=2,metavar=('A','B'),help='分別盤點兩份本命 JSON 並列出差異')
     p.add_argument('--delivery',action='store_true',help='另核整盤正文、文末卡號與未核步驟')
     mode.add_argument('--audit',action='store_true',help='核對十二步引用清單')
@@ -790,7 +792,16 @@ def main():
     if (args.chart or args.draft or args.delivery) and not (args.audit and args.chart and args.draft):
         p.error('請合用 --audit --chart --draft')
     try:
-        if args.compare:
+        if args.scan_years:
+            if args.terms or args.evidence_id:
+                p.error('多年表不與查詢混用')
+            chart=json.load(sys.stdin,object_pairs_hook=unique_fields)
+            if not isinstance(chart,dict) or not isinstance(chart.get('timeline'),dict):
+                p.error('多年表須輸入含 timeline 的正規化盤')
+            # 先驗本命，避免把多年流曜塞入單年查核。
+            plan(dict(chart,timeline={}))
+            result={'逐年引動事實表':timeline_calc.scan_years(chart,*args.scan_years)}
+        elif args.compare:
             if args.terms or args.evidence_id:
                 p.error('雙盤比較不與查詢混用')
             charts=[]

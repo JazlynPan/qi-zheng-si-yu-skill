@@ -220,6 +220,21 @@ def annual_review(chart, current, events, report):
         report[COLUMNS[1]].append('紫氣填對宮，查吉餘救應，不自動抵銷凶餘')
 
 
+def career_reminder(chart, small, moves):
+    if not chart.get('命宮'):
+        return
+    migration = BR[(BR.index(chart['命宮'][0])-8)%12]
+    if small.get('小限')!=migration:
+        return
+    career = BR[(BR.index(migration)-1)%12]
+    lord = LORDS[BR.index(career)]
+    if moves.get(career)=='填' or any(
+            names and place[0] in moves and (place[0]==career or lord in names)
+            for place,names in chart['落星'].items()):
+        return dict(提示='官祿受動且小限到遷移，查職務與環境轉換，勿預設機構內調職',
+                    小限起例=small['起例'],source_card_id=SOURCES['遷移']+SOURCES['四動'])
+
+
 def attach(chart, facts, short):
     """原盤角色與流曜分離。只在選定化曜法時加入天祿。"""
     positions = dict(facts['星宮查詢'])
@@ -268,15 +283,9 @@ def attach(chart, facts, short):
                     events = [dict(e,核定角色=sorted(roles.get(e['星'],())))
                               if e['層']=='原' else e for e in trigger['引動']]
                     trigger['證據簡報'] = polarity(events,migration,(chart.get('身宮') or '')[:1])
-                    small = timeline.get('小月限',{})
-                    if migration and small.get('小限')==migration:
-                        career = BR[(BR.index(migration)-1)%12]
-                        if trigger['四動'].get(career)=='填' or any(
-                                e['層']=='原' and (e['支']==career or e['星']==LORDS[BR.index(career)])
-                                for e in events):
-                            trigger['證據簡報']['轉譯提醒'] = dict(
-                                提示='官祿受動且小限到遷移，查職務與環境轉換，勿預設機構內調職',
-                                小限起例=small['起例'],source_card_id=SOURCES['遷移']+SOURCES['四動'])
+                    reminder = career_reminder(chart,timeline.get('小月限',{}),trigger['四動'])
+                    if reminder:
+                        trigger['證據簡報']['轉譯提醒'] = reminder
                     annual_review(chart,scenario['現行'],events,trigger['證據簡報'])
         elif node=='三方對照':
             facts['空宮救應'] = empty_review(chart,positions,roles)

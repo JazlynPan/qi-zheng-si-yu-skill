@@ -1,6 +1,7 @@
 """離線讀取單層快照。stdout 只交付 chart_lookup 的輸入，來源疑點另寫 stderr。"""
 import argparse
 import datetime
+from itertools import groupby
 import re
 import json
 import sys
@@ -88,7 +89,10 @@ def boundary_warnings(raw, chart):
             continue
         if not isinstance(clock,str):
             raise ValueError('真太陽時須為時間字串')
-        clock = re.sub(r'^(\d):',r'0\1:',clock.strip())
+        # 僅補本地鐘面，保留 ISO 日期、秒小數與時區供標準庫驗證。
+        clock = re.sub(r'^(?P<date>\d{4}-\d{2}-\d{2}[T ]|)(?P<time>\d{1,2}:\d{1,2}(?::\d{1,2})?)',
+                       lambda m: m['date']+':'.join(v.zfill(2) for v in m['time'].split(':')),
+                       clock.strip())
         if re.match(r'^\d{4}-\d{2}-\d{2}[T ]',clock):
             time = datetime.datetime.fromisoformat(clock).time()
         else:
@@ -185,10 +189,13 @@ def annual_transits(samples, target, cfg):
     if not samples:
         raise ValueError('流曜採樣不可空白')
     mars = [r for r in rows if r['星']=='火星' and not r['採樣'].startswith('未標')]
-    for palace in {r['支'] for r in mars}:
-        group = [r for r in mars if r['支']==palace]
-        days = [datetime.date.fromisoformat(r['採樣']) for r in group]
-        if (max(days)-min(days)).days>=60:
+    # 同宮期間若有明確離宮採樣，歸返後重新起算。
+    mars.sort(key=lambda row:row['採樣'])
+    for _,segment in groupby(mars,key=lambda row:row['支']):
+        group = list(segment)
+        start = datetime.date.fromisoformat(group[0]['採樣'])
+        end = datetime.date.fromisoformat(group[-1]['採樣'])
+        if (end-start).days>=60:
             for row in group:
                 row.setdefault('年度依據','跨採樣同宮')
     return target,[r for r in rows if r['星']!='火星' or '年度依據' in r]
