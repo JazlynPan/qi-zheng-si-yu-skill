@@ -1,5 +1,7 @@
 """離線讀取單層快照。stdout 只交付 chart_lookup 的輸入，來源疑點另寫 stderr。"""
 import argparse
+import datetime
+import re
 import json
 import sys
 
@@ -11,7 +13,7 @@ else:
 
 IDS = dict(zip('Sun Moon Mercury Venus Mars Jupiter Saturn LuoHou JiDu YuePo ZiQi'.split(),
                '日月水金火木土羅計孛氣'))
-ALIASES = {**IDS, **c.STARS, '太阳':'日', '月亮':'月', '罗':'羅', '计':'計', '罗睺':'羅',
+ALIASES = {**IDS, **c.STARS, '太阳':'日','太阴':'月', '月亮':'月', '罗':'羅', '计':'計', '罗睺':'羅',
            '计都':'計', '紫气':'氣', '气':'氣'}
 OUTER = set('Uranus Neptune Pluto 天王星 海王星 冥王星 天王 海王 冥王'.split())
 
@@ -76,7 +78,97 @@ def explicit_config(raw, override, notes=None):
     return t.settings(values)
 
 
-def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_year=False):
+def boundary_warnings(raw, chart):
+    warnings = []
+    clock = raw.get('trueSolarTime')
+    if clock:
+        time = datetime.time.fromisoformat(clock)
+        seconds = time.hour*3600 + time.minute*60 + time.second + time.microsecond/1e6
+        distance = abs(seconds % 7200 - 3600)
+        if distance <= 900:
+            warnings.append(dict(項目='真太陽時',距時辰界分鐘=distance/60))
+    degree = (raw.get('life') or {}).get('palaceDegree')
+    if degree is None:
+        degree = chart.get('timeline',{}).get('life_deg_in_palace')
+    if degree is not None:
+        model = chart['config']['degree_model']
+        spans = list(t.SPANS.values()) if model == t.U else [t.SPANS.get(model)]
+        if type(degree) not in (int,float) or not 0<=degree<=max(t.SPANS.values()):
+            raise ValueError('命宮宮內度無效')
+        if spans[0] and degree>max(spans):
+            raise ValueError('命宮宮內度超出指定度制')
+        for span in spans:
+            if span and 0 <= degree <= span and min(degree,span-degree) <= 1.5:
+                warnings.append(dict(項目='命宮',試算宮幅=span,距宮界度=min(degree,span-degree)))
+    return warnings
+
+
+def annual_transits(samples, target, cfg):
+    """每個採樣點獨立驗證。未標日期者不能佐證火星跨日同宮。"""
+    rows, dates = [], set()
+    systems = dict(cfg)
+    for number, data in enumerate(samples,1):
+        q = data.get('q',data.get('qizheng',data))
+        meta = data.get('input') or {}
+        days = {obj['date'] for obj in (data,meta,q) if obj.get('date')}
+        years = {str(obj['year']) for obj in (data,meta,q) if obj.get('year') is not None}
+        if len(days)>1 or len(years)>1:
+            raise ValueError('流曜日期矛盾')
+        day = next(iter(days),None)
+        year = next(iter(years),None)
+        if day:
+            day = datetime.date.fromisoformat(day)
+            if day in dates or (year is not None and int(year)!=day.year):
+                raise ValueError('採樣日重複或年份矛盾')
+            dates.add(day)
+            year = day.year
+        if year is not None and not re.fullmatch(r'[0-9]{4}',str(year)):
+            raise ValueError('流曜年份格式錯誤')
+        if target is None and number==1 and year is not None:
+            target = int(year)
+        if type(target)!=int or (year is not None and int(year)!=target):
+            raise ValueError('須指定一致的流曜目標年份')
+        system = _settings(explicit_config(data,None),explicit_config(q,None),
+                           dict(xiu_system=(data.get('settings') or {}).get('qizhengPreset')))
+        for key in ('xiu_system','coord_system','degree_model'):
+            if key not in system:
+                continue
+            if systems[key] not in (t.U,system[key]):
+                raise ValueError('流曜口徑不符 '+key)
+            systems[key] = system[key]
+        sample = []
+        stars = q.get('stars') or q.get('bodies')
+        if not isinstance(stars,list) or not stars:
+            raise ValueError('缺流曜星表')
+        for star in stars:
+            label = star.get('name') or star.get('star') or star.get('id')
+            if label in OUTER:
+                continue
+            name = c.FULL[ALIASES[label]]
+            if name in ('太陽','太陰','水星','金星'):
+                continue
+            row = dict(星=name,支=branch(star.get('palace') or star.get('palaceBranch')),
+                       年份=target,採樣=day.isoformat() if day else f'未標日期#{number}')
+            if star.get('palaceDegree') is not None:
+                row['宮內度'] = star['palaceDegree']
+            if name=='火星':
+                motion = star.get('motion') or ''
+                if star.get('retrograde') is True or re.fullmatch(
+                        r'伏逆|留逆|逆留|逆行?|留|停留|retrograde|stationary',motion,re.I):
+                    row['年度依據'] = '逆留'
+            sample.append(row)
+        t.transit_snapshot(dict(transit_planets=sample,target_year=target),cfg['degree_model'])
+        rows.extend(sample)
+    if not samples:
+        raise ValueError('流曜採樣不可空白')
+    mars = [r for r in rows if r['星']=='火星' and not r['採樣'].startswith('未標')]
+    for row in mars:
+        if sum(m['支']==row['支'] for m in mars)>=2:
+            row.setdefault('年度依據','跨採樣同宮')
+    return target,[r for r in rows if r['星']!='火星' or '年度依據' in r]
+
+
+def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_year=False, transits=None):
     """接受 get_qizheng_positions、通用快照或單筆鄭案，不根據姓名、時間或經度排盤。"""
     if not isinstance(raw,dict) or raw.get('盤別','個人本命')!='個人本命':
         raise ValueError('須提供單層本命物件')
@@ -184,7 +276,7 @@ def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_ye
         if mansion:
             degree = star.get('mansionDegree',star.get('degree'))
             chart.setdefault('星曜宿度',{})[name] = dict(宿=mansion.removesuffix('宿').translate(c.TRAD),度=degree)
-        if star.get('huayao'):
+        if star.get('huayao') is not None:
             tags = star['huayao']
             if not isinstance(tags,list) or not all(isinstance(x,str) for x in tags):
                 raise ValueError('huayao 須為字串陣列')
@@ -203,16 +295,29 @@ def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_ye
             if chart['落星'].get(key):
                 raise ValueError('空宮與落星衝突')
             chart['落星'][key]=[]
-    if labels:
-        chart['timeline'] = dict(chart.get('timeline',{}))
-        records = [dict(r) for r in chart['timeline'].get('natal_stars',[])]
-        chart['timeline']['natal_stars'] = records
-        for star,b,tags in labels:
-            entry = next((r for r in records if r['星']==star and r['支']==b),None)
-            if entry is None:
-                entry = dict(星=star,支=b)
-                records.append(entry)
-            entry['化曜原標'] = tags
+    if positions and (source!='zheng' or 'timeline' in chart or transits is not None):
+        timeline = dict(chart.get('timeline',{}))
+        records = {}
+        for r in timeline.get('natal_stars',[]):
+            name = r['星']
+            if name in records or positions.get(name)!=r['支']:
+                raise ValueError('本命附註重複或星位不符')
+            records[name] = dict(r)
+        for name,b in positions.items():
+            records.setdefault(name,dict(星=name,支=b)).setdefault('化曜原標',[])
+        for name,b,tags in labels:
+            if tags:
+                records[name]['化曜原標'] = tags
+        chart['timeline'] = dict(timeline,natal_stars=list(records.values()))
+    if transits is not None:
+        timeline = chart.setdefault('timeline',{})
+        if 'transit_planets' in timeline or 'transit_stars' in timeline:
+            raise ValueError('流曜重複輸入')
+        year,rows = annual_transits(transits,timeline.get('target_year'),cfg)
+        timeline.update(target_year=year,transit_planets=rows)
+    warnings = boundary_warnings(raw,chart)
+    if warnings:
+        chart['boundary_warning'] = warnings
     if motions:
         chart['遲留逆伏'] = '、'.join(filter(None,[chart.get('遲留逆伏'),*motions]))
     t.palace_geometry(branch(life) if life else None,None,positions,cfg)
@@ -229,12 +334,19 @@ def main():
     parser.add_argument('--source',choices=('generic','qizheng-mcp','zheng'),required=True)
     parser.add_argument('--config',type=json.loads)
     parser.add_argument('--use-inferred-year',action='store_true')
+    parser.add_argument('--transit-json',help='同年流曜快照，以逗號分隔路徑')
     args = parser.parse_args()
     notes = []
     try:
+        samples = None
+        if args.transit_json is not None:
+            samples = []
+            for path in args.transit_json.split(','):
+                with open(path.strip(),encoding='utf-8-sig') as f:
+                    samples.append(json.load(f,object_pairs_hook=c.unique_fields))
         chart = normalize(json.load(sys.stdin,object_pairs_hook=c.unique_fields),args.source,
-                          config=args.config,notes=notes,use_inferred_year=args.use_inferred_year)
-    except (ValueError,KeyError,TypeError,AttributeError,IndexError) as exc:
+                          transits=samples,config=args.config,notes=notes,use_inferred_year=args.use_inferred_year)
+    except (OSError,ValueError,KeyError,TypeError,AttributeError,IndexError) as exc:
         parser.error(str(exc))
     print(json.dumps(notes,ensure_ascii=False),file=sys.stderr)
     print(json.dumps(chart,ensure_ascii=False))

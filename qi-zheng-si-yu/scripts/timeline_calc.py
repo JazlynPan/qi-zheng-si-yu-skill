@@ -217,8 +217,12 @@ def transit_snapshot(inputs, degree_model=U):
         raise ValueError('transit_planets 須為單年陣列')
     span = SPANS.get(degree_model,30)
     names = '太陽 太陰 金星 木星 水星 火星 土星 羅睺 計都 紫氣 月孛'.split()
-    seen = {}
+    groups = {}
     for row in planets:
+        sample = row.get('採樣') if isinstance(row,dict) else None
+        if sample is not None and (not isinstance(sample,str) or not sample.strip()):
+            raise ValueError('流曜採樣標記無效')
+        seen = groups.setdefault(sample,{})
         if not isinstance(row,dict) or row.get('星') not in names or row['星'] in seen:
             raise ValueError('流曜須用完整星名且不得重複')
         seen[row['星']] = idx(row.get('支'))
@@ -228,8 +232,11 @@ def transit_snapshot(inputs, degree_model=U):
         if inputs.get('target_year') is not None or '年份' in row:
             if type(row.get('年份')) is not int or row['年份']!=inputs.get('target_year'):
                 raise ValueError('流曜年份須對應目標年')
-    if '羅睺' in seen and '計都' in seen and abs(seen['羅睺']-seen['計都'])!=6:
-        raise ValueError('流曜羅計不同層或不對宮')
+    if None in groups and len(groups)>1:
+        raise ValueError('流曜採樣標記不齊')
+    for seen in groups.values():
+        if '羅睺' in seen and '計都' in seen and abs(seen['羅睺']-seen['計都'])!=6:
+            raise ValueError('流曜羅計不同層或不對宮')
     return planets
 
 
@@ -291,7 +298,8 @@ def chart_timeline(chart):
             pos = ratio*row['宮幅']
             if row['宮']=='命' and c['tongxian_method']=='feigong':
                 step = min(14,int(age))
-                offset = [0,1,7,6,10,9,8,7,6,5,4,3,2,1,0][step]
+                offsets = [0,1,7,6,10,9,8,7,6,5,4,3,2,1,0]
+                offset = offsets[step]
                 b = shift(life,-offset)
                 pos = None
             else:
@@ -307,6 +315,11 @@ def chart_timeline(chart):
                 trigger = tai_sui_trigger_analyzer(tai,b,natal,
                                                    planets,{**c,'limit_year':int(age-row['入齡'])+1})
                 current['太歲'] = trigger
+                # 年度掃描以相隔一年的前點判斷是否換宮。飛宮無限度時另比實際支。
+                if pos is not None:
+                    current['跨宮'] = row['入齡']>0 and age-row['入齡']<1
+                else:
+                    current['跨宮'] = 1<=age<15 and offsets[step]!=offsets[step-1]
                 current['查詢'].extend(s['星']+'行限' for s in trigger['引動'] if s.get('星'))
             scenario['現行'] = current
             break
