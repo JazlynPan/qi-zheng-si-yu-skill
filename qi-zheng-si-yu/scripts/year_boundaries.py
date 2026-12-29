@@ -164,13 +164,24 @@ def major_rows(line, cfg, life):
     return rows
 
 
-def qualify_mars(samples):
+def qualify_mars(samples, max_step=30):
     """輸入為包含預定空點的時間序列，每一點僅有一筆火星。"""
-    def palace(row):
-        return row[1].get('火星', {}).get('palace')
+    if type(max_step) is not int or not 1 <= max_step <= 30:
+        raise ValueError('火星採樣上限須為 1–30 日')
+
+    def runs():
+        previous = None
+        for stamp, stars in samples:
+            if previous is not None:
+                if stamp <= previous:
+                    raise ValueError('火星時間序列須嚴格遞增')
+                if stamp - previous > timedelta(days=max_step):
+                    yield None, {}
+            yield stamp, stars
+            previous = stamp
 
     result = {}
-    for branch, group in groupby(samples, key=palace):
+    for branch, group in groupby(runs(), key=lambda row: row[1].get('火星', {}).get('palace')):
         run = list(group)
         if not branch:
             continue
@@ -200,7 +211,7 @@ def buffered(chart, start, end):
             stamp = datetime.combine(date.fromisoformat(sample['date']), clock, UTC)
             if limit is None or stamp <= limit:
                 chain.append((stamp, {s['name']: s for s in sample['stars']}))
-    return chain, qualify_mars(chain)
+    return chain, qualify_mars(chain, max_step=step)
 
 
 def segment_samples(chain, mars, a, b, moves):

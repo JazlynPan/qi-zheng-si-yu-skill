@@ -296,3 +296,5 @@ python scripts/chart_lookup.py --audit --chart chart.json --draft report.md --ru
 - 加 --local-ephemeris 時沿用 R80 設定，若提供箕初須完整覆蓋前後緩衝日。timeline.data_cutoff 可限制分段用的最晚採樣時刻，舊年度對照欄不受此選項限制。逆留或同宮跨樣本滿 60 日才將火星列入分段流曜。觀測點、資格與實際入段分開記錄。
 - --rule-check 以原文及盤面求值。本命查上層「條件核對」，年段查各段同名欄。specific_matches 是已符合的局部前提，method_references 只供查法。先讀受限分句、withheld_clauses 和反證，未核定的限定語不能略去。withheld 是未決，excluded 是該分支不符。未收錄項仍需全文查證。
 - 例盤金星守命且晝生，B1-10 會指出「金星入命喜夜生」須受「白日生來減半力」限縮。木金分宮，B1-09 排除。條件稽核只對應同書、同頁、同卡、同起行的完整先導引句。引用反例本身可以合理，因此「需核對引用用途」交由讀者判別。正式交稿仍照既有十二步、引文、逐項反證及配額規則執行。
+
+- 查核時一併讀 scope_notes 的獨立分句、輸出限制及原注。review_signals 是回查線索，同宮不能證明同躔。缺樣只使該流曜條件未知，即使其他條件已決定整體結果，仍須查看 trace 中的缺樣原因。

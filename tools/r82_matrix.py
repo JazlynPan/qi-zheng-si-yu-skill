@@ -59,8 +59,9 @@ def matrix():
             facts = lookup.plan(chart)
             outcome = rules.evaluate(rule, rules.context(chart,facts,segment))
             records.append(dict(規則=rule['rule_id'],類別=rule['group'],輸入=profile,
-                                判定=outcome['state'],保留=outcome['state']=='Unknown' or
-                                outcome['counter_unknown'] or outcome['pool']=='withheld' or bool(outcome['withheld_clauses']),
+                                用途=rule['pool'],判定=outcome['state'],結果池=outcome['pool'],
+                                保留=outcome['pool']=='withheld',
+                                分句限制=bool(outcome['withheld_clauses']),
                                 未知=outcome['state']=='Unknown' or outcome['counter_unknown']))
     return records
 
@@ -77,9 +78,16 @@ def report():
     for row in records:
         groups[row['類別']].append(row)
     groups['全部'] = records
-    summary = {k:dict(分母=len(v),未知=sum(r['未知'] for r in v),保留=sum(r['保留'] for r in v),
-                      停擴=stop(v)) for k,v in groups.items()}
-    return dict(彙總=summary,停擴=any(v['停擴'] for v in summary.values()),明細=records)
+    def summarize(rows):
+        return dict(分母=len(rows),未知=sum(r['未知'] for r in rows),
+                    保留=sum(r['保留'] for r in rows),
+                    含分句限制=sum(r['保留'] or r['分句限制'] for r in rows),
+                    停擴=stop(rows))
+
+    summary = {k:summarize(v) for k,v in groups.items()}
+    split = {kind:summarize([r for r in records if r['用途']==kind])
+             for kind in ('specific','method')}
+    return dict(彙總=summary,分池=split,停擴=any(v['停擴'] for v in summary.values()),明細=records)
 
 
 if __name__=='__main__':

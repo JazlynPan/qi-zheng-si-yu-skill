@@ -357,7 +357,7 @@
   {
     "rule_id": "B1-11",
     "group": "行度晝夜",
-    "version": 1,
+    "version": 2,
     "scope": "natal",
     "source": {
       "source_card_id": "362f806601e5db98",
@@ -380,9 +380,7 @@
         "計都"
       ]
     },
-    "unmodeled_qualifiers": [
-      "母親分句另核"
-    ],
+    "unmodeled_qualifiers": [],
     "counter_condition": [
       {
         "when": {
@@ -395,12 +393,17 @@
       }
     ],
     "counter_review": "local_reviewed",
-    "claim_strength": "local_trait"
+    "claim_strength": "local_trait",
+    "scope_notes": {
+      "independent_clause": [
+        "母親分句另核"
+      ]
+    }
   },
   {
     "rule_id": "B1-12",
     "group": "行度晝夜",
-    "version": 1,
+    "version": 2,
     "scope": "natal",
     "source": {
       "source_card_id": "db6723efe31ac17b",
@@ -422,9 +425,7 @@
         "計都"
       ]
     },
-    "unmodeled_qualifiers": [
-      "同段另有命宮與身宮差異"
-    ],
+    "unmodeled_qualifiers": [],
     "counter_condition": [
       {
         "when": {
@@ -437,7 +438,12 @@
       }
     ],
     "counter_review": "local_reviewed",
-    "claim_strength": "local_trait"
+    "claim_strength": "local_trait",
+    "scope_notes": {
+      "independent_clause": [
+        "同段另有命宮與身宮差異"
+      ]
+    }
   },
   {
     "rule_id": "B1-13",
@@ -516,7 +522,7 @@
   {
     "rule_id": "B1-15",
     "group": "空宮與照夾",
-    "version": 1,
+    "version": 2,
     "scope": "natal",
     "source": {
       "source_card_id": "c705ce32c7b21629",
@@ -539,11 +545,115 @@
       ]
     },
     "unmodeled_qualifiers": [
-      "羅計同躔及安命位置"
+      "同宮僅供定位，同躔及蝕神仍須另核"
     ],
     "counter_condition": [],
     "counter_review": "local_reviewed",
-    "claim_strength": "local_trait"
+    "claim_strength": "local_trait",
+    "review_signals": [
+      {
+        "label": "日月與羅計同宮候選",
+        "when": {
+          "any": [
+            {
+              "op": "same_palace",
+              "stars": [
+                "太陽",
+                "羅睺"
+              ]
+            },
+            {
+              "op": "same_palace",
+              "stars": [
+                "太陽",
+                "計都"
+              ]
+            },
+            {
+              "op": "same_palace",
+              "stars": [
+                "太陰",
+                "羅睺"
+              ]
+            },
+            {
+              "op": "same_palace",
+              "stars": [
+                "太陰",
+                "計都"
+              ]
+            }
+          ]
+        }
+      },
+      {
+        "label": "候選同宮處安命",
+        "when": {
+          "any": [
+            {
+              "all": [
+                {
+                  "op": "same_palace",
+                  "stars": [
+                    "太陽",
+                    "羅睺"
+                  ]
+                },
+                {
+                  "op": "at_life",
+                  "star": "太陽"
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "op": "same_palace",
+                  "stars": [
+                    "太陽",
+                    "計都"
+                  ]
+                },
+                {
+                  "op": "at_life",
+                  "star": "太陽"
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "op": "same_palace",
+                  "stars": [
+                    "太陰",
+                    "羅睺"
+                  ]
+                },
+                {
+                  "op": "at_life",
+                  "star": "太陰"
+                }
+              ]
+            },
+            {
+              "all": [
+                {
+                  "op": "same_palace",
+                  "stars": [
+                    "太陰",
+                    "計都"
+                  ]
+                },
+                {
+                  "op": "at_life",
+                  "star": "太陰"
+                }
+              ]
+            }
+          ]
+        }
+      }
+    ]
   },
   {
     "rule_id": "B1-16",
@@ -733,7 +843,7 @@
   {
     "rule_id": "B1-21",
     "group": "事象",
-    "version": 1,
+    "version": 2,
     "scope": "natal",
     "source": {
       "source_card_id": "17bd5c2d7a500dea",
@@ -756,17 +866,20 @@
         "水星"
       ]
     },
-    "unmodeled_qualifiers": [
-      "同段三方高強另查，勿外推考試"
-    ],
+    "unmodeled_qualifiers": [],
     "counter_condition": [],
     "counter_review": "local_reviewed",
-    "claim_strength": "local_trait"
+    "claim_strength": "local_trait",
+    "scope_notes": {
+      "output_limit": [
+        "同段三方高強另查，勿外推考試"
+      ]
+    }
   },
   {
     "rule_id": "B1-22",
     "group": "事象",
-    "version": 1,
+    "version": 2,
     "scope": "natal",
     "source": {
       "source_card_id": "930f08e82123596c",
@@ -789,12 +902,15 @@
         "金星"
       ]
     },
-    "unmodeled_qualifiers": [
-      "百六另論，壽夭不輸出"
-    ],
+    "unmodeled_qualifiers": [],
     "counter_condition": [],
     "counter_review": "local_reviewed",
-    "claim_strength": "local_trait"
+    "claim_strength": "local_trait",
+    "scope_notes": {
+      "output_limit": [
+        "百六另論，壽夭不輸出"
+      ]
+    }
   },
   {
     "rule_id": "B1-23",
@@ -832,7 +948,7 @@
   {
     "rule_id": "B1-24",
     "group": "事象",
-    "version": 1,
+    "version": 2,
     "scope": "natal",
     "source": {
       "source_card_id": "61daba22baf03726",
@@ -853,11 +969,14 @@
       "star": "木星",
       "value": "翼"
     },
-    "unmodeled_qualifiers": [
-      "原注火星升殿，家道變化另核"
-    ],
+    "unmodeled_qualifiers": [],
     "counter_condition": [],
     "counter_review": "local_reviewed",
-    "claim_strength": "local_trait"
+    "claim_strength": "local_trait",
+    "scope_notes": {
+      "source_note": [
+        "原注火星升殿，家道變化另核"
+      ]
+    }
   }
 ]

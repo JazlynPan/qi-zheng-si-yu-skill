@@ -93,7 +93,10 @@ def test_stop_threshold():
     data=pilot.report()
     assert len(data['明細'])==96
     assert data['彙總']['全部']['未知']==14
-    assert data['停擴'] and data['彙總']['全部']['保留'] > 14
+    assert data['彙總']['全部']['保留']==14
+    assert not data['停擴'] and len(data['彙總'])==7
+    assert data['彙總']['全部']['含分句限制']>14
+    assert [(r['保留'],r['分母']) for r in data['分池'].values()]==[(6,56),(8,40)]
 
 
 def test_unknown_transit_even_under_not_or_in_counter():
@@ -108,7 +111,12 @@ def test_unknown_transit_even_under_not_or_in_counter():
     for star in ['金星','水星','太陰','太陽','紫氣']:
         guard={'not':dict(atom,star=star)}
         expr={'any':[atom,guard]}
-        assert rules.check_tree(expr,ctx)[0] is None
+        assert rules.check_tree(guard,ctx)[0] is None
+        result,trace=rules.check_tree(expr,ctx)
+        assert result is True and trace[1]['result']=='Unknown' and star in trace[1]['reason']
+        assert rules.check_tree({'all':[guard,dict(atom,branch='子')]},ctx)[0] is False
+        assert rules.check_tree({'any':[guard,dict(atom,branch='子')]},ctx)[0] is None
+        assert rules.check_tree({'all':[guard,atom]},ctx)[0] is None
         assert rules.index_keys(expr)['stars']==sorted({'木星',star})
         rule=dict(rules.catalog()[0],counter_condition=[
             dict(when=guard,effect='排除',source='合成',target_clause='合成')])
@@ -182,3 +190,25 @@ def test_unrelated_time_evidence_is_separate():
     segment['conflict']=['太歲不一致']
     result=rules.assess(chart,lookup.plan(chart),segment)
     assert not any(r['scope']=='segment' for r in result['method_references'])
+
+
+@pytest.mark.parametrize('i',[10,11,20,21,23])
+def test_scope_note_is_not_missing_data(i):
+    row=check(i,*pilot.fixture(i))
+    assert row['scope_notes'] and not row['withheld_clauses']
+    assert row['notice'] and row['claim_strength']=='local_trait'
+
+
+def test_eclipse_candidates_are_not_conclusions():
+    chart,seg=pilot.fixture(14)
+    def signals():
+        row=check(14,chart,seg)
+        assert row['withheld_clauses'] and row['notice']
+        return [signal['result'] for signal in row['review_signals']]
+    assert signals()==['Unknown','Unknown']
+    chart['落星'].update(卯宮=['羅睺'],酉宮=['計都'])
+    assert signals()==[False,False]
+    chart['落星']={'子宮':['羅睺','太陽'],'午宮':['計都','太陰']}
+    assert signals()==[True,True]
+    chart['命宮']='丑宮'
+    assert signals()==[True,False]

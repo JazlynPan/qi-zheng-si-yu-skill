@@ -197,3 +197,17 @@ def test_cli_time_rules(chart):
     assert any(r['rule_id']=='B1-01' for r in out['條件核對']['excluded'])
     row=next(s for s in out['逐年引動事實表'][0]['segments'] if s.get('as_of'))
     assert row['conflict'] and len(row['條件核對']['withheld'])==8
+
+
+def test_mars_no_implicit_gap_bridge():
+    start=y.instant('2024-11-15T00:00Z')
+    def point(day, motion='順'):
+        return start+timedelta(days=day),{'火星':dict(palace='卯',motion=motion)}
+    assert not y.qualify_mars([point(0),point(66)])
+    assert not y.qualify_mars([point(i) for i in (0,20,41,60)],max_step=20)
+    assert len(y.qualify_mars([point(i) for i in (0,20,40,60)],max_step=20))==4
+    assert len(y.qualify_mars([point(0),point(66,'逆'),point(96),point(126)]))==3
+    with pytest.raises(ValueError):
+        y.qualify_mars([point(1),point(0)])
+    with pytest.raises(ValueError):
+        y.qualify_mars([],max_step=31)

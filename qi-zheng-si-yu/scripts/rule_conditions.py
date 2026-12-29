@@ -95,6 +95,8 @@ def catalog():
         if rule['counter_review'] not in ('pending','local_reviewed','book_reviewed'):
             raise ValueError('反證核驗狀態無效')
         rule['index_keys'] = index_keys(rule['requires'])
+        for signal in rule.get('review_signals',[]):
+            signal['index_keys']=index_keys(signal['when'])
         for counter in rule['counter_condition']:
             if any(not counter[k] or counter[k] not in source['quote'] for k in ('target_clause','source')):
                 raise ValueError('反證與來源不符')
@@ -160,17 +162,6 @@ def evaluate_atom(atom, ctx):
         return t.shift(positions[a],6 if op=='opposite' else 0)==positions[b]
     if op=='transit_at':
         # 此運算子只表示同一時點。年內曾經到訪不能證明同時性。
-        instant = atom['sample_id']
-        return ctx['samples'][instant][star]==atom['branch']
-    raise ValueError('不支援的條件')
-
-
-def check_tree(expr, ctx):
-    trace, gaps = [], []
-    segment = ctx['segment']
-    for atom in leaves(expr):
-        if atom['op']!='transit_at':
-            continue
         name, point = atom['star'], atom['sample_id']
         count = segment.get('coverage',{}).get('各星採樣數',{}).get(name)
         samples=ctx.get('samples',{})
@@ -179,9 +170,14 @@ def check_tree(expr, ctx):
         if (name not in segment.get('sampled_stars',[]) or type(count)!=int or count<=0 or
                 len(valid)!=count or point not in valid or segment.get('precision')!='instant'
                 or segment.get('conflict')):
-            gaps.append(name+'缺該段同時點採樣')
-    if gaps:
-        return None, sorted(set(gaps))
+            return None
+        return samples[point][name]==atom['branch']
+    raise ValueError('不支援的條件')
+
+
+def check_tree(expr, ctx):
+    list(leaves(expr))  # 先驗證完整結構，再逐葉求值並保留缺樣軌跡
+    trace = []
 
     def visit(node):
         if 'not' in node:
@@ -195,6 +191,8 @@ def check_tree(expr, ctx):
             return None if None in values else not decisive
         value=evaluate_atom(node,ctx)
         trace.append(dict(condition=node,result=UNKNOWN if value is None else value))
+        if value is None and node['op']=='transit_at':
+            trace[-1]['reason']=node['star']+'缺該段同時點採樣或覆蓋不一致'
         return value
 
     return visit(expr), trace
@@ -220,6 +218,12 @@ def evaluate(rule, ctx):
         pool='method_references'
     else:
         pool='specific_matches'
+    signals = []
+    if state is True:
+        for signal in rule.get('review_signals',[]):
+            value, checks = check_tree(signal['when'],ctx)
+            signals.append(dict(label=signal['label'], result=UNKNOWN if value is None else value,
+                                trace=checks))
     held = list(rule['unmodeled_qualifiers']) if state is True else []
     if unknown:
         held.append('關鍵反證資料不足')
@@ -227,7 +231,8 @@ def evaluate(rule, ctx):
     return dict(rule_id=rule['rule_id'],pool=pool,state=UNKNOWN if state is None else state,
                 counter_unknown=unknown,trace=trace,counters=counters,受限分句=restrictions,
                 claim_strength='local_trait' if state is True else None,
-                withheld_clauses=held,
+                withheld_clauses=held,review_signals=signals,
+                scope_notes=rule.get('scope_notes',{}) if state is True else {},
                 unmodeled_qualifiers=rule['unmodeled_qualifiers'],counter_review=rule['counter_review'],
                 notice=[WARNING,'未涵蓋同書全局破格／制化檢查'] if state is True else [])
 
