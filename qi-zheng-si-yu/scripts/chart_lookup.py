@@ -804,7 +804,7 @@ def main():
     mode=p.add_mutually_exclusive_group()
     mode.add_argument('--scan-years',nargs=2,type=int,metavar=('START','END'),
                       help='從標準輸入讀取正規化盤，逐年列事實，不排名')
-    p.add_argument('--structure',choices=['career'],help='R83 官祿試作，與 --plan 或多年分段合用')
+    p.add_argument('--structure',choices=['career','marriage','all'],help='分宮結構研究版，與 --plan 或多年分段合用')
     p.add_argument('--rule-check',action='store_true',help='B1 分句前提核對，與單年、多年分段或引文稽核合用')
     p.add_argument('--boundary-detail',action='store_true',help='另列 UTC 交節及獨立交限分段')
     p.add_argument('--local-ephemeris',action='store_true',help='單年 --plan 或多年表使用明示口徑的離線星曆')
@@ -827,11 +827,11 @@ def main():
     args=p.parse_args(argv)
     if args.structure:
         if not (args.plan or (args.scan_years and args.boundary_detail)):
-            p.error('--structure career 需 --plan 或 --scan-years 加 --boundary-detail')
+            p.error('--structure 需 --plan 或 --scan-years 加 --boundary-detail')
         if __package__:
-            from . import career_structure
+            from . import topic_structure
         else:
-            import career_structure
+            import topic_structure
     if args.rule_check:
         if not (args.plan or (args.scan_years and args.boundary_detail) or (args.audit and args.draft)):
             p.error('--rule-check 需 --plan、--scan-years 加 --boundary-detail，或 --audit 加 --draft')
@@ -864,7 +864,7 @@ def main():
             if args.rule_check:
                 result['條件核對']=rule_conditions.attach_segments(chart,facts,result['逐年引動事實表'])
             if args.structure:
-                result['事業結構']=career_structure.build(chart,facts,result['逐年引動事實表'])
+                result.update(topic_structure.build(chart,facts,result['逐年引動事實表'],args.structure))
         elif args.compare:
             if args.terms or args.evidence_id:
                 p.error('雙盤比較不與查詢混用')
@@ -895,7 +895,7 @@ def main():
                 else:
                     result['條件核對']=rule_conditions.assess(original,result)
             if args.structure:
-                result['事業結構']=career_structure.build(original,result,[result] if args.boundary_detail else [])
+                result.update(topic_structure.build(original,result,[result] if args.boundary_detail else [],args.structure))
             if args.plan:
                 terms = dict.fromkeys(term for scenario in result['timeline'].get('算表',[])
                                       for term in scenario.get('現行',{}).get('查詢',[]))

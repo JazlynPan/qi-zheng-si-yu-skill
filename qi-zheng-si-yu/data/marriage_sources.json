@@ -1,0 +1,74 @@
+{
+  "日拱": {
+    "source_card_id": "6da1882f8bc5f0bd",
+    "book": "增訂天官五星集腋",
+    "section": "",
+    "pages": "89—94頁",
+    "line": 59,
+    "quote": "一女命不宜太陽守命，或拱照加以身強",
+    "segment_sha256": "59862695b502b997e60356c5825248953078c933f32aaac7a5b1243280ec827f"
+  },
+  "日守": {
+    "source_card_id": "63c439817269f869",
+    "book": "星學綱目正傳",
+    "section": "",
+    "pages": "370—370頁",
+    "line": 9,
+    "quote": "大抵喜太陽守命，若夫星陷弱，必奪夫權",
+    "segment_sha256": "fd37b3b4c68a842738cf62ab8789b44d0263d91ad27408824e736d4caa87f35c"
+  },
+  "七宮": {
+    "source_card_id": "6ecc90ae0b6a33d6",
+    "book": "司臺曆數袖裡璇璣",
+    "section": "看命要訣",
+    "pages": "37—37頁",
+    "line": 139,
+    "quote": "一妻宮，七宮主星是也。",
+    "segment_sha256": "0d8faab4b093cfe386461966ae1a02ad040f8de59dbb6ad0d8c0155609f06110"
+  },
+  "太陰": {
+    "source_card_id": "6ecc90ae0b6a33d6",
+    "book": "五星玉鏡",
+    "section": "七夫妻",
+    "pages": "22—41頁",
+    "line": 48,
+    "quote": "妻星是太陰坐未，或在午，\n或入兄弟宮，多主因親致親",
+    "segment_sha256": "f98f5673138eebfed1e7985c744809f347da5b7d4644ce89cb96ebf7c2ef4678"
+  },
+  "金孛": {
+    "source_card_id": "78397681fc864975",
+    "book": "望斗仙經",
+    "section": "望斗仙經",
+    "pages": "5—5頁",
+    "line": 11,
+    "quote": "古法以金為妻以孛為妾",
+    "segment_sha256": "112cf681cd804a6a934334849b740ffac316548d2b658d79f05c5971940b0265"
+  },
+  "孛入妻": {
+    "source_card_id": "0151e0c578524801",
+    "book": "三辰通載",
+    "section": "月孛臨照十二宮·妻妾宮",
+    "pages": "204—205頁",
+    "line": 153,
+    "quote": "須兩三妻，妻命有此星相抵，反有偕老之期。",
+    "segment_sha256": "b681607aee6133b975bf4824e9c61f965d24e6b33bdd3eacd28169564a7b53d9"
+  },
+  "孛入夫": {
+    "source_card_id": "0151e0c578524801",
+    "book": "三辰通載",
+    "section": "月孛臨照十二宮·妻妾宮",
+    "pages": "204—205頁",
+    "line": 153,
+    "quote": "婦人月孛入夫宮，反主夫家財帛豐。",
+    "segment_sha256": "b681607aee6133b975bf4824e9c61f965d24e6b33bdd3eacd28169564a7b53d9"
+  },
+  "女命火": {
+    "source_card_id": "44efac577342672e",
+    "book": "星學綱目正傳",
+    "section": "六親賦",
+    "pages": "266—266頁",
+    "line": 9,
+    "quote": "女命以火為夫，若火遇長生之地，更遇木而生之，謂之受生，主夫顯。",
+    "segment_sha256": "618f9b032dba40b25c11c5553f700403cd1e3816a1b4794975417480529a5acf"
+  }
+}
