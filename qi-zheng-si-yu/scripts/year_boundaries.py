@@ -214,7 +214,7 @@ def buffered(chart, start, end):
     return chain, qualify_mars(chain, max_step=step)
 
 
-def segment_samples(chain, mars, a, b, moves):
+def segment_samples(chain, mars, a, b, moves, *, contact_detail=False):
     ids, events, observations = [], [], []
     runs = {}
     counts = dict.fromkeys(('火星', '木星', '土星', '羅睺', '計都', '月孛', '紫氣'), 0)
@@ -224,6 +224,9 @@ def segment_samples(chain, mars, a, b, moves):
         ids.append(iso(stamp))
         observations.append(dict(id=iso(stamp), positions={k:v['palace'] for k,v in stars.items()},
                                  mars_basis=mars.get(stamp)))
+        if contact_detail:
+            observations[-1]['sky']={name:{key:v.get(key) for key in ('ECT','motion','speed')}
+                                     for name,v in stars.items()}
         for name, star in stars.items():
             counts[name] += 1
             branch = star['palace']
@@ -238,7 +241,7 @@ def segment_samples(chain, mars, a, b, moves):
                 transits=list(routes.merge_transits(events)))
 
 
-def split_year(chart, year, local=False):
+def split_year(chart, year, local=False, *, contact_detail=False):
     cfg = t.settings(chart.get('config', {}))
     line = chart['timeline']
     mode = cfg.get('tai_sui_boundary') or t.U
@@ -312,7 +315,7 @@ def split_year(chart, year, local=False):
                     dict(層='原', 星=row['限主'], 支=place[0], 動=moves[place[0]])
                     for place, stars in chart['落星'].items()
                     if row['限主'] in stars and place[0] in moves]
-            row.update(segment_samples([] if before else chain, mars, a, b, moves))
+            row.update(segment_samples([] if before else chain, mars, a, b, moves, contact_detail=contact_detail))
             if '限主' in row:
                 row['限主四動'].extend(e for e in row['transits'] if e['星']==row['限主'] and e['動'])
             if small != UNKNOWN and not flags and not uncertain:

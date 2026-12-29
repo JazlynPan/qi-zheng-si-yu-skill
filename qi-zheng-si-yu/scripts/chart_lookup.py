@@ -804,6 +804,7 @@ def main():
     mode=p.add_mutually_exclusive_group()
     mode.add_argument('--scan-years',nargs=2,type=int,metavar=('START','END'),
                       help='從標準輸入讀取正規化盤，逐年列事實，不排名')
+    p.add_argument('--contact-windows',action='store_true',help='分段核同支、重訪與明示 ECT 同經窗，不排年')
     p.add_argument('--structure',choices=['career','marriage','wealth','all'],help='分宮結構研究版，與 --plan 或多年分段合用')
     p.add_argument('--rule-check',action='store_true',help='B1 分句前提核對，與單年、多年分段或引文稽核合用')
     p.add_argument('--boundary-detail',action='store_true',help='另列 UTC 交節及獨立交限分段')
@@ -825,6 +826,13 @@ def main():
             argv[i+1:i+2]=argv[i+1].split(':')
             break
     args=p.parse_args(argv)
+    if args.contact_windows:
+        if not args.boundary_detail or not (args.scan_years or args.plan):
+            p.error('--contact-windows 需 --boundary-detail 及 --plan 或 --scan-years')
+        if __package__:
+            from . import contact_windows
+        else:
+            import contact_windows
     if args.structure:
         if not (args.plan or (args.scan_years and args.boundary_detail)):
             p.error('--structure 需 --plan 或 --scan-years 加 --boundary-detail')
@@ -858,7 +866,9 @@ def main():
             facts=plan(dict(chart,timeline={}))
             coverage=[]
             result={'逐年引動事實表':timeline_calc.scan_years(
-                chart,*args.scan_years,local_ephemeris=args.local_ephemeris,coverage=coverage,boundary_detail=args.boundary_detail)}
+                chart,*args.scan_years,local_ephemeris=args.local_ephemeris,coverage=coverage,boundary_detail=args.boundary_detail,contact_detail=args.contact_windows)}
+            if args.contact_windows:
+                result['應期事實']=contact_windows.build(chart,facts,result['逐年引動事實表'])
             if args.local_ephemeris:
                 result.update(local_metadata(chart,coverage))
             if args.rule_check:
@@ -888,7 +898,10 @@ def main():
                 year=original.get('timeline',{}).get('target_year')
                 if type(year)!=int:
                     p.error('單年分段須明示 timeline.target_year')
-                result.update(timeline_calc.boundary_details(original,year,args.local_ephemeris))
+                result.update(timeline_calc.boundary_details(original,year,args.local_ephemeris,
+                                                              contact_detail=args.contact_windows))
+                if args.contact_windows:
+                    result['應期事實']=contact_windows.build(original,result,[result])
             if args.plan and args.rule_check:
                 if args.boundary_detail:
                     result['條件核對']=rule_conditions.attach_segments(original,result,[result])
