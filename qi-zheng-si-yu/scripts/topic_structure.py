@@ -92,6 +92,37 @@ def marriage(ctx, houses):
     return out
 
 
+def finance_site(house):
+    master=house['宮主']
+    name=house['宮名']
+    motion=master['行度']
+    watch=ps.MOTION_REVIEW if name=='財帛' else {'逆','留','留逆','伏逆'}
+    return dict(守本宮=house['宮與主同支'],歸垣=master['歸垣'],升殿=master['升殿'],
+                行度另核=(motion in watch) if motion else None,
+                依據=['財主','財主行度'] if name=='財帛' else ['田主'])
+
+
+def wealth(ctx, houses):
+    money,home=houses['財帛'],houses['田宅']
+    out=dict(依據=['田財聯查','財主','財主行度','田主','高強','宮強異說'],
+             宮強分讀={'御定五星精義':'七強之一','三辰通載':ps.ALTERNATIVE['財帛']},
+             限制=['宮位強弱與主星得地分查。兩主互到只記落點，互垣取法仍須核對。',
+                   '財主益田或反克、受制有救須另證，不以同宮、相見或行度代替。'])
+    if not money:
+        return dict(out,狀態='命宮未定',兩主互到=None)
+    fm,hm=money['宮主'],home['宮主']
+    fm_at_home=present(ctx,fm['星'],home['本宮']['支'])
+    hm_at_money=present(ctx,hm['星'],money['本宮']['支'])
+    role=next((k for k,names in hm['相對星表'].items() if fm['星'] in names),None)
+    out.update(財主入田=fm_at_home,田主入財=hm_at_money,
+               兩主互到=ps.both(fm_at_home,hm_at_money),
+               兩主位置=ps.relation(fm['落支'],hm['落支']),財主相對田主角色=role,
+               身命宮主臨財={k:present(ctx,ps.palace_lord(ctx[k]),money['本宮']['支'])
+                       for k in ('life','body')},
+               宮主分查={name:finance_site(h) for name,h in houses.items()})
+    return out
+
+
 def topic(chart,ctx,base,years,kind,names,domains,read):
     refs={k:v for k,v in ps.sources().items() if k not in ('援星','受制','行限')}
     refs.update(ps.read_sources(kind+'_sources'))
@@ -124,6 +155,8 @@ def build(chart,facts,years,selection):
     base=ps.foundation(chart,ctx)
     if selection in ('marriage','all'):
         result['夫妻結構']=topic(chart,ctx,base,years,'marriage',['夫妻'],{'婚姻'},marriage)
+    if selection in ('wealth','all'):
+        result['財田結構']=topic(chart,ctx,base,years,'wealth',['財帛','田宅'],{'財運','田宅'},wealth)
     if not result:
         raise ValueError('未知題域')
     return result
