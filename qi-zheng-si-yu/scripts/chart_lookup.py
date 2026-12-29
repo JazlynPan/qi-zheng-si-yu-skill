@@ -344,7 +344,7 @@ def check_review(tasks, decisions):
     return errors
 
 
-def check_draft(text, facts, cards, *, review=None):
+def check_draft(text, facts, cards, *, review=None, verified_sources=None):
     """只核對明標本盤的落點及就近標號的直接引文，避免把反例當成本盤。"""
     positions=dict(facts['星宮查詢'])
     lodges=facts['宿度原標']
@@ -389,6 +389,8 @@ def check_draft(text, facts, cards, *, review=None):
                     if body not in compact(''.join(lines)):
                         continue
                     found=True
+                    if verified_sources is not None:
+                        verified_sources.add((body, (cid,segment['書名'],segment['定位'],segment['起行'])))
                     if review is not None:
                         for item in quote_checks(body,segment,lines):
                             task={'稿行':no,'卡號':cid,'引句':m.group()[1:-1],
@@ -802,6 +804,8 @@ def main():
     mode=p.add_mutually_exclusive_group()
     mode.add_argument('--scan-years',nargs=2,type=int,metavar=('START','END'),
                       help='從標準輸入讀取正規化盤，逐年列事實，不排名')
+    p.add_argument('--rule-check',action='store_true',help='B1 分句前提核對，與單年、多年分段或引文稽核合用')
+    p.add_argument('--boundary-detail',action='store_true',help='另列 UTC 交節及獨立交限分段')
     p.add_argument('--local-ephemeris',action='store_true',help='單年 --plan 或多年表使用明示口徑的離線星曆')
     mode.add_argument('--compare',nargs=2,metavar=('A','B'),help='分別盤點兩份本命 JSON 並列出差異')
     p.add_argument('--delivery',action='store_true',help='另核整盤正文、文末卡號與未核步驟')
@@ -820,6 +824,15 @@ def main():
             argv[i+1:i+2]=argv[i+1].split(':')
             break
     args=p.parse_args(argv)
+    if args.rule_check:
+        if not (args.plan or (args.scan_years and args.boundary_detail) or (args.audit and args.draft)):
+            p.error('--rule-check 需 --plan、--scan-years 加 --boundary-detail，或 --audit 加 --draft')
+        if __package__:
+            from . import rule_conditions
+        else:
+            import rule_conditions
+    if args.boundary_detail and not (args.scan_years or args.plan):
+        p.error('--boundary-detail 須與 --scan-years 或 --plan 合用')
     if args.local_ephemeris and not (args.scan_years or args.plan):
         p.error('--local-ephemeris 須與 --scan-years 或 --plan 合用')
     if (args.review or args.preflight) and not args.delivery:
@@ -834,12 +847,14 @@ def main():
             if not isinstance(chart,dict) or not isinstance(chart.get('timeline'),dict):
                 p.error('多年表須輸入含 timeline 的正規化盤')
             # 先驗本命，避免把多年流曜塞入單年查核。
-            plan(dict(chart,timeline={}))
+            facts=plan(dict(chart,timeline={}))
             coverage=[]
             result={'逐年引動事實表':timeline_calc.scan_years(
-                chart,*args.scan_years,local_ephemeris=args.local_ephemeris,coverage=coverage)}
+                chart,*args.scan_years,local_ephemeris=args.local_ephemeris,coverage=coverage,boundary_detail=args.boundary_detail)}
             if args.local_ephemeris:
                 result.update(local_metadata(chart,coverage))
+            if args.rule_check:
+                result['條件核對']=rule_conditions.attach_segments(chart,facts,result['逐年引動事實表'])
         elif args.compare:
             if args.terms or args.evidence_id:
                 p.error('雙盤比較不與查詢混用')
@@ -852,12 +867,23 @@ def main():
             if args.terms or args.evidence_id:
                 p.error('盤點不與查詢混用')
             data=json.load(sys.stdin,object_pairs_hook=unique_fields)
+            original=data
             if args.local_ephemeris:
                 data,coverage=local_target(data)
             cards={}
             result=audit(data,cards) if args.audit else plan(data)
             if args.local_ephemeris:
                 result.update(local_metadata(data,coverage))
+            if args.boundary_detail:
+                year=original.get('timeline',{}).get('target_year')
+                if type(year)!=int:
+                    p.error('單年分段須明示 timeline.target_year')
+                result.update(timeline_calc.boundary_details(original,year,args.local_ephemeris))
+            if args.plan and args.rule_check:
+                if args.boundary_detail:
+                    result['條件核對']=rule_conditions.attach_segments(original,result,[result])
+                else:
+                    result['條件核對']=rule_conditions.assess(original,result)
             if args.plan:
                 terms = dict.fromkeys(term for scenario in result['timeline'].get('算表',[])
                                       for term in scenario.get('現行',{}).get('查詢',[]))
@@ -871,7 +897,10 @@ def main():
                 with open(args.draft,encoding='utf-8') as stream:
                     draft=stream.read()
                 tasks=[] if args.delivery else None
-                result.update(check_draft(draft,facts,cards,review=tasks))
+                verified_sources=set() if args.rule_check else None
+                result.update(check_draft(draft,facts,cards,review=tasks,verified_sources=verified_sources))
+                if args.rule_check:
+                    result['條件核對']=rule_conditions.assess(chart,facts,verified=verified_sources)
                 if args.delivery:
                     for key,gate in [('覆蓋',twelve_step_coverage_gate),('忠實度',chart_fact_faithfulness_gate)]:
                         result[key] = gate.check(chart,draft,facts)

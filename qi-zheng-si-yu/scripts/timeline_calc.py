@@ -343,7 +343,15 @@ def chart_timeline(chart):
     return result
 
 
-def scan_years(chart, start_year, end_year, *, local_ephemeris=False, coverage=None):
+def boundary_details(chart, year, local_ephemeris=False):
+    if __package__:
+        from .year_boundaries import split_year
+    else:
+        from year_boundaries import split_year
+    return split_year(chart, year, local_ephemeris)
+
+
+def scan_years(chart, start_year, end_year, *, local_ephemeris=False, coverage=None, boundary_detail=False):
     """按公曆年差列事實，年界未校。不同度制與童限基數分列，無排名。"""
     if __package__:
         from . import evidence_routes as routes
@@ -351,6 +359,7 @@ def scan_years(chart, start_year, end_year, *, local_ephemeris=False, coverage=N
         import evidence_routes as routes
     if type(start_year)!=int or type(end_year)!=int or not 1<=start_year<=end_year<=9999:
         raise ValueError('須提供遞增的整年區間')
+    original = chart
     if local_ephemeris:
         if __package__:
             from .local_ephemeris import integrate
@@ -416,5 +425,7 @@ def scan_years(chart, start_year, end_year, *, local_ephemeris=False, coverage=N
                        流曜=moving)
             if '優先警示' in current:
                 row['交界事實'] = current['優先警示']
+        if boundary_detail:
+            item.update(boundary_details(original, year, local_ephemeris))
         result.append(item)
     return result

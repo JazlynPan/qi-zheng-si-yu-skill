@@ -51,7 +51,7 @@ def _settings(*sources):
     for source in sources:
         if not isinstance(source,dict):
             raise ValueError('流派設定須為物件')
-        for key in [*t.KEYS, 'local_ephemeris']:
+        for key in [*t.KEYS, 'local_ephemeris', 'event_timezone', 'birth_timezone', 'tai_sui_boundary']:
             first,*more = key.split('_')
             for label in (key,first+''.join(w.title() for w in more)):
                 value = source.get(label)

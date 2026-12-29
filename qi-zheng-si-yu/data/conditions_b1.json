@@ -1,0 +1,863 @@
+[
+  {
+    "rule_id": "B1-01",
+    "group": "宮位",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "8dd5c1012e6d50e1",
+      "book": "望斗仙經",
+      "pages": "34—34頁",
+      "section": "心授玉衡賦",
+      "line": 11,
+      "quote": "木星守命，端正清閒。",
+      "segment_sha256": "1dbea46c004822927dae96e2aef4b766a9ebfedef9309732c5a843600d88fb36"
+    },
+    "event_domain": [
+      "命宮"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_life",
+      "star": "木星"
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-02",
+    "group": "宮位",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "9cbc42f958661441",
+      "book": "星平總會命海",
+      "pages": "132—132頁",
+      "section": "心授玉衡·火星守命",
+      "line": 11,
+      "quote": "火星守命，交友反目無情，為人帶性，不伏人虧。",
+      "segment_sha256": "09feb5229b98f1430a99c1ed815029f0e73faeb9df0b8a4293ea6f2d176be809"
+    },
+    "event_domain": [
+      "命宮",
+      "人際"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_life",
+      "star": "火星"
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-03",
+    "group": "宮位",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "ffce00190024e969",
+      "book": "星平總會命海",
+      "pages": "129—129頁",
+      "section": "吊衝五星·孛守命",
+      "line": 11,
+      "quote": "孛星若也守命宮，不可逢之便說兇。",
+      "segment_sha256": "617fccef1fde3d2e566ba5fa68795a5b5aff69d39c69b0552f6e84ca4878b856"
+    },
+    "event_domain": [
+      "命宮"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_life",
+      "star": "月孛"
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-04",
+    "group": "宮位",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "908ac128d43af973",
+      "book": "星平總會命海",
+      "pages": "132—132頁",
+      "section": "心授玉衡·太陰守命",
+      "line": 11,
+      "quote": "太陰守命，夜裡光輝，男主清閒享福，女主不出閨門。如值難星，福減一半。",
+      "segment_sha256": "39631a44f32f169dd3bacc34309b4ff37606e53a2589d2caa3cd9d9ca468a229"
+    },
+    "event_domain": [
+      "命宮"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "at_life",
+          "star": "太陰"
+        },
+        {
+          "op": "day_night",
+          "value": "夜"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "難星及原文分人論述"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-05",
+    "group": "恩星",
+    "version": 1,
+    "scope": "segment",
+    "source": {
+      "source_card_id": "bd93deadddfa6a92",
+      "book": "渾天寶鑑",
+      "pages": "76—76頁",
+      "section": "篇末行度限法",
+      "line": 11,
+      "quote": "子丑二宮，以火羅為恩星",
+      "segment_sha256": "8e1a8f60f6e7dbc8b6df4a45245d07a56b91848f9d61ff728961dc6ed429be38"
+    },
+    "event_domain": [
+      "行限",
+      "恩星"
+    ],
+    "pool": "method",
+    "requires": {
+      "any": [
+        {
+          "op": "major_is",
+          "branch": "子"
+        },
+        {
+          "op": "major_is",
+          "branch": "丑"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "篇末行度限法的宮位取法，僅檢索對照"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-06",
+    "group": "恩星",
+    "version": 1,
+    "scope": "segment",
+    "source": {
+      "source_card_id": "bd93deadddfa6a92",
+      "book": "渾天寶鑑",
+      "pages": "76—76頁",
+      "section": "篇末行度限法",
+      "line": 11,
+      "quote": "寅亥二宮，以水孛為恩星",
+      "segment_sha256": "8e1a8f60f6e7dbc8b6df4a45245d07a56b91848f9d61ff728961dc6ed429be38"
+    },
+    "event_domain": [
+      "行限",
+      "恩星"
+    ],
+    "pool": "method",
+    "requires": {
+      "any": [
+        {
+          "op": "major_is",
+          "branch": "寅"
+        },
+        {
+          "op": "major_is",
+          "branch": "亥"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "篇末行度限法的宮位取法，僅檢索對照"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-07",
+    "group": "恩星",
+    "version": 1,
+    "scope": "segment",
+    "source": {
+      "source_card_id": "bd93deadddfa6a92",
+      "book": "渾天寶鑑",
+      "pages": "76—76頁",
+      "section": "篇末行度限法",
+      "line": 11,
+      "quote": "卯戌二宮，以木炁為恩星",
+      "segment_sha256": "8e1a8f60f6e7dbc8b6df4a45245d07a56b91848f9d61ff728961dc6ed429be38"
+    },
+    "event_domain": [
+      "行限",
+      "恩星"
+    ],
+    "pool": "method",
+    "requires": {
+      "any": [
+        {
+          "op": "major_is",
+          "branch": "卯"
+        },
+        {
+          "op": "major_is",
+          "branch": "戌"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "篇末行度限法的宮位取法，僅檢索對照"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-08",
+    "group": "恩星",
+    "version": 1,
+    "scope": "segment",
+    "source": {
+      "source_card_id": "bd93deadddfa6a92",
+      "book": "渾天寶鑑",
+      "pages": "76—76頁",
+      "section": "篇末行度限法",
+      "line": 11,
+      "quote": "辰酉二宮，以土計為恩星",
+      "segment_sha256": "8e1a8f60f6e7dbc8b6df4a45245d07a56b91848f9d61ff728961dc6ed429be38"
+    },
+    "event_domain": [
+      "行限",
+      "恩星"
+    ],
+    "pool": "method",
+    "requires": {
+      "any": [
+        {
+          "op": "major_is",
+          "branch": "辰"
+        },
+        {
+          "op": "major_is",
+          "branch": "酉"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "篇末行度限法的宮位取法，僅檢索對照"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-09",
+    "group": "行度晝夜",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "1b01c51f086eb0c7",
+      "book": "三辰通載",
+      "pages": "103—104頁",
+      "section": "木星同宮",
+      "line": 11,
+      "quote": "木金同宮皆順行，主文藝過人，早發祿，有聲名，入度淺，兩府之命。",
+      "segment_sha256": "adcabaf72a4ed10cb74bf99fee072da921e0f125fe48c5ca5ba31362e5ee382a"
+    },
+    "event_domain": [
+      "才藝",
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "same_palace",
+          "stars": [
+            "木星",
+            "金星"
+          ]
+        },
+        {
+          "op": "motion_is",
+          "star": "木星",
+          "value": "順"
+        },
+        {
+          "op": "motion_is",
+          "star": "金星",
+          "value": "順"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "入度淺"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-10",
+    "group": "行度晝夜",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "d680ad1317877b63",
+      "book": "星學綱目正傳",
+      "pages": "243—243頁",
+      "section": "各宮守照歌身命宮",
+      "line": 9,
+      "quote": "金星入命喜夜生，白日生來減半力。",
+      "segment_sha256": "16b23cd2dc887d10aca323fad34b6835b94f969ede853a3ab7c4d805d513b7e4"
+    },
+    "event_domain": [
+      "命宮"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_life",
+      "star": "金星"
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [
+      {
+        "when": {
+          "op": "day_night",
+          "value": "晝"
+        },
+        "target_clause": "金星入命喜夜生",
+        "effect": "限縮",
+        "source": "白日生來減半力"
+      }
+    ],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-11",
+    "group": "行度晝夜",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "362f806601e5db98",
+      "book": "三辰通載",
+      "pages": "83—85頁",
+      "section": "太陰同宮",
+      "line": 11,
+      "quote": "月計同宮，夜生招獄訟，日生猶可，不宜母。",
+      "segment_sha256": "773a224dc85e1c4ced3c5a24847a3508fb4a9d8835970b00839dc7fd01074618"
+    },
+    "event_domain": [
+      "訴訟",
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "same_palace",
+      "stars": [
+        "太陰",
+        "計都"
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "母親分句另核"
+    ],
+    "counter_condition": [
+      {
+        "when": {
+          "op": "day_night",
+          "value": "晝"
+        },
+        "target_clause": "夜生招獄訟",
+        "effect": "限縮",
+        "source": "日生猶可"
+      }
+    ],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-12",
+    "group": "行度晝夜",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "db6723efe31ac17b",
+      "book": "三辰通載",
+      "pages": "187—188頁",
+      "section": "紫氣同宮",
+      "line": 11,
+      "quote": "氣計同宮，夜照主足文學。晝生多招兇險，成敗克害事多。",
+      "segment_sha256": "0a155a6d02bf8be26ebfa2e10210244d8ad5f90b7549f4641f750da41d1a33c9"
+    },
+    "event_domain": [
+      "才藝"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "same_palace",
+      "stars": [
+        "紫氣",
+        "計都"
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "同段另有命宮與身宮差異"
+    ],
+    "counter_condition": [
+      {
+        "when": {
+          "op": "day_night",
+          "value": "晝"
+        },
+        "target_clause": "夜照主足文學",
+        "effect": "排除",
+        "source": "晝生多招兇險，成敗克害事多"
+      }
+    ],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-13",
+    "group": "空宮與照夾",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "1f0b81dda515d7d2",
+      "book": "三辰通載",
+      "pages": "17—17頁",
+      "section": "論命宮主星",
+      "line": 11,
+      "quote": "本位無星理對宮，縱橫三合理皆同。若無一宿推宮主，宮主星同斷吉凶。",
+      "segment_sha256": "8118a25f6385d40bebb08c9453fafa0eae71726e13e0739127a3bb41d58d181d"
+    },
+    "event_domain": [
+      "空宮"
+    ],
+    "pool": "method",
+    "requires": {
+      "op": "empty_house",
+      "offset": 0
+    },
+    "unmodeled_qualifiers": [
+      "另核宮主旺廟與留逆"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-14",
+    "group": "空宮與照夾",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "aacda8a9f001b4e1",
+      "book": "御定五星精義",
+      "pages": "81頁",
+      "section": "通元賦：四正無星，未為兇斷",
+      "line": 9,
+      "quote": "四正無星，未為兇斷。注：命宮及妻妾田宅官祿宮，雖無星照，再當看身命主星。",
+      "segment_sha256": "0c4f640c6a0c71a660141385d4e8c7766fd6f73e8f1c983c08f223ceb9f7d051"
+    },
+    "event_domain": [
+      "空宮"
+    ],
+    "pool": "method",
+    "requires": {
+      "all": [
+        {
+          "op": "empty_house",
+          "offset": 0
+        },
+        {
+          "op": "empty_house",
+          "offset": 3
+        },
+        {
+          "op": "empty_house",
+          "offset": 6
+        },
+        {
+          "op": "empty_house",
+          "offset": 9
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "須續查身命主星及照會"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-15",
+    "group": "空宮與照夾",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "c705ce32c7b21629",
+      "book": "三辰通載",
+      "pages": "283—284頁",
+      "section": "羅計同宮是蝕神，此好處遭傷之格",
+      "line": 7,
+      "quote": "日月對照，不好與羅計同躔，則為蝕神，最怕安命於上也。",
+      "segment_sha256": "5d29f0f4813166d79d2b36469ee513a4ca5d0741496ebd04bc4e7fac2ea37ee0"
+    },
+    "event_domain": [
+      "對照"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "opposite",
+      "stars": [
+        "太陽",
+        "太陰"
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "羅計同躔及安命位置"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-16",
+    "group": "空宮與照夾",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "69747867bbef22b3",
+      "book": "張果星宗",
+      "pages": "269—270頁",
+      "section": "",
+      "line": 11,
+      "quote": "日月夾命宮令星居田宅，若令星又是本命納音星最吉",
+      "segment_sha256": "4358d670749c09d8379ec41d06d4f824d29b8cab25a61fb13c48cb81298d3263"
+    },
+    "event_domain": [
+      "田宅"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "flank_life",
+      "stars": [
+        "太陽",
+        "太陰"
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "令星居田宅",
+      "納音星"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-17",
+    "group": "太歲與限宮",
+    "version": 1,
+    "scope": "segment",
+    "source": {
+      "source_card_id": "42c3b5e4d35cd3f7",
+      "book": "御定五星精義",
+      "pages": "51—56頁",
+      "section": "星盤集論",
+      "line": 11,
+      "quote": "一行限看太歲刑衝壓逼，遇貴星則吉，遇煞星則兇。如限在卯宮，太歲在子\n宮，謂之刑；在酉謂之衝；在寅謂之逼；在辰謂之壓。",
+      "segment_sha256": "f98353fcfdc8b6c10caad1a27345ed621eb171a9c28a2fe99258704939d0983d"
+    },
+    "event_domain": [
+      "行限",
+      "刑"
+    ],
+    "pool": "method",
+    "requires": {
+      "all": [
+        {
+          "op": "major_is",
+          "branch": "卯"
+        },
+        {
+          "op": "tai_is",
+          "branch": "子"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "貴星與煞星另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-18",
+    "group": "太歲與限宮",
+    "version": 1,
+    "scope": "segment",
+    "source": {
+      "source_card_id": "42c3b5e4d35cd3f7",
+      "book": "御定五星精義",
+      "pages": "51—56頁",
+      "section": "星盤集論",
+      "line": 11,
+      "quote": "一行限看太歲刑衝壓逼，遇貴星則吉，遇煞星則兇。如限在卯宮，太歲在子\n宮，謂之刑；在酉謂之衝；在寅謂之逼；在辰謂之壓。",
+      "segment_sha256": "f98353fcfdc8b6c10caad1a27345ed621eb171a9c28a2fe99258704939d0983d"
+    },
+    "event_domain": [
+      "行限",
+      "衝"
+    ],
+    "pool": "method",
+    "requires": {
+      "all": [
+        {
+          "op": "major_is",
+          "branch": "卯"
+        },
+        {
+          "op": "tai_is",
+          "branch": "酉"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "貴星與煞星另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-19",
+    "group": "太歲與限宮",
+    "version": 1,
+    "scope": "segment",
+    "source": {
+      "source_card_id": "42c3b5e4d35cd3f7",
+      "book": "御定五星精義",
+      "pages": "51—56頁",
+      "section": "星盤集論",
+      "line": 11,
+      "quote": "一行限看太歲刑衝壓逼，遇貴星則吉，遇煞星則兇。如限在卯宮，太歲在子\n宮，謂之刑；在酉謂之衝；在寅謂之逼；在辰謂之壓。",
+      "segment_sha256": "f98353fcfdc8b6c10caad1a27345ed621eb171a9c28a2fe99258704939d0983d"
+    },
+    "event_domain": [
+      "行限",
+      "逼"
+    ],
+    "pool": "method",
+    "requires": {
+      "all": [
+        {
+          "op": "major_is",
+          "branch": "卯"
+        },
+        {
+          "op": "tai_is",
+          "branch": "寅"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "貴星與煞星另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-20",
+    "group": "太歲與限宮",
+    "version": 1,
+    "scope": "segment",
+    "source": {
+      "source_card_id": "42c3b5e4d35cd3f7",
+      "book": "御定五星精義",
+      "pages": "51—56頁",
+      "section": "星盤集論",
+      "line": 11,
+      "quote": "一行限看太歲刑衝壓逼，遇貴星則吉，遇煞星則兇。如限在卯宮，太歲在子\n宮，謂之刑；在酉謂之衝；在寅謂之逼；在辰謂之壓。",
+      "segment_sha256": "f98353fcfdc8b6c10caad1a27345ed621eb171a9c28a2fe99258704939d0983d"
+    },
+    "event_domain": [
+      "行限",
+      "壓"
+    ],
+    "pool": "method",
+    "requires": {
+      "all": [
+        {
+          "op": "major_is",
+          "branch": "卯"
+        },
+        {
+          "op": "tai_is",
+          "branch": "辰"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "貴星與煞星另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-21",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "17bd5c2d7a500dea",
+      "book": "三辰通載",
+      "pages": "103—104頁",
+      "section": "木星同宮",
+      "line": 11,
+      "quote": "木水同宮，聰明有文，好修合，是主大貴，有貴子。",
+      "segment_sha256": "da76bd035295f07b1981274a42bce7e9ba756ab90a33ae125657457c931b2845"
+    },
+    "event_domain": [
+      "才藝",
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "same_palace",
+      "stars": [
+        "木星",
+        "水星"
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "同段三方高強另查，勿外推考試"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-22",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "930f08e82123596c",
+      "book": "三辰通載",
+      "pages": "171—172頁",
+      "section": "水星同宮",
+      "line": 11,
+      "quote": "水金同宮，主食妻祿富貴，少年榮顯足壽。",
+      "segment_sha256": "c943080ed0144634f572de96e2f0a63300354383283521f8a113fc62ed02ece7"
+    },
+    "event_domain": [
+      "婚姻",
+      "財運"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "same_palace",
+      "stars": [
+        "水星",
+        "金星"
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "百六另論，壽夭不輸出"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-23",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "c3cfe5d3e5728662",
+      "book": "三辰通載",
+      "pages": "201—201頁",
+      "section": "月孛同宮",
+      "line": 11,
+      "quote": "孛木同宮，宜官不宜才藝，天壽為悖逆之徒。",
+      "segment_sha256": "8276839a58a1ee7d5f31caa2b2e6e999d42897147c1ab67f28a2747915d291e5"
+    },
+    "event_domain": [
+      "事業",
+      "才藝"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "same_palace",
+      "stars": [
+        "月孛",
+        "木星"
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "天壽底本疑字與四正強星"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  },
+  {
+    "rule_id": "B1-24",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "61daba22baf03726",
+      "book": "星平總會命海",
+      "pages": "207—207頁",
+      "section": "星曜躔翼宿歌斷",
+      "line": 15,
+      "quote": "木躔翼宿號天才，金玉豐登似土堆。進益生財家道盛，滿堂金玉自天來。原注：翼火蛇，火星升殿。",
+      "segment_sha256": "402e29afc15ac710db71deac164544e49782c94014890436bde90848b638caff"
+    },
+    "event_domain": [
+      "財運",
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "lodge_is",
+      "star": "木星",
+      "value": "翼"
+    },
+    "unmodeled_qualifiers": [
+      "原注火星升殿，家道變化另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait"
+  }
+]

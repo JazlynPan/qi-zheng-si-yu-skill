@@ -253,3 +253,46 @@ python scripts/chart_lookup.py --scan-years 2025 2034 --local-ephemeris < normal
 - ji_ect_by_date 留空時不算紫氣，一旦填入，必須附來源並涵蓋全部實際採樣日，包含各年末日。
 - 同星同宮離開後歸返，仍只計一次。請讀「採樣區段」取得每段首末採樣日，多段時「採樣範圍」留空。未見離宮樣本不代表整段確定停駐。
 - 執行時支援 astronomy-engine 正式版 >=2.1.19 且 <3。前述雜湊安裝命令仍固定使用已驗證的 2.1.19。
+
+### R82 審查分支的選配查核
+
+從 Skill 根目錄執行。輸入為已確認的個人本命 JSON。年界分段需安裝選配的 astronomy-engine，單獨做本命條件查核可離線執行。
+
+```sh
+python scripts/chart_lookup.py --plan --rule-check < chart.json
+python scripts/chart_lookup.py --plan --boundary-detail --rule-check < chart.json
+python scripts/chart_lookup.py --scan-years 2024:2026 --boundary-detail --local-ephemeris --rule-check < chart.json
+python scripts/chart_lookup.py --audit --chart chart.json --draft report.md --rule-check < citations.json
+```
+
+單年分段須填 timeline.target_year。下列為合成輸入，可直接用於第二條命令。
+
+```json
+{
+  "盤別":"個人本命",
+  "命宮":"子宮",
+  "年支":"午",
+  "落星":{"子宮":["金星"],"寅宮":["木星"]},
+  "晝夜":"晝",
+  "timeline":{
+    "birth_year":1990,
+    "birth_instant":"1990-06-15T08:30:00+08:00",
+    "target_year":2025,
+    "xiaoxian_source":"合成驗收指定按生日交接"
+  },
+  "config":{
+    "event_timezone":"Pacific/Honolulu",
+    "birth_timezone":"Asia/Taipei",
+    "tai_sui_boundary":"unspecified",
+    "xiaoxian_start":"ming",
+    "xiaoxian_handover":"birthday"
+  }
+}
+```
+
+- 關閉分段時沿用公曆近似。開啟後原年表只供比對，查時點讀 segments。每段含起不含迄。太歲可指定 civil 或 lichun，未定時只在元旦至立春前分列。立春是全球同一 UTC 瞬間。事件時區未定時，兩個年界前後各 14 小時標 uncertain。timeline.as_of 可指定帶時區瞬間，比較原標太歲支。時區、時刻及來源應先核實。
+- 生日交接須明列出生偏移或 Z、出生地 IANA 時區、小限起點與依據。明選 lichun 並填依據才讓小限隨立春交接。未定或缺件留 unresolved。飛宮及日期不完整的交限表尚待支援。
+- 大限僅接明示的洞微度數等分交限表。config 要有 limit_year_boundary=external、limit_system=dongwei_100_5、tongxian_method=degree_split、degree_model 與 tongxian_base。timeline.major_intervals 陣列每項提供 start_utc、end_utc、source、degree_model、tongxian_base、index（命宮起算 0–11）及 branch（地支）。資料須依宮序連續。查詢超出已列範圍時該段保留未決。
+- 加 --local-ephemeris 時沿用 R80 設定，若提供箕初須完整覆蓋前後緩衝日。timeline.data_cutoff 可限制分段用的最晚採樣時刻，舊年度對照欄不受此選項限制。逆留或同宮跨樣本滿 60 日才將火星列入分段流曜。觀測點、資格與實際入段分開記錄。
+- --rule-check 以原文及盤面求值。本命查上層「條件核對」，年段查各段同名欄。specific_matches 是已符合的局部前提，method_references 只供查法。先讀受限分句、withheld_clauses 和反證，未核定的限定語不能略去。withheld 是未決，excluded 是該分支不符。未收錄項仍需全文查證。
+- 例盤金星守命且晝生，B1-10 會指出「金星入命喜夜生」須受「白日生來減半力」限縮。木金分宮，B1-09 排除。條件稽核只對應同書、同頁、同卡、同起行的完整先導引句。引用反例本身可以合理，因此「需核對引用用途」交由讀者判別。正式交稿仍照既有十二步、引文、逐項反證及配額規則執行。

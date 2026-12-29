@@ -37,6 +37,39 @@ def delta(after,before):
     return (after-before+180)%360-180
 
 
+def lichun_utc(year):
+    """立春為太陽地心視黃經通過 315° 的瞬間。"""
+    if type(year) is not int or not 1 <= year < 9999:
+        raise ValueError('立春年份超出範圍')
+    return _lichun(year, engine(), version('astronomy-engine'))
+
+
+@lru_cache(maxsize=256)
+def _lichun(year, a, release):
+    start = a.Time.Make(year, 2, 1, 0, 0, 0)
+    # 逐日查核搜尋窗內單調遞增且只跨一次 315°。
+    angles = [delta(a.SunPosition(start.AddDays(i)).elon, 315) for i in range(8)]
+    if not (angles[0] <= 0 < angles[-1] and all(x < y for x, y in zip(angles, angles[1:]))):
+        raise ValueError('立春搜尋窗未找到唯一順向交點')
+    point = a.SearchSunLongitude(315.0, start, 7.0)
+    if point is None or not 0 <= point.ut - start.ut < 7:
+        raise ValueError('立春求解失敗或超出搜尋窗')
+    residual = delta(a.SunPosition(point).elon, 315)
+    if not math.isfinite(residual) or abs(residual) > 1e-5:
+        raise ValueError('立春黃經殘差超限')
+    return point.Utc().replace(tzinfo=dt.timezone.utc), residual, release
+
+
+def utc_clock(value):
+    if not isinstance(value, str):
+        raise ValueError('UTC 時刻須為字串')
+    match = re.fullmatch(r'(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d{1,6}))?)?', value)
+    if not match:
+        raise ValueError('utc_time 僅填 UTC 鐘面時間')
+    h, m, sec, frac = match.groups()
+    return dt.time(int(h), int(m), int(sec or 0), int((frac or '').ljust(6, '0')))
+
+
 def longitude(a, time, name):
     if name=='太陽':
         return a.SunPosition(time).elon
@@ -118,7 +151,7 @@ def annual_sample(day,cfg):
     opts=cfg['local_ephemeris']
     if (cfg.get('coord_system'),cfg.get('degree_model'),cfg.get('xiu_system'))!=('ECT','uniform_30','回歸今宿'):
         raise ValueError('本地落宮僅支援明示 ECT 回歸今宿平分制')
-    snap=snapshot(day+'T'+opts['utc_time']+'Z',opts.get('station_deg_per_day'),annual=True)
+    snap=snapshot(day+'T'+utc_clock(opts['utc_time']).isoformat()+'Z',opts.get('station_deg_per_day'),annual=True)
     points=snap['四餘參考']
     values={k:v['黃經'] for k,v in snap['七政'].items()}
     direction=cfg.get('node_convention',t.U)
@@ -168,7 +201,7 @@ def brackets(samples):
     return events
 
 
-def integrate(chart,start,end):
+def integrate(chart,start,end, *, sample_window=None):
     """每年分開篩選，僅交付已選定算法的流曜。"""
     if __package__:
         from .chart_import import annual_transits
@@ -185,12 +218,7 @@ def integrate(chart,start,end):
         raise ValueError('年度或採樣步長無效')
     if not isinstance(opts['utc_time'],str) or not isinstance(opts.get('ji_ect_by_date',{}),dict):
         raise ValueError('UTC 時刻須為字串，箕初須按日期提供')
-    clock=re.fullmatch(r'(\d{1,2}):(\d{1,2})(?::(\d{1,2})(?:\.(\d{1,6}))?)?',opts['utc_time'])
-    if not clock:
-        raise ValueError('utc_time 僅填 UTC 鐘面時間')
-    h,m,sec,frac=clock.groups()
-    stamp=dt.time(int(h),int(m),int(sec or 0),int((frac or '').ljust(6,'0')))
-    opts=dict(opts,utc_time=stamp.isoformat())
+    opts=dict(opts,utc_time=utc_clock(opts['utc_time']).isoformat())
     cfg=dict(cfg,local_ephemeris=opts)
     if cfg['node_convention']==t.U and opts.get('node_mode',t.U) in ('mean','true'):
         opts['node_mode']=t.U
@@ -202,13 +230,15 @@ def integrate(chart,start,end):
     line.pop('target_year',None)
     rows=[]
     coverage=[]
-    birth=line.get('birth_year')
+    birth=line.get('birth_year') if sample_window is None else None
     if type(birth)==int and end<birth:
         raise ValueError('掃描區間早於出生年')
     for year in range(max(start,birth) if type(birth)==int else start,end+1):
         first=dt.date(year,1,1)
         days=(dt.date(year+1,1,1)-first).days
         dates=[(first+dt.timedelta(days=i)).isoformat() for i in sorted(set(range(0,days,step))|{days-1})]
+        if sample_window is not None:
+            dates = [day for day in dates if sample_window[0] <= dt.date.fromisoformat(day) <= sample_window[1]]
         anchors=opts.get('ji_ect_by_date')
         if anchors:
             missing=[day for day in dates if anchors.get(day) is None]
@@ -220,8 +250,9 @@ def integrate(chart,start,end):
             notes.append(f'略過出生前年份 {start}–{birth-1}')
         if cfg['node_convention']==t.U:
             notes.append('羅計方向未指定，未接入流年羅計，請核對本命與流年方向（相差可達 180°）')
-        _,filtered=annual_transits(samples,year,cfg,notes=notes)
-        rows.extend(filtered)
+        if sample_window is None:
+            _,filtered=annual_transits(samples,year,cfg,notes=notes)
+            rows.extend(filtered)
         coverage.append(dict(年份=year,採樣備註=notes,採樣數=len(samples),原始採樣=samples,變化括區=brackets(samples),
                              各星採樣數={name:sum(any(r['name']==name for r in s['stars']) for s in samples)
                                        for name in ('火星','木星','土星','羅睺','計都','月孛','紫氣')}))
