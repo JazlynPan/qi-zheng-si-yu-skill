@@ -71,11 +71,19 @@ def dependencies(rule):
     keys = {'motion_is':'遲留逆伏','day_night':'晝夜',
             'lodge_is':'星曜宿度','major_is':'major_limit'}
     trees = [rule['requires']] + [x['when'] for x in rule['counter_condition']+rule.get('review_signals',[])]
-    return {keys[a['op']] for tree in trees for a in rules.leaves(tree) if a['op'] in keys}
+    extra = {'life_is':{'命宮'},'gender_is':{'natal_gender'},'season_at_house':{'season_rule','solar_month_branch','命宮','落星'},
+             'season_is_nayin':{'season_rule','solar_month_branch','年干','年支'},'tai_is':{'tai_sui_branch'},
+             'transit_at':{'coverage','sampled_stars','observations','transit_sample_ids'},
+             'at_house':{'命宮','落星'},'empty_house':{'命宮','落星'},'at_life':{'命宮','落星'},
+             'flank_life':{'命宮','落星'},'same_palace':{'落星'},'opposite':{'落星'}}
+    if rule.get('transit_review'):
+        trees.append({'op':'transit_at','star':rule['transit_review']['star']})
+    return set().union(*(extra[a['op']] if a['op'] in extra else {keys[a['op']]}
+                         for tree in trees for a in rules.leaves(tree)))
 
 
 def matrix():
-    catalog = rules.catalog()
+    catalog = [r for r in rules.catalog() if r['rule_id'].startswith('B1-')]
     assert [r['rule_id'] for r in catalog] == [f'B1-{i:02}' for i in range(1,25)]
     records = []
     for i, rule in enumerate(catalog):
@@ -138,11 +146,11 @@ def report():
              for kind in ('specific','method')}
     distinct = {k:summarize([r for r in rows if r['獨立配置']]) for k,rows in groups.items()}
     negatives = {}
-    for i,rule in enumerate(rules.catalog()):
+    for i,rule in enumerate(r for r in rules.catalog() if r['rule_id'].startswith('B1-')):
         chart, segment = negative_fixture(i)
         ctx = rules.context(chart,lookup.plan(chart),segment)
         negatives[rule['rule_id']] = rules.evaluate(rule,ctx)['pool']
-    depth = modeling_depth(rules.catalog())
+    depth = modeling_depth([r for r in rules.catalog() if r['rule_id'].startswith('B1-')])
     blocked = any(v['停擴'] for v in summary.values())
     return dict(彙總=summary,依賴去重=distinct,去重超線類別=[k for k,v in distinct.items() if v['停擴']],分池=split,可求值停擴=blocked,建模深度=depth,
                 反例另測=negatives,停擴=blocked or depth['停擴'] or any(

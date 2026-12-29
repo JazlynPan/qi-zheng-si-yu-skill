@@ -196,7 +196,9 @@ def test_cli_time_rules(chart):
     # 木星在寅而命宮在子，不能引用「木星守命」。
     assert any(r['rule_id']=='B1-01' for r in out['條件核對']['excluded'])
     row=next(s for s in out['逐年引動事實表'][0]['segments'] if s.get('as_of'))
-    assert row['conflict'] and len(row['條件核對']['withheld'])==8
+    assert row['conflict']
+    held=[v['rule_id'] for v in row['條件核對']['withheld']]
+    assert held==[f'B1-{n:02}' for n in (5,6,7,8,17,18,19,20)]+[f'B2-{n}' for n in range(91,97)]
 
 
 def test_mars_no_implicit_gap_bridge():

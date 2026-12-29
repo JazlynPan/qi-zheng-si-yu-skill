@@ -1,0 +1,189 @@
+{
+  "version": 1,
+  "chart": {
+    "盤別": "個人本命",
+    "命宮": "巳宮",
+    "晝夜": "晝",
+    "落星": {
+      "寅宮": [
+        "金星"
+      ],
+      "巳宮": [
+        "火星"
+      ]
+    }
+  },
+  "sections": [
+    {
+      "topic": "田宅",
+      "segment": {},
+      "matches": [
+        {
+          "id": "B2-26",
+          "source": {
+            "source_card_id": "c7a401533c1e2260",
+            "book": "增訂天官五星集腋",
+            "section": "",
+            "pages": "96—97頁",
+            "line": 115,
+            "segment_sha256": "8fff2128d6985593404865c78b2a8d4ebe231ccfac62e7841abbddb996c37739",
+            "quote": "金臨田宅，晝空夜富。"
+          },
+          "conditions": [
+            {
+              "condition": {
+                "op": "at_house",
+                "star": "金星",
+                "offset": 3
+              },
+              "result": true
+            }
+          ],
+          "limits": [],
+          "exceptions": [
+            {
+              "分句": "夜富",
+              "處置": "排除",
+              "依據": "晝空夜富"
+            }
+          ],
+          "signals": [],
+          "notice": [
+            "局部條件成立、未經全盤制化核驗",
+            "未涵蓋同書全局破格／制化檢查"
+          ]
+        },
+        {
+          "id": "B2-30",
+          "source": {
+            "source_card_id": "5d0d1724ae669b39",
+            "book": "星平總會命海",
+            "section": "陳都憲安命·巳",
+            "pages": "169—169頁",
+            "line": 11,
+            "segment_sha256": "aa3900155fe924cd47bc3d04bc288adafe3b4d3f5c260be797be7573550d8aa1",
+            "quote": "惟不喜金居田宅，限元稍弱，必破祖矣。"
+          },
+          "conditions": [
+            {
+              "condition": {
+                "op": "life_is",
+                "branch": "巳"
+              },
+              "result": true
+            },
+            {
+              "condition": {
+                "op": "at_house",
+                "star": "金星",
+                "offset": 3
+              },
+              "result": true
+            }
+          ],
+          "limits": [
+            "限元強弱須另核"
+          ],
+          "exceptions": [],
+          "signals": [],
+          "notice": [
+            "局部條件成立、未經全盤制化核驗",
+            "未涵蓋同書全局破格／制化檢查"
+          ]
+        }
+      ]
+    },
+    {
+      "topic": "命宮",
+      "segment": {},
+      "matches": [
+        {
+          "id": "B2-73",
+          "source": {
+            "source_card_id": "eedd4d0ffb89b2da",
+            "book": "五星玉鏡",
+            "section": "一命宮",
+            "pages": "22—41頁",
+            "line": 55,
+            "segment_sha256": "1d7deeeab014c6cc8b4233a3f8cccbacf98f81e548bb2c646a77fd8a18192138",
+            "quote": "火星守命，主性急，晝火剛暴，夜火好禮。"
+          },
+          "conditions": [
+            {
+              "condition": {
+                "op": "at_life",
+                "star": "火星"
+              },
+              "result": true
+            }
+          ],
+          "limits": [],
+          "exceptions": [
+            {
+              "分句": "夜火好禮",
+              "處置": "排除",
+              "依據": "晝火剛暴，夜火好禮"
+            }
+          ],
+          "signals": [],
+          "notice": [
+            "局部條件成立、未經全盤制化核驗",
+            "未涵蓋同書全局破格／制化檢查"
+          ]
+        }
+      ]
+    },
+    {
+      "topic": "限宮",
+      "segment": {
+        "major_limit": "巳",
+        "precision": "instant"
+      },
+      "matches": [
+        {
+          "id": "B2-96",
+          "source": {
+            "source_card_id": "96d6584f63583cda",
+            "book": "望斗仙經",
+            "section": "主星守宮歌",
+            "pages": "56—56頁",
+            "line": 11,
+            "segment_sha256": "e941ae6bf3c83c59bd78518f9279edee6f2154961469ebb70b3a23d6967b4d42",
+            "quote": "限宮最怕受克，如巳未二宮，見土則被剋制，流年雖吉，限宮不利，終未見為美。"
+          },
+          "conditions": [
+            {
+              "condition": {
+                "op": "major_is",
+                "branch": "巳"
+              },
+              "result": true
+            },
+            {
+              "condition": {
+                "op": "major_is",
+                "branch": "未"
+              },
+              "result": false
+            }
+          ],
+          "limits": [
+            "限宮是否見土星剋制須另核流曜與原守"
+          ],
+          "exceptions": [],
+          "signals": [
+            {
+              "label": "流土同段同限宮只供回查，不證原守受克",
+              "result": "Unknown",
+              "trace": []
+            }
+          ],
+          "notice": [
+            "局部條件成立、未經全盤制化核驗",
+            "未涵蓋同書全局破格／制化檢查"
+          ]
+        }
+      ]
+    }
+  ]
+}

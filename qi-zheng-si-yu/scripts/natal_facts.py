@@ -9,6 +9,22 @@ else:
     import local_ephemeris as sky
 
 
+def day_edge(date, zone):
+    # 跳過午夜時取當日首個有效瞬間，重複午夜取第一次。
+    midnight = datetime.combine(date,time())
+    candidates = sorted(midnight.replace(tzinfo=zone,fold=f).astimezone(y.UTC) for f in (0,1))
+    low, high = candidates
+    if low.astimezone(zone).date() >= date:
+        return low
+    while high-low > timedelta(microseconds=1):
+        mid = low+(high-low)//2
+        if mid.astimezone(zone).date() < date:
+            low = mid
+        else:
+            high = mid
+    return high
+
+
 def solar_day(stamp, zone, latitude, longitude):
     if zone is None or latitude is None or longitude is None:
         return {}
@@ -18,7 +34,7 @@ def solar_day(stamp, zone, latitude, longitude):
     a = sky.engine()
     observer = a.Observer(latitude, longitude, 0)
     date = stamp.astimezone(zone).date()
-    start, end = [y.wall_clock(datetime.combine(date+timedelta(days=i), time()),zone)
+    start, end = [day_edge(date+timedelta(days=i),zone)
                   for i in (0,1)]
     origin = a.Time.Make(start.year,start.month,start.day,start.hour,start.minute,start.second)
     result = dict(方法='SearchRiseSet 太陽上緣、標準折射、海平面',時區=str(zone))
@@ -50,16 +66,24 @@ def supplement(chart, day, motions):
                   原行度={k:sorted(v) for k,v in motions.items()})
     if opts.get('coordinate')=='ECT':
         eps = opts.get('station_epsilon')
-        data = sky.snapshot(y.iso(stamp),eps)
+        by_star = isinstance(eps,dict)
+        data = sky.snapshot(y.iso(stamp),None if by_star else eps)
+        if by_star:
+            for star, threshold in eps.items():
+                if (star not in data['七政'] or type(threshold) not in (int,float)
+                        or not isfinite(threshold) or threshold<0):
+                    raise ValueError('分星留速須為七政全名及非負有限數')
         result.update(七政=data['七政'],留速門檻=eps,座標='ECT')
         for star, record in data['七政'].items():
-            state = record['行度']
-            if eps is None or state=='未定':
+            threshold = eps.get(star) if by_star else eps
+            state = record['行度'] = sky.motion(record['日速'],threshold)
+            record['留速門檻'] = threshold
+            if threshold is None or state=='未定':
                 continue
             original = motions.get(star,set())
             if not original:
                 raw = chart.get('遲留逆伏') or ''
-                if star in raw or star[-1 if star.startswith('太') else 0] in raw:
+                if star in raw or {'太陽':'日','太陰':'月'}.get(star,star[0]) in raw:
                     result.setdefault('未解析原標',[]).append(star)
                     continue
                 motions[star]={state}

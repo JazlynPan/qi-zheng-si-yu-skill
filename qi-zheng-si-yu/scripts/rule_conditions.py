@@ -17,7 +17,7 @@ WARNING = '局部條件成立、未經全盤制化核驗'
 STARS = dict(zip('日月金木水火土羅計氣孛','太陽 太陰 金星 木星 水星 火星 土星 羅睺 計都 紫氣 月孛'.split()))
 ASPECTS = {'same_palace', 'opposite', 'flank_life'}
 OPS = ASPECTS | {'at_life','motion_is','day_night','lodge_is','major_is','tai_is',
-                 'empty_house','transit_at','at_house','gender_is','season_at_house','season_is_nayin'}
+                 'life_is','empty_house','transit_at','at_house','gender_is','season_at_house','season_is_nayin'}
 KEYS = ('stars','aspects','motions','palace_roles','day_night')
 
 
@@ -49,7 +49,7 @@ def index_keys(expr):
             out['stars'].add(atom['star'])
         if op=='motion_is':
             out['motions'].add(atom['star']+':'+atom['value'])
-        if op in ('at_life','flank_life'):
+        if op in ('at_life','flank_life','life_is'):
             out['palace_roles'].add('命宮')
         if op in ('empty_house','at_house','season_at_house'):
             if type(atom.get('offset')) is not int or not 0 <= atom['offset'] < 12:
@@ -79,7 +79,7 @@ def validate_source(source, card):
 
 @lru_cache(maxsize=1)
 def catalog():
-    rows = t.table('conditions_b1')
+    rows = t.table('conditions_b1') + t.table('conditions_b2')
     ids = {r['source']['source_card_id'] for r in rows}
     cards = {}
     # 逐行只解碼先導表所指的卡片，沿用正式索引。來源版本有變即停止。
@@ -177,6 +177,8 @@ def evaluate_atom(atom, ctx):
     if op in ('at_house','season_at_house'):
         target = star if op=='at_house' else ctx.get('season')
         return positions[target]==t.shift(life,-atom['offset']) if life and target in positions else None
+    if op=='life_is':
+        return life==atom['branch'] if life else None
     if op=='at_life':
         return positions[star]==life if life and star in positions else None
     if op=='empty_house':
@@ -258,6 +260,16 @@ def evaluate(rule, ctx):
             value, checks = check_tree(signal['when'],ctx)
             signals.append(dict(label=signal['label'], result=UNKNOWN if value is None else value,
                                 trace=checks))
+        if rule.get('transit_review'):
+            signal = rule['transit_review']
+            seg = ctx['segment']
+            checks = []
+            for point in seg.get('transit_sample_ids',[]):
+                atom = dict(op='transit_at',sample_id=point,star=signal['star'],branch=seg.get('major_limit'))
+                checks.extend(check_tree(atom,ctx)[1])
+            # 採樣點相合可提示回查，沒有看到不能證明整段未到。
+            result = True if any(x['result'] is True for x in checks) else UNKNOWN
+            signals.append(dict(label=signal['label'],result=result,trace=checks))
     held = list(rule['unmodeled_qualifiers']) if state is True else []
     if unknown:
         held.append('關鍵反證資料不足')

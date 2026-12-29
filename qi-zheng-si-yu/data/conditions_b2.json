@@ -1,0 +1,4121 @@
+[
+  {
+    "rule_id": "B2-01",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "6ecc90ae0b6a33d6",
+      "book": "五星捷要便覽",
+      "section": "妻妾宮星曜",
+      "pages": "5—6頁",
+      "line": 13,
+      "segment_sha256": "9fa4a492a7a747900431fc88e18fe00ff6e1852924e5069d72a1923db9d1ec98",
+      "quote": "木臨妻宮，聰明典雅，坤柔賢淑，同心偕老。"
+    },
+    "event_domain": [
+      "婚姻"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "木星",
+      "offset": 6
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "木星落夫妻宮，古籍視為伴侶關係傾向溫和典雅、互動較能協調之局部象義；仍須併核夫妻宮主與全盤制化。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-02",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "4f8021a656dbe5a9",
+      "book": "三辰通載",
+      "section": "火星照臨十二宮·妻妾宮",
+      "pages": "125—126頁",
+      "line": 216,
+      "segment_sha256": "460a05b379e6119a5b2a08819d5181c812322a1d15e3cba700ba04afde04f6b1",
+      "quote": "火入妻宮須克妻，高強非忌卻珍奇，女人以火為夫位，禍福同源一例推。"
+    },
+    "event_domain": [
+      "婚姻"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "火星",
+      "offset": 6
+    },
+    "unmodeled_qualifiers": [
+      "高強非忌／是否為用星須併核原盤強弱"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "火星落夫妻宮，古籍提示親密關係易有急躁磨擦，但若原局火居高強且非忌星反而轉吉，不可單憑落宮直斷婚變。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-03",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "98c4f4ca34fdbc17",
+      "book": "三辰通載",
+      "section": "水星歌",
+      "pages": "162—164頁",
+      "line": 167,
+      "segment_sha256": "57edf88acf96837daef856d8b6686f25606a42efbee4371a3c7b4d0ffec31bd9",
+      "quote": "妻位主妻多外染，厄宮腰腎也羸尫（水在妻宮，妻外情，八宮主腰腎之疾）。"
+    },
+    "event_domain": [
+      "婚姻"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "水星",
+      "offset": 6
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "水星落夫妻宮，古籍以水星流動多變之象提示感情易生外緣波折（同句亦及疾厄宮體質）；須核全盤制化，不可直斷外遇。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-04",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "6ecc90ae0b6a33d6",
+      "book": "袁天罡五星三命指南",
+      "section": "七妻妾",
+      "pages": "19頁",
+      "line": 25,
+      "segment_sha256": "48aae7578f1d702e350b93ff21b9f5bad457375c9aafab1f9ac298bfedefdee9",
+      "quote": "火在妻宮妻用奴，土入妻宮無貌娘。"
+    },
+    "event_domain": [
+      "婚姻"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "土星",
+      "offset": 6
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "土星落夫妻宮，古籍形容伴侶風格偏樸實沉穩、不以華麗外貌見長；僅屬單宮象義。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-05",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "b5d1b7cdf3771519",
+      "book": "星學綱目正傳",
+      "section": "望斗經",
+      "pages": "191—191頁",
+      "line": 11,
+      "segment_sha256": "0f6a97af582f88e61ba8be5a6fa35c8e1f82fa3442b501c1daeeb32892b3f982",
+      "quote": "如金星臨妻妾之宮，又遇火羅所傷，故有此事。"
+    },
+    "event_domain": [
+      "婚姻"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "at_house",
+          "star": "金星",
+          "offset": 6
+        },
+        {
+          "any": [
+            {
+              "op": "same_palace",
+              "stars": [
+                "金星",
+                "火星"
+              ]
+            },
+            {
+              "op": "same_palace",
+              "stars": [
+                "金星",
+                "羅睺"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "同宮不證火羅所傷"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "金星落夫妻宮且與火星或羅睺同宮，古籍視為感情承壓或聚散波折之象；現代論盤僅作關係張力提醒，不直斷喪偶。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-06",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "e25f00840a589cd0",
+      "book": "五星捷要便覽",
+      "section": "奴僕宮星曜",
+      "pages": "5頁",
+      "line": 17,
+      "segment_sha256": "7319e925c3533b7c4eae697ef937ed45c1af725c241eb43338e169bfe3a5bb92",
+      "quote": "金在奴宮，年少克妻，主交友有義。"
+    },
+    "event_domain": [
+      "婚姻"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "金星",
+      "offset": 5
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "金星落奴僕宮，古籍一面指人際交友重情義，一面提醒早年感情較易磨合不順；須配合夫妻宮主同看。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-07",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "9d6a85c04925cc4a",
+      "book": "三辰通載",
+      "section": "金星照臨十二宮·奴僕宮",
+      "pages": "158—158頁",
+      "line": 208,
+      "segment_sha256": "e43a7336c800037b33e58555d526b0d51cf6684f7c23d5213f069ec11b5740cd",
+      "quote": "金居奴僕陷宮時，年少還須克少妻，又主交明與親戚，直饒面是背成非。"
+    },
+    "event_domain": [
+      "婚姻"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "金星",
+      "offset": 5
+    },
+    "unmodeled_qualifiers": [
+      "陷宮判定須另核落宮廟陷"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "金星落奴僕宮且失勢時，古籍提醒早年親密關係與人際往來易表裡不一；須先核金星是否落陷。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-08",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "4a2929c3cadb340e",
+      "book": "星平總會命海",
+      "section": "六親·妻妾",
+      "pages": "107—107頁",
+      "line": 11,
+      "segment_sha256": "770d3f7657f81bdbfca89e5df40e051edca9fae1747d88a17a12af5664e1413b",
+      "quote": "或太陰守妻是妻怕計同宮，下弦則兇，下弦之月守妻宮有圓有缺，怕難守，木火帶刑囚則克有傷。"
+    },
+    "event_domain": [
+      "婚姻"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "at_house",
+          "star": "太陰",
+          "offset": 6
+        },
+        {
+          "op": "same_palace",
+          "stars": [
+            "太陰",
+            "計都"
+          ]
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "上下弦月相與刑囚神煞未建模"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陰落夫妻宮又與計都同宮，古籍視為伴侶緣分較易聚散起伏；仍須另核月相弦望與全盤吉星化解。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-09",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "6da1882f8bc5f0bd",
+      "book": "增訂天官五星集腋",
+      "section": "",
+      "pages": "89—94頁",
+      "line": 59,
+      "segment_sha256": "59862695b502b997e60356c5825248953078c933f32aaac7a5b1243280ec827f",
+      "quote": "一女命不宜太陽守命，或拱照加以身強，皆主敗夫奪權，性急，有男子之志。"
+    },
+    "event_domain": [
+      "婚姻"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "gender_is",
+          "value": "女"
+        },
+        {
+          "op": "at_life",
+          "star": "太陽"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "身強與拱照強弱未建模"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "女命太陽守命，古籍形容個性果斷急躁、主導欲強、志氣不讓鬚眉；現代可視為自主獨立特質，須留意伴侶溝通平衡。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-10",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "3c493d69356ba952",
+      "book": "璇璣抉微",
+      "section": "品格論",
+      "pages": "56—58頁",
+      "line": 11,
+      "segment_sha256": "b376e674ca806f7d79549a0a01bc3c420b8d740c74bf7cfbaf88dbcfb7919b3a",
+      "quote": "又有太陽守命，而夫星失陷者，主欺夫奪權"
+    },
+    "event_domain": [
+      "婚姻"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "gender_is",
+          "value": "女"
+        },
+        {
+          "op": "at_life",
+          "star": "太陽"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "夫星是否失陷須另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陽守命若兼夫星失陷，古籍認為關係中主導權明顯偏重命主；須另核夫星強弱，不可單以此句論婚姻好壞。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-11",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "7223f7b92e6aed9f",
+      "book": "三辰通載",
+      "section": "金星躔宿",
+      "pages": "149—154頁",
+      "line": 11,
+      "segment_sha256": "f7202d0373ded6e4c9793e7d07b8055b8b84809978bb8b70d24e9a3128016909",
+      "quote": "金星居柳不忠良，命坐之時切要詳，更與計都同度分"
+    },
+    "event_domain": [
+      "婚姻"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "lodge_is",
+          "star": "金星",
+          "value": "柳"
+        },
+        {
+          "op": "same_palace",
+          "stars": [
+            "金星",
+            "計都"
+          ]
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "同度分與妻宮三殺須另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "金星躔柳宿且與計都同宮，古籍提醒留意感情忠誠與家庭波折；同度與三殺尚未建模，僅供結構查證。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "壽夭／喪服不直斷，僅作婚姻壓力結構提示",
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-12",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "5f0e6c37185de77a",
+      "book": "三辰通載",
+      "section": "太陽躔宿",
+      "pages": "57—64頁",
+      "line": 11,
+      "segment_sha256": "820e12101247eeb547123dcdd2a500f769b4348fc655741360a7423b48d6aa7e",
+      "quote": "太陽臨命人須貴，夜月躔之兼逢鬼，此是陰陽錯亂時，最是妻宮真可畏。"
+    },
+    "event_domain": [
+      "婚姻"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "at_life",
+          "star": "太陽"
+        },
+        {
+          "op": "lodge_is",
+          "star": "太陰",
+          "value": "鬼"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "晝夜錯亂與全盤夫妻宮主須併核",
+      "鬼字所指待核，不確認鬼宿"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陽守命而太陰躔鬼宿，古籍稱陰陽失調、提醒留意夫妻宮互動；僅屬局部條件，不可逕斷婚變。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-13",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "9d6a85c04925cc4a",
+      "book": "五星玉鏡",
+      "section": "論金星",
+      "pages": "22—41頁",
+      "line": 54,
+      "segment_sha256": "99358a5ac6710bd89477536a5243667ecc99c29e4b83598a73b07b25a1abd33e",
+      "quote": "凡金星在財帛宮，土星在田宅宮，為金土豪富，人命合之，大富格。"
+    },
+    "event_domain": [
+      "財運"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "at_house",
+          "star": "金星",
+          "offset": 1
+        },
+        {
+          "op": "at_house",
+          "star": "土星",
+          "offset": 3
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "金星落財帛宮且土星落田宅宮，古籍列為資產與不動產結構俱佳之局；仍須核兩星是否受剋或落陷。"
+    }
+  },
+  {
+    "rule_id": "B2-14",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "7c09150b263004a2",
+      "book": "袁天罡五星三命指南",
+      "section": "二財帛",
+      "pages": "18頁",
+      "line": 25,
+      "segment_sha256": "da4625206b18ca9a196fc02a5626b4d3841eabb37eac673755e6a3f86fccf35c",
+      "quote": "水金星在財帛宮，文筆招財仔細詳。"
+    },
+    "event_domain": [
+      "財運"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "at_house",
+          "star": "水星",
+          "offset": 1
+        },
+        {
+          "op": "at_house",
+          "star": "金星",
+          "offset": 1
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "水星與金星同落財帛宮，古籍指向以文書、企劃、溝通或專業技藝生財之象。"
+    }
+  },
+  {
+    "rule_id": "B2-15",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "41816248fdfeb881",
+      "book": "張果星宗",
+      "section": "太陽照宮·財帛",
+      "pages": "98—99頁",
+      "line": 353,
+      "segment_sha256": "9e412968f25a0ec0f6db3e169293473b8053d650fe4ec3d7d2e1e4e1c5975bbf",
+      "quote": "日居財帛要陽宮，晝生為福夜為兇。"
+    },
+    "event_domain": [
+      "財運"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "太陽",
+      "offset": 1
+    },
+    "unmodeled_qualifiers": [
+      "陽宮判定須另核落宮陰陽"
+    ],
+    "counter_condition": [
+      {
+        "target_clause": "晝生為福",
+        "source": "晝生為福夜為兇",
+        "effect": "排除",
+        "when": {
+          "op": "day_night",
+          "value": "夜"
+        }
+      },
+      {
+        "target_clause": "夜為兇",
+        "source": "晝生為福夜為兇",
+        "effect": "排除",
+        "when": {
+          "op": "day_night",
+          "value": "晝"
+        }
+      }
+    ],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陽落財帛宮，古籍區分晝夜：晝生較易得財運助力，夜生則須防財來財去；須另核是否落陽宮。"
+    }
+  },
+  {
+    "rule_id": "B2-16",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "7c09150b263004a2",
+      "book": "增訂天官五星集腋",
+      "section": "",
+      "pages": "94—95頁",
+      "line": 123,
+      "segment_sha256": "3cd106b2ea5bb8b349eab28d44d312462867389e3630950b48135b60afac4ff1",
+      "quote": "木臨財帛，晝多居積；火主耗財，夜生又吉。"
+    },
+    "event_domain": [
+      "財運"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "at_house",
+          "star": "木星",
+          "offset": 1
+        },
+        {
+          "op": "day_night",
+          "value": "晝"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "晝生人木星落財帛宮，古籍視為財務較有累積與儲蓄空間之局部徵兆。"
+    }
+  },
+  {
+    "rule_id": "B2-17",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "7c09150b263004a2",
+      "book": "張果星宗",
+      "section": "攔駕經·財帛宮",
+      "pages": "83—83頁",
+      "line": 111,
+      "segment_sha256": "a8ba912274d08a006cd6b96194adb4c78a5e4fad576e0794a3bcd2619c5da455",
+      "quote": "水臨財帛財帛散，更被孛來不足。"
+    },
+    "event_domain": [
+      "財運"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "at_house",
+          "star": "水星",
+          "offset": 1
+        },
+        {
+          "op": "same_palace",
+          "stars": [
+            "水星",
+            "月孛"
+          ]
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "水星落財帛宮又與月孛同宮，古籍提示資金流動快、易有計畫外開銷，理財宜偏保守。"
+    }
+  },
+  {
+    "rule_id": "B2-18",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "7c09150b263004a2",
+      "book": "張果星宗",
+      "section": "攔駕經·財帛宮",
+      "pages": "83—83頁",
+      "line": 111,
+      "segment_sha256": "a8ba912274d08a006cd6b96194adb4c78a5e4fad576e0794a3bcd2619c5da455",
+      "quote": "月居財帛多財帛，只怕土星三合克。"
+    },
+    "event_domain": [
+      "財運"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "太陰",
+      "offset": 1
+    },
+    "unmodeled_qualifiers": [
+      "土星三合相剋須另核三合宮位"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陰落財帛宮，古籍主財源較潤澤，但須排查三合宮位是否見土星相剋。"
+    }
+  },
+  {
+    "rule_id": "B2-19",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "e8c1b0a9ad491fc2",
+      "book": "增訂天官五星集腋",
+      "section": "",
+      "pages": "79—79頁",
+      "line": 822,
+      "segment_sha256": "1b8ff44a3aa1034aa151d5cdb1ee94bb78ccc6849151aee52b2af5637c9fe7c8",
+      "quote": "一月同金入財宮，必得母財發達。"
+    },
+    "event_domain": [
+      "財運"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "at_house",
+          "star": "太陰",
+          "offset": 1
+        },
+        {
+          "op": "at_house",
+          "star": "金星",
+          "offset": 1
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陰與金星同落財帛宮，古籍指容易受長輩、女性貴人或家庭資源資助而累積財富。"
+    }
+  },
+  {
+    "rule_id": "B2-20",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "e8c1b0a9ad491fc2",
+      "book": "三辰通載",
+      "section": "太陰歌",
+      "pages": "74—76頁",
+      "line": 249,
+      "segment_sha256": "e0432d8b3c52540692167eed1097985e26ab796e4e6e33797220786da5aaac54",
+      "quote": "月居財帛，得陰貴人財，在第三宮，主母壽，自身閒，兄弟和柔。"
+    },
+    "event_domain": [
+      "財運"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "太陰",
+      "offset": 1
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陰落財帛宮，古籍視為易得女性或溫和型貴人相助生財之象；僅屬單宮參考。"
+    }
+  },
+  {
+    "rule_id": "B2-21",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "5d0d1724ae669b39",
+      "book": "星平總會命海",
+      "section": "陳都憲安命·巳",
+      "pages": "169—169頁",
+      "line": 11,
+      "segment_sha256": "aa3900155fe924cd47bc3d04bc288adafe3b4d3f5c260be797be7573550d8aa1",
+      "quote": "喜金居財帛，主白手成家。"
+    },
+    "event_domain": [
+      "財運"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "life_is",
+          "branch": "巳"
+        },
+        {
+          "op": "at_house",
+          "star": "金星",
+          "offset": 1
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "金星落財帛宮，古籍以獨立開拓、憑自身能力累積資產論之。"
+    }
+  },
+  {
+    "rule_id": "B2-22",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "7c09150b263004a2",
+      "book": "五星捷要便覽",
+      "section": "財帛宮星曜",
+      "pages": "3—4頁",
+      "line": 17,
+      "segment_sha256": "181fd29e42d60ff18f5686f6e84187daf9f4961dd56422f9871136fbf1a6fedf",
+      "quote": "羅入財帛，有得即休，妄圖富貴，必被奸偷"
+    },
+    "event_domain": [
+      "財運"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "羅睺",
+      "offset": 1
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "羅睺落財帛宮，古籍提醒財運起伏大，見好宜收，投資或借貸須防受騙與非預期損耗。"
+    }
+  },
+  {
+    "rule_id": "B2-23",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "7c09150b263004a2",
+      "book": "五星捷要便覽",
+      "section": "財帛宮星曜",
+      "pages": "3—4頁",
+      "line": 17,
+      "segment_sha256": "181fd29e42d60ff18f5686f6e84187daf9f4961dd56422f9871136fbf1a6fedf",
+      "quote": "土居財帛，堪佳與水，同臨破家"
+    },
+    "event_domain": [
+      "財運"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "土星",
+      "offset": 1
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [
+      {
+        "target_clause": "堪佳",
+        "source": "與水，同臨破家",
+        "effect": "排除",
+        "when": {
+          "op": "same_palace",
+          "stars": [
+            "土星",
+            "水星"
+          ]
+        }
+      }
+    ],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "土星落財帛宮本主穩健守財，但若與水星同宮則古籍反主財務流失風險；反證已納入同宮檢核。"
+    }
+  },
+  {
+    "rule_id": "B2-24",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "c07df7d49c48a6f1",
+      "book": "望斗仙經",
+      "section": "琴堂指金歌",
+      "pages": "24—24頁",
+      "line": 11,
+      "segment_sha256": "ea0848562340b5bc655f20e88cec3f2edff35fba77f78e8a8e7e7a411c8a271e",
+      "quote": "金星入財帛，身命官福失地，必裁剪之人，然亦能為官。"
+    },
+    "event_domain": [
+      "財運"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "金星",
+      "offset": 1
+    },
+    "unmodeled_qualifiers": [
+      "身命官福是否失地須另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "金星落財帛宮，古籍指具備工藝、設計或精細實作生財之能，即使官福偏弱仍可憑技藝立足。"
+    }
+  },
+  {
+    "rule_id": "B2-25",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "83a122c98f8ea032",
+      "book": "璇璣抉微",
+      "section": "十一曜論·火星",
+      "pages": "28—28頁",
+      "line": 39,
+      "segment_sha256": "faabebb5acde4730ec01ea60c7f05b0132a44c608fefb42c16978c2a878919e4",
+      "quote": "火與日同宮，晝生人，主克父，在財宮則主破財。"
+    },
+    "event_domain": [
+      "財運"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "same_palace",
+          "stars": [
+            "火星",
+            "太陽"
+          ]
+        },
+        {
+          "op": "day_night",
+          "value": "晝"
+        },
+        {
+          "op": "at_house",
+          "star": "火星",
+          "offset": 1
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "晝生人火日同宮且落財帛宮，古籍視為財務耗散與資源承壓之顯著警訊；仍須核全盤是否有水木制化。"
+    }
+  },
+  {
+    "rule_id": "B2-26",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "c7a401533c1e2260",
+      "book": "增訂天官五星集腋",
+      "section": "",
+      "pages": "96—97頁",
+      "line": 115,
+      "segment_sha256": "8fff2128d6985593404865c78b2a8d4ebe231ccfac62e7841abbddb996c37739",
+      "quote": "金臨田宅，晝空夜富。"
+    },
+    "event_domain": [
+      "田宅"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "金星",
+      "offset": 3
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [
+      {
+        "target_clause": "夜富",
+        "source": "晝空夜富",
+        "effect": "排除",
+        "when": {
+          "op": "day_night",
+          "value": "晝"
+        }
+      },
+      {
+        "target_clause": "晝空",
+        "source": "晝空夜富",
+        "effect": "排除",
+        "when": {
+          "op": "day_night",
+          "value": "夜"
+        }
+      }
+    ],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "金星落田宅宮，古籍明確以晝夜分判：夜生較利置產與家業累積，晝生則不動產助力較薄。"
+    }
+  },
+  {
+    "rule_id": "B2-27",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "c7a401533c1e2260",
+      "book": "五星捷要便覽",
+      "section": "田宅宮星曜",
+      "pages": "4—5頁",
+      "line": 21,
+      "segment_sha256": "c6c4022f575e0d970b6a822f2a13b38570a13a8215f61a320744aa19af75473c",
+      "quote": "太陰臨田宅，榮華無匹，若遇陰貴，門楣大振。"
+    },
+    "event_domain": [
+      "田宅"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "太陰",
+      "offset": 3
+    },
+    "unmodeled_qualifiers": [
+      "陰貴另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陰落田宅宮，古籍主居家環境安穩、置產運勢較佳，亦利家族資源累積。"
+    }
+  },
+  {
+    "rule_id": "B2-28",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "c7a401533c1e2260",
+      "book": "袁天罡五星三命指南",
+      "section": "四田宅",
+      "pages": "19頁",
+      "line": 29,
+      "segment_sha256": "8753dacfcd869b15e5aa33901d80e67c282f13bf837bca60fb03d8befc1a21a0",
+      "quote": "木居田宅極為強，水土豐隆一樣妝。"
+    },
+    "event_domain": [
+      "田宅"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "木星",
+      "offset": 3
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "木星落田宅宮，古籍視為家業根基穩固、置產與家庭環境較豐厚之象。"
+    }
+  },
+  {
+    "rule_id": "B2-29",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "c7a401533c1e2260",
+      "book": "張果星宗",
+      "section": "攔駕經·田宅宮",
+      "pages": "84—84頁",
+      "line": 103,
+      "segment_sha256": "7638211ec6c932680b1b25d578d6d6fac97242bf7471204414b7ffca45f07d9f",
+      "quote": "羅居田宅不堪猜，十般死惡反破財。"
+    },
+    "event_domain": [
+      "田宅"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "羅睺",
+      "offset": 3
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "羅睺落田宅宮，古籍提醒房產置業、裝修或家宅資金易有突發損耗，處理不動產契約宜謹慎。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "凶亡語氣不輸出，僅作田宅破耗提醒"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-30",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "5d0d1724ae669b39",
+      "book": "星平總會命海",
+      "section": "陳都憲安命·巳",
+      "pages": "169—169頁",
+      "line": 11,
+      "segment_sha256": "aa3900155fe924cd47bc3d04bc288adafe3b4d3f5c260be797be7573550d8aa1",
+      "quote": "惟不喜金居田宅，限元稍弱，必破祖矣。"
+    },
+    "event_domain": [
+      "田宅"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "life_is",
+          "branch": "巳"
+        },
+        {
+          "op": "at_house",
+          "star": "金星",
+          "offset": 3
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "限元強弱須另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "古籍針對特定命局指出金星落田宅宮若行限偏弱，較難守成祖業；須併核命宮與大限強弱。"
+    }
+  },
+  {
+    "rule_id": "B2-31",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "e8c1b0a9ad491fc2",
+      "book": "三辰通載",
+      "section": "太陰臨照十二宮·官祿宮",
+      "pages": "89—89頁",
+      "line": 297,
+      "segment_sha256": "0ab13d253a5058ae9d92b507e2a376146f84b38e35841c32d8e9f2938ba760d2",
+      "quote": "月居官祿最高強，木曜同行最吉昌，更有吉星臨身命，少年必定見君王。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "at_house",
+          "star": "太陰",
+          "offset": 9
+        },
+        {
+          "op": "same_palace",
+          "stars": [
+            "太陰",
+            "木星"
+          ]
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "木曜同行與吉星臨身命另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陰與木星同落官祿宮，古籍視為事業起步順暢、易獲上司賞識與早年出頭之良象。"
+    }
+  },
+  {
+    "rule_id": "B2-32",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "41816248fdfeb881",
+      "book": "三辰通載",
+      "section": "太陽臨照十二宮·官祿宮",
+      "pages": "70—71頁",
+      "line": 247,
+      "segment_sha256": "11d1cd6f0740be232b702b52a421423ea7870dbf4b6febabe4e2f9a36a73f950",
+      "quote": "日居官祿要為主，須是吉星臨命宮，為官遷職無災禍，在公無難亦無兇。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "太陽",
+      "offset": 9
+    },
+    "unmodeled_qualifiers": [
+      "命宮吉星配置須併核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陽落官祿宮，古籍主公職或管理職位平穩、晉升阻力較小，前提是命宮本身得吉星護持。"
+    }
+  },
+  {
+    "rule_id": "B2-33",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "22693304889937b5",
+      "book": "璇璣抉微",
+      "section": "羅睺論",
+      "pages": "31—31頁",
+      "line": 553,
+      "segment_sha256": "f7c14a0d1add2ff6331bb4659f085680e4a14714690b9b88ddd17b2956a35403",
+      "quote": "羅入官宮，年少誇豪逞訟。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "羅睺",
+      "offset": 9
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "羅睺落官祿宮，古籍提醒早年職場作風較強勢好勝，須防口舌爭端或合約訴訟糾紛。"
+    }
+  },
+  {
+    "rule_id": "B2-34",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "efa66b37c1f1a406",
+      "book": "璇璣抉微",
+      "section": "計都論",
+      "pages": "31—31頁",
+      "line": 552,
+      "segment_sha256": "92637899eef26a4d83ee110bd8e24fc61223078774e85b75ef5090056a6e5aae",
+      "quote": "計入官祿，名剝官殺。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "計都",
+      "offset": 9
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "計都落官祿宮，古籍稱「剝官殺」，提示職位變動、權責受掣或職場壓力，須核是否有恩星化解。"
+    }
+  },
+  {
+    "rule_id": "B2-35",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "98c4f4ca34fdbc17",
+      "book": "三辰通載",
+      "section": "水星歌",
+      "pages": "162—164頁",
+      "line": 167,
+      "segment_sha256": "57edf88acf96837daef856d8b6686f25606a42efbee4371a3c7b4d0ffec31bd9",
+      "quote": "遷移處，好遊商，官來早歲，甲科昂（水在遷移好遠遊，十宮主科甲）。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "水星",
+      "offset": 8
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "水星落遷移宮，古籍主適合跨區奔走、貿易差旅或外派發展，活動半徑較廣。"
+    }
+  },
+  {
+    "rule_id": "B2-36",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "ffc3f2d5e7f60661",
+      "book": "三辰通載",
+      "section": "土星歌",
+      "pages": "130—132頁",
+      "line": 176,
+      "segment_sha256": "63f2603bebfa8a5736dc7f7d7f891664ff7ffc35e9e30d87a73a7b4eb7e1a799",
+      "quote": "遷移作客盜賊侵，官祿長長主官事（夜土在遷移，主為客被盜賊蟲狼所侵，十宮主官事）。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "at_house",
+          "star": "土星",
+          "offset": 8
+        },
+        {
+          "op": "day_night",
+          "value": "夜"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "夜生人土星落遷移宮，古籍提醒外地出差、駐外或旅途須特別留意財物安全與突發阻滯。"
+    }
+  },
+  {
+    "rule_id": "B2-37",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "71e659f1b6f96b15",
+      "book": "五星捷要便覽",
+      "section": "遷移宮星曜",
+      "pages": "6—7頁",
+      "line": 25,
+      "segment_sha256": "f90aa03a13176522e37e75ab2a5c339243e7fb2bc1eac19645c5024a0d08da70",
+      "quote": "火居遷移，家防火厄，有屋不能安居，以火性搖動故也。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "火星",
+      "offset": 8
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "火星落遷移宮，古籍以火性浮動論之，主居住或工作地點變動頻繁、在外奔波較多，亦提醒居家用火安全。"
+    }
+  },
+  {
+    "rule_id": "B2-38",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "71e659f1b6f96b15",
+      "book": "張果星宗",
+      "section": "攔駕經·遷移宮",
+      "pages": "85—86頁",
+      "line": 103,
+      "segment_sha256": "1b3d2b818d8fc498ba42fcbab04cf750edc39663e9dea1f36f05a7f47a143632",
+      "quote": "切聞月孛入遷移，損田損宅損妻兒。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "月孛",
+      "offset": 8
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "月孛落遷移宮，古籍提醒遠行、外派或重大遷移決策易牽動家庭與財務開支，宜審慎評估。"
+    }
+  },
+  {
+    "rule_id": "B2-39",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "e8c1b0a9ad491fc2",
+      "book": "張果星宗",
+      "section": "",
+      "pages": "193—193頁",
+      "line": 626,
+      "segment_sha256": "847054e8d5bde35fe4fdaa61dbfbb464d3626acd9eac584af51a76033fb14728",
+      "quote": "大抵月在遷移者多，因事業反覆處見成就。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "太陰",
+      "offset": 8
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陰落遷移宮，古籍認為事業軌跡多有轉換或異地調動，反能在反覆歷練與移動中建立成果。"
+    }
+  },
+  {
+    "rule_id": "B2-40",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "e8c1b0a9ad491fc2",
+      "book": "三辰通載",
+      "section": "太陰臨照十二宮·福德宮",
+      "pages": "89—89頁",
+      "line": 301,
+      "segment_sha256": "62d355acbc5303f1a167c7a21bcade82a57b8f0a3aa6e8289fee44f6b4b89c29",
+      "quote": "月居福德最為奇，處世為人足有餘，一星輔弼當明健，為官獲福在參廚。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "太陰",
+      "offset": 10
+    },
+    "unmodeled_qualifiers": [
+      "輔弼明健未核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陰落福德宮，古籍主心態較從容、待人處事有餘裕，職場與生活福祉相對平穩。"
+    }
+  },
+  {
+    "rule_id": "B2-41",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "d251c89fc2bf8bd4",
+      "book": "五星捷要便覽",
+      "section": "福德宮星曜",
+      "pages": "7—8頁",
+      "line": 21,
+      "segment_sha256": "baceedb8db9c760eaad9f4d57dd911ef1bf00f69bd4c52a6b7775011a3e51964",
+      "quote": "孛臨福德，主人一生困頓，名利無成。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "月孛",
+      "offset": 10
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "月孛落福德宮，古籍視為內心焦慮感較重、名利推進多波折之局部象義；須核全盤格局制化。"
+    }
+  },
+  {
+    "rule_id": "B2-42",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "d251c89fc2bf8bd4",
+      "book": "五星捷要便覽",
+      "section": "福德宮星曜",
+      "pages": "7—8頁",
+      "line": 21,
+      "segment_sha256": "baceedb8db9c760eaad9f4d57dd911ef1bf00f69bd4c52a6b7775011a3e51964",
+      "quote": "計臨福德，若逢廟旺，主為人慈祥，能拯人危急，凡事轉兇為吉。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "計都",
+      "offset": 10
+    },
+    "unmodeled_qualifiers": [
+      "廟旺判定須另核落宮"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "計都落福德宮且得廟旺時，古籍反以心地仁厚、關鍵時刻能化險為夷論之；須先確認落宮是否廟旺。"
+    }
+  },
+  {
+    "rule_id": "B2-43",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "22693304889937b5",
+      "book": "璇璣抉微",
+      "section": "羅睺論",
+      "pages": "31—31頁",
+      "line": 553,
+      "segment_sha256": "f7c14a0d1add2ff6331bb4659f085680e4a14714690b9b88ddd17b2956a35403",
+      "quote": "羅入福德為權星，守福有權、有福，但忌化刑囚、直難。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "羅睺",
+      "offset": 10
+    },
+    "unmodeled_qualifiers": [
+      "是否化刑囚或直難須另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "羅睺落福德宮，古籍主具主導力與決斷權勢，但須排除化為刑囚或難星之情形。"
+    }
+  },
+  {
+    "rule_id": "B2-44",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "e25f00840a589cd0",
+      "book": "五星捷要便覽",
+      "section": "奴僕宮星曜",
+      "pages": "5頁",
+      "line": 17,
+      "segment_sha256": "7319e925c3533b7c4eae697ef937ed45c1af725c241eb43338e169bfe3a5bb92",
+      "quote": "木在奴宮，身無寸祿，吉曜居閒，衣食不足。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "木星",
+      "offset": 5
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "木星落奴僕（閒弱）宮，古籍稱為吉星居閒，提示資源發揮空間受限，須看命宮與官祿宮主是否得力。"
+    }
+  },
+  {
+    "rule_id": "B2-45",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "e25f00840a589cd0",
+      "book": "五星捷要便覽",
+      "section": "奴僕宮星曜",
+      "pages": "5頁",
+      "line": 17,
+      "segment_sha256": "7319e925c3533b7c4eae697ef937ed45c1af725c241eb43338e169bfe3a5bb92",
+      "quote": "土入奴宮，主謀事千無一成，主人遲鈍鄙野，惟為僧道閒散之流，自能享大名，以土性主靜也。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "土星",
+      "offset": 5
+    },
+    "unmodeled_qualifiers": [
+      "僧道閒散例外未核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "土星落奴僕宮，古籍指處事節奏偏慢、較不適應高強度競爭場域，轉向靜態研究、宗教或幕後專業反較易立名。"
+    }
+  },
+  {
+    "rule_id": "B2-46",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "8afef223ec8a7c9d",
+      "book": "五星捷要便覽",
+      "section": "命限政餘吉凶",
+      "pages": "12—13頁",
+      "line": 11,
+      "segment_sha256": "c5d58ed78d21e3f0a8e3c69b55b8e7b0aacf62ff78a8f11fbba9c99057abbae2",
+      "quote": "男命夜生人，金月同宮，名曰金月交輝，主文才出眾，取科甲如拾芥。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "gender_is",
+          "value": "男"
+        },
+        {
+          "op": "day_night",
+          "value": "夜"
+        },
+        {
+          "op": "same_palace",
+          "stars": [
+            "金星",
+            "太陰"
+          ]
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "男命夜生且金星與太陰同宮，古籍稱「金月交輝」，主文采、表達與考運表現亮眼。"
+    }
+  },
+  {
+    "rule_id": "B2-47",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "ffc3f2d5e7f60661",
+      "book": "三臺星平命書正宗",
+      "section": "星曜遍臨十二命宮：兄弟",
+      "pages": "21頁",
+      "line": 110,
+      "segment_sha256": "33d23b59ffb74f32fd305fece08eaec22abce4693d342318fcbe19e27f1aa0a6",
+      "quote": "土臨兄弟，主人不合，弟兄單有，不得其力。"
+    },
+    "event_domain": [
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "土星",
+      "offset": 2
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "土星落兄弟宮，古籍主手足人數較少或互動偏疏離，較難借重兄弟姊妹助力。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-48",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "4f64dc09ffd2a1c3",
+      "book": "增訂天官五星集腋",
+      "section": "",
+      "pages": "96—96頁",
+      "line": 138,
+      "segment_sha256": "cf486cdc5a6e905bffb1b3686ef8571c80e0f0d9909ae3d4cc6025a814600ce2",
+      "quote": "餘見羅守兄弟，多不情：己即愛他，他惟忘情，並生嫉害。"
+    },
+    "event_domain": [
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "羅睺",
+      "offset": 2
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "羅睺落兄弟宮，古籍提醒手足或平輩往來易有付出不對等、誤解或競爭心結。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-49",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "4f64dc09ffd2a1c3",
+      "book": "增訂天官五星集腋",
+      "section": "",
+      "pages": "96—96頁",
+      "line": 138,
+      "segment_sha256": "cf486cdc5a6e905bffb1b3686ef8571c80e0f0d9909ae3d4cc6025a814600ce2",
+      "quote": "計入兄弟，三人主各東西。"
+    },
+    "event_domain": [
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "計都",
+      "offset": 2
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "計都落兄弟宮，古籍主手足成年後多各自遠行發展、分居異地。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-50",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "4f8021a656dbe5a9",
+      "book": "三辰通載",
+      "section": "火星照臨十二宮·兄弟宮",
+      "pages": "124—124頁",
+      "line": 200,
+      "segment_sha256": "6f3ecfcbb2fa1c2c19c25e56bd3c81b076cabcca61bdbdaaf450a169c7283470",
+      "quote": "火臨兄弟事如何，爭競紛紛惹禍多，親戚有恩還反目，自然手足不相和。"
+    },
+    "event_domain": [
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "火星",
+      "offset": 2
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "火星落兄弟宮，古籍提示手足或親友間易因意見不合、財務界線不清而起爭執。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-51",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "4f64dc09ffd2a1c3",
+      "book": "袁天罡五星三命指南",
+      "section": "三兄弟",
+      "pages": "18頁",
+      "line": 29,
+      "segment_sha256": "7a3f285cfc8764c9c5b4e0f678139d8e811540171d5a3489c520dda74102092f",
+      "quote": "土臨兄弟五人同，水居兩母定其蹤。"
+    },
+    "event_domain": [
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "水星",
+      "offset": 2
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "水星落兄弟宮，古籍以「兩母」象徵家庭結構多元或手足背景差異；屬傳統六親象義，現代須結合實際家況參考。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-52",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "4d7d22f2a0a51c1e",
+      "book": "增訂天官五星集腋",
+      "section": "",
+      "pages": "218—218頁",
+      "line": 35,
+      "segment_sha256": "b1d0719a64e06d65f5a71950d715ffddac1139115d1d52b619a37e6426527e8f",
+      "quote": "用星臨弱為福不力，惟月臨兄弟反為福"
+    },
+    "event_domain": [
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "太陰",
+      "offset": 2
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陰落兄弟宮，古籍認為雖屬閒弱宮位，月星臨之反多溫潤平和之福。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-53",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "f7563a5f16844264",
+      "book": "星命說證正續合編",
+      "section": "正編·星命入首要訣",
+      "pages": "5—6頁",
+      "line": 11,
+      "segment_sha256": "1ef6570c26d7dff17920879c651b2a1aab355116198e2d0ec68c51426f39e545",
+      "quote": "計守男宮，晚年兒女少結果。"
+    },
+    "event_domain": [
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "計都",
+      "offset": 4
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "計都落男女（子女）宮，古籍提醒晚年與子女相處較疏或依賴度低；須併核男女宮主與全盤吉星。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-54",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "f7563a5f16844264",
+      "book": "星命說證正續合編",
+      "section": "正編·星命入首要訣",
+      "pages": "5—6頁",
+      "line": 11,
+      "segment_sha256": "1ef6570c26d7dff17920879c651b2a1aab355116198e2d0ec68c51426f39e545",
+      "quote": "火羅守男宮，多生賢良之子。"
+    },
+    "event_domain": [
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "at_house",
+          "star": "火星",
+          "offset": 4
+        },
+        {
+          "op": "at_house",
+          "star": "羅睺",
+          "offset": 4
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "火星與羅睺同落男女（子女）宮，此派古籍反以子女有志氣、較成器論之。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-55",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "6236c86acd1a5fa1",
+      "book": "星命說證正續合編",
+      "section": "續編入首要訣",
+      "pages": "129—129頁",
+      "line": 11,
+      "segment_sha256": "3a1af4eda787bf622a3683bd7ced5d8c41e67ca540af01a822991ab80d4a2de7",
+      "quote": "孛守男宮，每生不肖之兒。"
+    },
+    "event_domain": [
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "月孛",
+      "offset": 4
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "月孛落男女（子女）宮，古籍提醒子女教養較費心、個性偏叛逆或難管教，宜早重溝通引導。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-56",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "7d9d83b074a81839",
+      "book": "星平總會命海",
+      "section": "節要·孤陰孤陽子息",
+      "pages": "104—104頁",
+      "line": 11,
+      "segment_sha256": "1b502c63266fd5525148f2e50da7a671c65951a4f933b224d52662464d7b6820",
+      "quote": "晝生而見太陰在男女宮，無星以輔之，亦無子。"
+    },
+    "event_domain": [
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "day_night",
+          "value": "晝"
+        },
+        {
+          "op": "at_house",
+          "star": "太陰",
+          "offset": 4
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "同宮是否有別星輔佐須另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "晝生人太陰獨落男女（子女）宮，古籍稱「孤陰」提示子息緣分較薄或得子較晚；須另核同宮有無伴星。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-57",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "4f8021a656dbe5a9",
+      "book": "三辰通載",
+      "section": "火星照臨十二宮·男女宮",
+      "pages": "125—125頁",
+      "line": 208,
+      "segment_sha256": "f2771730dc140f6b248f0f4121fe8d445e04486e54b5567c3e8e136ccb181dc6",
+      "quote": "若晝生火居男女宮，必主主絕嗣。"
+    },
+    "event_domain": [
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "day_night",
+          "value": "晝"
+        },
+        {
+          "op": "at_house",
+          "star": "火星",
+          "offset": 4
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "晝生人火星落男女宮，古籍視為子女緣分承壓之重象；現代不可直斷無子，僅供結構查證。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "生育斷語不作絕對宣判，僅供傳統結構查證",
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-58",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "ee20905387905896",
+      "book": "星平總會命海",
+      "section": "男女活變",
+      "pages": "92—92頁",
+      "line": 11,
+      "segment_sha256": "33973e031f127db8b4b36773629291c1f12ae210960d0eaf0c8f3ef2eb76a520",
+      "quote": "如水居男女宮，水數一則以一子斷之。"
+    },
+    "event_domain": [
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "水星",
+      "offset": 4
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "水星落男女宮，古籍依五行河圖數（水一）象徵子女數目偏精簡；屬傳統象數說法。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-59",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "d251c89fc2bf8bd4",
+      "book": "五星捷要便覽",
+      "section": "福德宮星曜",
+      "pages": "7—8頁",
+      "line": 21,
+      "segment_sha256": "baceedb8db9c760eaad9f4d57dd911ef1bf00f69bd4c52a6b7775011a3e51964",
+      "quote": "金居福德，若無煞侵犯，主生貴子。"
+    },
+    "event_domain": [
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "金星",
+      "offset": 10
+    },
+    "unmodeled_qualifiers": [
+      "福德宮是否受煞侵犯須另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "金星落福德宮且無煞星干擾時，古籍主家庭福氣延續、子女運勢亦佳。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-60",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "103739c627e563a5",
+      "book": "天星選擇秘旨",
+      "section": "天星擇日篇",
+      "pages": "17—21頁",
+      "line": 11,
+      "segment_sha256": "2dbe50e4ddd8adcecfb0c136259f77ee322f0c1c3eb1d6152aae84bb71975293",
+      "quote": "羅計與日月同宮，主早喪父母"
+    },
+    "event_domain": [
+      "六親"
+    ],
+    "pool": "specific",
+    "requires": {
+      "any": [
+        {
+          "op": "same_palace",
+          "stars": [
+            "羅睺",
+            "太陽"
+          ]
+        },
+        {
+          "op": "same_palace",
+          "stars": [
+            "羅睺",
+            "太陰"
+          ]
+        },
+        {
+          "op": "same_palace",
+          "stars": [
+            "計都",
+            "太陽"
+          ]
+        },
+        {
+          "op": "same_palace",
+          "stars": [
+            "計都",
+            "太陰"
+          ]
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "任一組合只供定位，原句集合關係未定"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "羅睺或計都與日月同宮，古籍視為父母宮位或早年家庭照顧承壓之象；嚴禁據此直斷父母壽夭。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "父母壽夭不直斷，僅提示早年家庭承壓結構",
+        "不得據此推定品行、親屬遭遇、生育結果或人數"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-61",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "e8c1b0a9ad491fc2",
+      "book": "張果星宗",
+      "section": "太陰照宮·疾厄",
+      "pages": "105—106頁",
+      "line": 392,
+      "segment_sha256": "2fa9ce987d6c4a5dbdc3e60dbc008c938ad9d7066eba46f99a132dd625e957a5",
+      "quote": "日月為天眼，月在疾厄以目論。"
+    },
+    "event_domain": [
+      "健康"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "太陰",
+      "offset": 7
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陰落疾厄宮，古籍以「天眼」之象提醒多留意視力與眼部保養。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "原文只供查證，不推斷疾病、意外或醫療結果"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-62",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "7dac64a74e5d3dcf",
+      "book": "增訂天官五星集腋",
+      "section": "",
+      "pages": "151—152頁",
+      "line": 11,
+      "segment_sha256": "fc459a1a9bcd94611f04a9b0c253d1199fa8f09bf2859bb2af9424744f03fe0a",
+      "quote": "火羅入疾厄，婦多產難。"
+    },
+    "event_domain": [
+      "健康"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "gender_is",
+          "value": "女"
+        },
+        {
+          "op": "at_house",
+          "star": "火星",
+          "offset": 7
+        },
+        {
+          "op": "at_house",
+          "star": "羅睺",
+          "offset": 7
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "女命火星與羅睺同落疾厄宮，古籍提醒留意婦科或生產過程之體力負擔；純屬古籍象義，不作醫療診斷。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "健康醫療僅供參考，不替代醫療評估",
+        "原文只供查證，不推斷疾病、意外或醫療結果"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-63",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "691ee9b5a08b28de",
+      "book": "天官果老抄本",
+      "section": "天官劃度",
+      "pages": "11頁",
+      "line": 27,
+      "segment_sha256": "a9d5a57f2af96b68365d956433fd778068030b1c075e36ba60ba073a352fe747",
+      "quote": "羅居疾厄，風跌有傷。"
+    },
+    "event_domain": [
+      "健康"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "羅睺",
+      "offset": 7
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "羅睺落疾厄宮，古籍提醒日常活動與外出須留意跌倒、扭傷或突發外傷。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "原文只供查證，不推斷疾病、意外或醫療結果"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-64",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "b4376c76be72ab7e",
+      "book": "增訂天官五星集腋",
+      "section": "",
+      "pages": "102—103頁",
+      "line": 124,
+      "segment_sha256": "0a641d023fbe3dfe482668e7d161aed1c15a56357a3910ca96f0e53482f0c938",
+      "quote": "計居疾厄手足有傷，命躔水土度俱驗。"
+    },
+    "event_domain": [
+      "健康"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "計都",
+      "offset": 7
+    },
+    "unmodeled_qualifiers": [
+      "命度是否躔水土度須另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "計都落疾厄宮，古籍提示留意四肢關節或手足外傷；若命度兼躔水土度則更須留意。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "原文只供查證，不推斷疾病、意外或醫療結果"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-65",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "b4376c76be72ab7e",
+      "book": "增訂天官五星集腋",
+      "section": "",
+      "pages": "102—103頁",
+      "line": 124,
+      "segment_sha256": "0a641d023fbe3dfe482668e7d161aed1c15a56357a3910ca96f0e53482f0c938",
+      "quote": "火居疾厄，主痔漏腸風，命躔土金度俱驗"
+    },
+    "event_domain": [
+      "健康"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "火星",
+      "offset": 7
+    },
+    "unmodeled_qualifiers": [
+      "命度是否躔土金度須另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "火星落疾厄宮，古籍以火氣偏旺提醒留意腸胃發炎與下焦循環保養。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "原文只供查證，不推斷疾病、意外或醫療結果"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-66",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "b4376c76be72ab7e",
+      "book": "五星捷要便覽",
+      "section": "疾厄宮星曜",
+      "pages": "6頁",
+      "line": 23,
+      "segment_sha256": "5e3f0de801c72cb70a0440f7ce5e86f2a5d8c487a475195cb4e023d1485eaed0",
+      "quote": "孛臨疾厄，少年仗劍飛災，不聞喜笑，常聽悲哀，輕亦主疾病連綿。"
+    },
+    "event_domain": [
+      "健康"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "月孛",
+      "offset": 7
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "月孛落疾厄宮，古籍提醒早年體質較敏感或情緒起伏大，易有反覆小病與意外驚險。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "原文只供查證，不推斷疾病、意外或醫療結果"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-67",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "b4376c76be72ab7e",
+      "book": "增訂天官五星集腋",
+      "section": "",
+      "pages": "109—109頁",
+      "line": 130,
+      "segment_sha256": "9e7c9341b4e9ea09f63d7cc180b930c59f8dced7fcb3969ab26f061b59ed01b8",
+      "quote": "金臨疾厄永無疾，木居富貴常安逸。"
+    },
+    "event_domain": [
+      "健康"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "金星",
+      "offset": 7
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "金星落疾厄宮，古籍視為體質底子相對穩定、病痛干擾較輕之象（仍須核金星是否受火羅剋傷）。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "原文只供查證，不推斷疾病、意外或醫療結果"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-68",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "4f8021a656dbe5a9",
+      "book": "三辰通載",
+      "section": "火星照臨十二宮·疾厄宮",
+      "pages": "126—126頁",
+      "line": 220,
+      "segment_sha256": "751ebdc917eabe2f93ac6ae15bcb9c2b0e8d3e71e4d4dad4a3357236caf98e5a",
+      "quote": "火臨疾厄要推詳，見物為禍更是殃，假使仙丹能起死，也須榮染病臨床。"
+    },
+    "event_domain": [
+      "健康"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "火星",
+      "offset": 7
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "火星落疾厄宮，古籍提醒留意急性發炎、發熱或過勞引發之健康警訊，宜規律作息。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "原文只供查證，不推斷疾病、意外或醫療結果"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-69",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "d406f47af3808eaa",
+      "book": "張果星宗",
+      "section": "",
+      "pages": "195—196頁",
+      "line": 11,
+      "segment_sha256": "14507c05c98531f92f3f72169dfcc69060df5bc3b1ec63aea14b06a5a475ca86",
+      "quote": "日忌與羅同守，命非足疾則目疾。"
+    },
+    "event_domain": [
+      "健康"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "at_life",
+          "star": "太陽"
+        },
+        {
+          "op": "same_palace",
+          "stars": [
+            "太陽",
+            "羅睺"
+          ]
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陽與羅睺同守命宮，古籍視為日受羅蝕，提醒留意視力或下肢筋骨保養。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "原文只供查證，不推斷疾病、意外或醫療結果"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-70",
+    "group": "事象",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "ecae569712a93e39",
+      "book": "增訂天官五星集腋",
+      "section": "靈臺一百二十格——喬拗",
+      "pages": "300—300頁",
+      "line": 11,
+      "segment_sha256": "69a0e57fe9ddc8ac7aef564568c43979708b51534ea6bb8aacae8be9ee9f0110",
+      "quote": "土居疾厄是閒人。"
+    },
+    "event_domain": [
+      "健康"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_house",
+      "star": "土星",
+      "offset": 7
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "土星落疾厄宮，古籍反以生活節奏偏慢、性喜清閒論之；僅屬單宮局部象義。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "原文只供查證，不推斷疾病、意外或醫療結果"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-71",
+    "group": "宮位",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "80fbbc33b74a91cc",
+      "book": "璇璣抉微",
+      "section": "十一曜論·太陽",
+      "pages": "25—26頁",
+      "line": 19,
+      "segment_sha256": "5f322e234b0297122b23997e76aafa9d985c66514c448d784b6077245ece21e5",
+      "quote": "凡太陽守命，主勞碌不閒，以太陽執行不息也。"
+    },
+    "event_domain": [
+      "命宮"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_life",
+      "star": "太陽"
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陽守命宮，古籍取日行不息之象，主責任心重、親力親為、生活步調較忙碌。"
+    }
+  },
+  {
+    "rule_id": "B2-72",
+    "group": "宮位",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "eedd4d0ffb89b2da",
+      "book": "五星玉鏡",
+      "section": "一命宮",
+      "pages": "22—41頁",
+      "line": 55,
+      "segment_sha256": "1d7deeeab014c6cc8b4233a3f8cccbacf98f81e548bb2c646a77fd8a18192138",
+      "quote": "水星守命，主智巧，加孛則流蕩，加土則沉晦。"
+    },
+    "event_domain": [
+      "命宮"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_life",
+      "star": "水星"
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [
+      {
+        "target_clause": "主智巧",
+        "source": "加孛則流蕩",
+        "effect": "限制",
+        "when": {
+          "op": "same_palace",
+          "stars": [
+            "水星",
+            "月孛"
+          ]
+        }
+      },
+      {
+        "target_clause": "主智巧",
+        "source": "加土則沉晦",
+        "effect": "限制",
+        "when": {
+          "op": "same_palace",
+          "stars": [
+            "水星",
+            "土星"
+          ]
+        }
+      }
+    ],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "水星守命主心思靈巧敏捷，但若同宮見月孛則易心性浮動，見土星則表達較沉悶內斂；兩項限制均已納入同宮檢核。"
+    }
+  },
+  {
+    "rule_id": "B2-73",
+    "group": "宮位",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "eedd4d0ffb89b2da",
+      "book": "五星玉鏡",
+      "section": "一命宮",
+      "pages": "22—41頁",
+      "line": 55,
+      "segment_sha256": "1d7deeeab014c6cc8b4233a3f8cccbacf98f81e548bb2c646a77fd8a18192138",
+      "quote": "火星守命，主性急，晝火剛暴，夜火好禮。"
+    },
+    "event_domain": [
+      "命宮"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_life",
+      "star": "火星"
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [
+      {
+        "target_clause": "晝火剛暴",
+        "source": "晝火剛暴，夜火好禮",
+        "effect": "排除",
+        "when": {
+          "op": "day_night",
+          "value": "夜"
+        }
+      },
+      {
+        "target_clause": "夜火好禮",
+        "source": "晝火剛暴，夜火好禮",
+        "effect": "排除",
+        "when": {
+          "op": "day_night",
+          "value": "晝"
+        }
+      }
+    ],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "火星守命主行動快、性情急，晝生表現較直烈剛硬，夜生則較能節制守禮。"
+    }
+  },
+  {
+    "rule_id": "B2-74",
+    "group": "宮位",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "eedd4d0ffb89b2da",
+      "book": "張果星宗",
+      "section": "攔駕經·命宮天柱星",
+      "pages": "82—83頁",
+      "line": 111,
+      "segment_sha256": "8a62c3047b1823f53472da4d5a36fd8be18b9da2d6ca342b093d72f0d5c991ac",
+      "quote": "土星入命主頑鈍，夜裡生人不可論"
+    },
+    "event_domain": [
+      "命宮"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "at_life",
+      "star": "土星"
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [
+      {
+        "target_clause": "土星入命主頑鈍",
+        "source": "夜裡生人不可論",
+        "effect": "排除",
+        "when": {
+          "op": "day_night",
+          "value": "夜"
+        }
+      }
+    ],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "土星守命性格偏固執沉慢，但古籍明言夜生忌土之程度不同，晝夜須分開評估。"
+    }
+  },
+  {
+    "rule_id": "B2-75",
+    "group": "空宮與照夾",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "54ff92f9fd86674c",
+      "book": "星命總括",
+      "section": "五星都聚",
+      "pages": "69—75頁",
+      "line": 11,
+      "segment_sha256": "10fd621f36d228c474071a6c09dad2bb2fd04dabdd43016b7690cdec9ef2a13b",
+      "quote": "命宮無星，不宜三合上有暗也。"
+    },
+    "event_domain": [
+      "命宮"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "empty_house",
+      "offset": 0
+    },
+    "unmodeled_qualifiers": [
+      "三合宮是否有暗曜須另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "命宮為空宮時，古籍提醒須重點檢視三合宮位是否見暗曜（羅計孛）照臨。"
+    }
+  },
+  {
+    "rule_id": "B2-76",
+    "group": "空宮與照夾",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "4edadb82476f5e29",
+      "book": "御定五星精義",
+      "section": "八格賦",
+      "pages": "67—73頁",
+      "line": 13,
+      "segment_sha256": "37b95da17b1a1881f17ab75c39894a9cdf060d8e13bcc83fafce38e29084637b",
+      "quote": "日月夾命守田宅，掌壽元而最妙。"
+    },
+    "event_domain": [
+      "命宮"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "flank_life",
+      "stars": [
+        "太陽",
+        "太陰"
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "守田宅與掌壽元須另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陽與太陰分居命宮左右兩鄰宮（夾命），古籍視為得力護持之佳局；不作壽命推斷。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "壽元不直斷，僅作日月夾命貴格結構標記"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-77",
+    "group": "同宮對照",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "ffc3f2d5e7f60661",
+      "book": "三辰通載",
+      "section": "土星照臨十二宮·官祿宮",
+      "pages": "143—143頁",
+      "line": 224,
+      "segment_sha256": "f0a2fd1c84f81eac664d756dd639e3eefe3af25ad8e95bd8fa7774667ea5f036",
+      "quote": "土木同宮福祿星，兩星高位最為榮，若逢日裡全為福，夜半生人福又輕。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "same_palace",
+      "stars": [
+        "土星",
+        "木星"
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "是否居高位須另核"
+    ],
+    "counter_condition": [
+      {
+        "target_clause": "若逢日裡全為福",
+        "source": "夜半生人福又輕",
+        "effect": "限制",
+        "when": {
+          "op": "day_night",
+          "value": "夜"
+        }
+      }
+    ],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "土星與木星同宮，古籍主厚重帶福祿，晝生較能發揮，夜生則力道減弱。"
+    }
+  },
+  {
+    "rule_id": "B2-78",
+    "group": "同宮對照",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "d406f47af3808eaa",
+      "book": "張果星宗",
+      "section": "",
+      "pages": "195—196頁",
+      "line": 11,
+      "segment_sha256": "14507c05c98531f92f3f72169dfcc69060df5bc3b1ec63aea14b06a5a475ca86",
+      "quote": "土計同宮其人執拗自是窒塞不通。"
+    },
+    "event_domain": [
+      "性格"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "same_palace",
+      "stars": [
+        "土星",
+        "計都"
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "土星與計都同宮，古籍形容處事偏執拗、思維較不易轉彎；須核全盤是否有水木疏通。"
+    }
+  },
+  {
+    "rule_id": "B2-79",
+    "group": "同宮對照",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "eedd4d0ffb89b2da",
+      "book": "張果星宗",
+      "section": "攔駕經·命宮天柱星",
+      "pages": "82—83頁",
+      "line": 111,
+      "segment_sha256": "8a62c3047b1823f53472da4d5a36fd8be18b9da2d6ca342b093d72f0d5c991ac",
+      "quote": "木氣同宮主豪富"
+    },
+    "event_domain": [
+      "財運"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "same_palace",
+      "stars": [
+        "木星",
+        "紫氣"
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "木星與紫氣同宮，古籍視為木氣相助、較具累積財富與資源之潛力；仍須核落宮強弱與受剋與否。"
+    }
+  },
+  {
+    "rule_id": "B2-80",
+    "group": "空宮與照夾",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "1146a0c4555ac3e8",
+      "book": "星平大成",
+      "section": "曆象賦",
+      "pages": "22—23頁",
+      "line": 11,
+      "segment_sha256": "701b5dfaaebe0e634084862f7783c322c1eb830ab680729116595df107d5898b",
+      "quote": "生來少疾，日月金水相當；處世多迍，火羅計孛對照。"
+    },
+    "event_domain": [
+      "事業"
+    ],
+    "pool": "specific",
+    "requires": {
+      "any": [
+        {
+          "op": "opposite",
+          "stars": [
+            "火星",
+            "羅睺"
+          ]
+        },
+        {
+          "op": "opposite",
+          "stars": [
+            "計都",
+            "月孛"
+          ]
+        },
+        {
+          "op": "opposite",
+          "stars": [
+            "火星",
+            "計都"
+          ]
+        },
+        {
+          "op": "opposite",
+          "stars": [
+            "火星",
+            "月孛"
+          ]
+        },
+        {
+          "op": "opposite",
+          "stars": [
+            "羅睺",
+            "月孛"
+          ]
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "四星對照組合有歧義，不以一對判全局"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "火、羅、計、孛等剛烈星曜呈對宮相照，古籍提示處世歷練與外在阻礙較多；須併核吉星調候。"
+    }
+  },
+  {
+    "rule_id": "B2-81",
+    "group": "行度晝夜",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "379901f86dc726c8",
+      "book": "張果星宗",
+      "section": "",
+      "pages": "203—203頁",
+      "line": 11,
+      "segment_sha256": "6cadef158051b64829fef4f7d91af249b28b9bece25bb07ad4196eb4bad3d3df",
+      "quote": "若金星退，遇火星順行，反克金星，是謂退而無力。"
+    },
+    "event_domain": [
+      "行度晝夜"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "motion_is",
+          "star": "金星",
+          "value": "逆"
+        },
+        {
+          "op": "motion_is",
+          "star": "火星",
+          "value": "順"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "金星逆行而火星順行，古籍稱為「退而無力」，提示金星所司宮位或事務較易受火性壓力干擾。"
+    }
+  },
+  {
+    "rule_id": "B2-82",
+    "group": "行度晝夜",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "bf53ef88035614fa",
+      "book": "五星玉鏡",
+      "section": "生殺同宮",
+      "pages": "14—22頁",
+      "line": 14,
+      "segment_sha256": "e6a521de4f1ea099bdd7c44b3f63b24b64a6002a17d03edf543940598d69a177",
+      "quote": "適水躔留退，火星順行則前者反傷乎後，不可以吉論也。"
+    },
+    "event_domain": [
+      "行度晝夜"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "any": [
+            {
+              "op": "motion_is",
+              "star": "水星",
+              "value": "留"
+            },
+            {
+              "op": "motion_is",
+              "star": "水星",
+              "value": "逆"
+            }
+          ]
+        },
+        {
+          "op": "motion_is",
+          "star": "火星",
+          "value": "順"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "前後宿度次序須另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "水星處於留或逆行、同時火星順行時，古籍提醒水火制化力道反轉，原以水制火之吉論須打折。"
+    }
+  },
+  {
+    "rule_id": "B2-83",
+    "group": "行度晝夜",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "ddae1e7aa18f5637",
+      "book": "星平大成",
+      "section": "政餘忌格",
+      "pages": "77—77頁",
+      "line": 7,
+      "segment_sha256": "65d5284b55e400d723c0d3122f6f11fc75d6a5ebfa51e977e905affcda8ded8c",
+      "quote": "夜月忌土計同宮，掌殺刃尤慎。"
+    },
+    "event_domain": [
+      "行度晝夜"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "day_night",
+          "value": "夜"
+        },
+        {
+          "any": [
+            {
+              "op": "same_palace",
+              "stars": [
+                "太陰",
+                "土星"
+              ]
+            },
+            {
+              "op": "same_palace",
+              "stars": [
+                "太陰",
+                "計都"
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "是否掌殺刃須另核神煞"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "夜生以太陰為重，若太陰與土星或計都同宮，古籍視為身主受剋之忌格，須特別留意情緒與安全壓力。"
+    }
+  },
+  {
+    "rule_id": "B2-84",
+    "group": "行度晝夜",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "ffc3f2d5e7f60661",
+      "book": "御定五星精義",
+      "section": "論七政喜忌（附四餘）：土星，",
+      "pages": "20—22頁",
+      "line": 98,
+      "segment_sha256": "67c63015ab08d6dc6a8800b0e7a2b3b18fb35ead384f50a8382eee77f84b09a5",
+      "quote": "晝生與太陽交會亦為日烈土焦，如逢水孛為之上生下潤，大妙。"
+    },
+    "event_domain": [
+      "行度晝夜"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "day_night",
+          "value": "晝"
+        },
+        {
+          "op": "same_palace",
+          "stars": [
+            "土星",
+            "太陽"
+          ]
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "同宮僅提示交會，水孛同見或分見未定"
+    ],
+    "counter_condition": [
+      {
+        "target_clause": "日烈土焦",
+        "source": "如逢水孛為之上生下潤，大妙",
+        "effect": "限制",
+        "when": {
+          "any": [
+            {
+              "op": "same_palace",
+              "stars": [
+                "土星",
+                "水星"
+              ]
+            },
+            {
+              "op": "same_palace",
+              "stars": [
+                "土星",
+                "月孛"
+              ]
+            }
+          ]
+        }
+      }
+    ],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "晝生土星與太陽同宮，古籍稱「日烈土焦」主燥烈消耗，但若同宮見水星或月孛潤澤則反轉為佳。"
+    }
+  },
+  {
+    "rule_id": "B2-85",
+    "group": "行度晝夜",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "cf4103e38df4b451",
+      "book": "三辰通載",
+      "section": "太陰躔宿",
+      "pages": "76—82頁",
+      "line": 11,
+      "segment_sha256": "673129b8ce8740ba0d24fccbd1214f2e85e460c3531b8ee5312ea1a75f2db21c",
+      "quote": "太陰躔畢星逢廟，男必封侯女妃後。"
+    },
+    "event_domain": [
+      "宿度"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "lodge_is",
+      "star": "太陰",
+      "value": "畢"
+    },
+    "unmodeled_qualifiers": [
+      "逢廟與全盤格局須另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陰躔畢宿，古籍視為月宿得位之貴象，主名望與社會地位較有提升空間。"
+    }
+  },
+  {
+    "rule_id": "B2-86",
+    "group": "行度晝夜",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "84ef6b215956b60a",
+      "book": "三辰通載",
+      "section": "水星躔宿",
+      "pages": "165—170頁",
+      "line": 11,
+      "segment_sha256": "45824312b2656cf8ee7eeef86ae5923fd0685a4f5ab6503afdecf5e48eb53f43",
+      "quote": "水星入壁多機巧，順度宮中不要遲"
+    },
+    "event_domain": [
+      "宿度"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "lodge_is",
+          "star": "水星",
+          "value": "壁"
+        },
+        {
+          "op": "motion_is",
+          "star": "水星",
+          "value": "順"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "水星躔壁宿且順行，古籍主思維敏捷、富策略與學習巧思。"
+    }
+  },
+  {
+    "rule_id": "B2-87",
+    "group": "行度晝夜",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "24d19257a72134e1",
+      "book": "三辰通載",
+      "section": "火星躔宿",
+      "pages": "114—120頁",
+      "line": 11,
+      "segment_sha256": "b9dfacb07451c27e51946e03073e644a8721135b36266b1df5779d70cfc3dc33",
+      "quote": "火星居鬼號天刑，伏逆之時至惡名，克妻害子傷兄弟，失目投河禍不輕。"
+    },
+    "event_domain": [
+      "宿度"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "lodge_is",
+          "star": "火星",
+          "value": "鬼"
+        },
+        {
+          "any": [
+            {
+              "op": "motion_is",
+              "star": "火星",
+              "value": "逆"
+            },
+            {
+              "op": "motion_is",
+              "star": "火星",
+              "value": "伏"
+            },
+            {
+              "op": "motion_is",
+              "star": "火星",
+              "value": "伏逆"
+            }
+          ]
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "伏逆合稱須核，單見伏或逆僅定位"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "火星躔鬼宿又值伏逆，古籍視為脾氣、聲譽與六親互動壓力偏大之象，重大決定宜冷靜克制。"
+    },
+    "scope_notes": {
+      "output_limit": [
+        "凶險語氣不直斷，僅作火星伏逆於鬼宿之警訊標記"
+      ]
+    }
+  },
+  {
+    "rule_id": "B2-88",
+    "group": "行度晝夜",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "7dbd531f41a8c187",
+      "book": "三辰通載",
+      "section": "金星躔宿",
+      "pages": "149—154頁",
+      "line": 11,
+      "segment_sha256": "fcc8f04c320fba9c20db45d05b212d2885ac41a5d1ecb77755d088a00352e614",
+      "quote": "金星躔亢產忠良，佐助中興國祚昌。"
+    },
+    "event_domain": [
+      "宿度"
+    ],
+    "pool": "specific",
+    "requires": {
+      "op": "lodge_is",
+      "star": "金星",
+      "value": "亢"
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "金星躔亢宿，古籍主品行方正、守信用，適合擔任輔佐、管理或制度維護角色。"
+    }
+  },
+  {
+    "rule_id": "B2-89",
+    "group": "行度晝夜",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "e8c1b0a9ad491fc2",
+      "book": "五星玉鏡",
+      "section": "論太陰",
+      "pages": "22—41頁",
+      "line": 70,
+      "segment_sha256": "c62d88061addb6351e5d8ee299e5440474eebcd06b782675c37ac72e85a719e5",
+      "quote": "月在柳而太陽躔星度，為丹墀獨步，虎榜題名。"
+    },
+    "event_domain": [
+      "宿度"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "lodge_is",
+          "star": "太陰",
+          "value": "柳"
+        },
+        {
+          "op": "lodge_is",
+          "star": "太陽",
+          "value": "星"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "太陰躔柳宿且太陽躔星宿，古籍列為「丹墀獨步」功名格，主考運、專業評選或公開表揚運勢較佳。"
+    }
+  },
+  {
+    "rule_id": "B2-90",
+    "group": "行度晝夜",
+    "version": 1,
+    "scope": "natal",
+    "source": {
+      "source_card_id": "d5e6ad17f6ef7041",
+      "book": "增訂天官五星集腋",
+      "section": "",
+      "pages": "285—285頁",
+      "line": 11,
+      "segment_sha256": "f3e59e76e8bfbb30b8f9ff2446db56fbfa08f35b09e65a3d815e83490afa1865",
+      "quote": "昴上金星火在婁，夜生為主事王侯。"
+    },
+    "event_domain": [
+      "宿度"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "lodge_is",
+          "star": "金星",
+          "value": "昴"
+        },
+        {
+          "op": "lodge_is",
+          "star": "火星",
+          "value": "婁"
+        },
+        {
+          "op": "day_night",
+          "value": "夜"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "夜生人金星躔昴宿且火星躔婁宿，古籍列為高階幕僚或公門顯達之格局象義。"
+    }
+  },
+  {
+    "rule_id": "B2-91",
+    "group": "太歲與限宮",
+    "version": 1,
+    "scope": "segment",
+    "source": {
+      "source_card_id": "6320498fadc0e230",
+      "book": "張果星宗",
+      "section": "談星奧論",
+      "pages": "172—172頁",
+      "line": 7,
+      "segment_sha256": "31929a138a92ddad0107424f312946a28ed8ace2827d90771607c42edd3b656d",
+      "quote": "運限到巳，太歲在亥，謂之衝"
+    },
+    "event_domain": [
+      "行限太歲"
+    ],
+    "pool": "method",
+    "requires": {
+      "all": [
+        {
+          "op": "major_is",
+          "branch": "巳"
+        },
+        {
+          "op": "tai_is",
+          "branch": "亥"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "大限行至巳宮且流年太歲在亥宮，形成限歲對衝，古籍提示該年易有明顯變動或外在推動力。"
+    }
+  },
+  {
+    "rule_id": "B2-92",
+    "group": "太歲與限宮",
+    "version": 1,
+    "scope": "segment",
+    "source": {
+      "source_card_id": "6320498fadc0e230",
+      "book": "張果星宗",
+      "section": "談星奧論",
+      "pages": "172—172頁",
+      "line": 7,
+      "segment_sha256": "31929a138a92ddad0107424f312946a28ed8ace2827d90771607c42edd3b656d",
+      "quote": "運限到卯，太歲在子，謂之刑"
+    },
+    "event_domain": [
+      "行限太歲"
+    ],
+    "pool": "method",
+    "requires": {
+      "all": [
+        {
+          "op": "major_is",
+          "branch": "卯"
+        },
+        {
+          "op": "tai_is",
+          "branch": "子"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "大限行至卯宮且流年太歲在子宮，形成子卯相刑，古籍提醒該年留意人際磨擦、契約或法務細節。"
+    }
+  },
+  {
+    "rule_id": "B2-93",
+    "group": "太歲與限宮",
+    "version": 1,
+    "scope": "segment",
+    "source": {
+      "source_card_id": "6320498fadc0e230",
+      "book": "張果星宗",
+      "section": "談星奧論",
+      "pages": "172—172頁",
+      "line": 7,
+      "segment_sha256": "31929a138a92ddad0107424f312946a28ed8ace2827d90771607c42edd3b656d",
+      "quote": "運限到辰，太歲在巳，謂之壓"
+    },
+    "event_domain": [
+      "行限太歲"
+    ],
+    "pool": "method",
+    "requires": {
+      "all": [
+        {
+          "op": "major_is",
+          "branch": "辰"
+        },
+        {
+          "op": "tai_is",
+          "branch": "巳"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "大限在辰宮、流年太歲進巳宮，古籍稱「壓」，提示流年推進感強、節奏偏緊湊。"
+    }
+  },
+  {
+    "rule_id": "B2-94",
+    "group": "太歲與限宮",
+    "version": 1,
+    "scope": "segment",
+    "source": {
+      "source_card_id": "6320498fadc0e230",
+      "book": "張果星宗",
+      "section": "談星奧論",
+      "pages": "172—172頁",
+      "line": 7,
+      "segment_sha256": "31929a138a92ddad0107424f312946a28ed8ace2827d90771607c42edd3b656d",
+      "quote": "運限到巳，太歲在辰，謂之逼。"
+    },
+    "event_domain": [
+      "行限太歲"
+    ],
+    "pool": "method",
+    "requires": {
+      "all": [
+        {
+          "op": "major_is",
+          "branch": "巳"
+        },
+        {
+          "op": "tai_is",
+          "branch": "辰"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "大限在巳宮、流年太歲在辰宮，古籍稱「逼」，提醒該年外在環境或時程壓力較貼近。"
+    }
+  },
+  {
+    "rule_id": "B2-95",
+    "group": "太歲與限宮",
+    "version": 1,
+    "scope": "segment",
+    "source": {
+      "source_card_id": "fee685d80485ab09",
+      "book": "河洛五星合參案例抄本",
+      "section": "遞將限度流年逐推於後·次例",
+      "pages": "17—18頁",
+      "line": 19,
+      "segment_sha256": "ddc9ec7cea930b24b7f88a93614f1c5e2c4660dbba0ddc757b0b50afe4b5c05c",
+      "quote": "限宮在未，太歲入卯，三合無吉星化解，此年大劫才帛。"
+    },
+    "event_domain": [
+      "行限太歲"
+    ],
+    "pool": "specific",
+    "requires": {
+      "all": [
+        {
+          "op": "major_is",
+          "branch": "未"
+        },
+        {
+          "op": "tai_is",
+          "branch": "卯"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "三合是否無吉星化解須另核"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "大限在未宮且流年太歲在卯宮（亥卯未三合引動），古籍案例提示若三合缺吉星制化須防財務大額支出。"
+    }
+  },
+  {
+    "rule_id": "B2-96",
+    "group": "太歲與限宮",
+    "version": 1,
+    "scope": "segment",
+    "source": {
+      "source_card_id": "96d6584f63583cda",
+      "book": "望斗仙經",
+      "section": "主星守宮歌",
+      "pages": "56—56頁",
+      "line": 11,
+      "segment_sha256": "e941ae6bf3c83c59bd78518f9279edee6f2154961469ebb70b3a23d6967b4d42",
+      "quote": "限宮最怕受克，如巳未二宮，見土則被剋制，流年雖吉，限宮不利，終未見為美。"
+    },
+    "event_domain": [
+      "行限太歲"
+    ],
+    "pool": "specific",
+    "requires": {
+      "any": [
+        {
+          "op": "major_is",
+          "branch": "巳"
+        },
+        {
+          "op": "major_is",
+          "branch": "未"
+        }
+      ]
+    },
+    "unmodeled_qualifiers": [
+      "限宮是否見土星剋制須另核流曜與原守"
+    ],
+    "counter_condition": [],
+    "counter_review": "local_reviewed",
+    "claim_strength": "local_trait",
+    "plain_zh_template": {
+      "status": "draft",
+      "reviewer": null,
+      "version": 1,
+      "text": "大限行至巳宮或未宮時，古籍提醒若逢土星剋制限宮，即便流年表面平順仍須保守應對。"
+    },
+    "transit_review": {
+      "star": "土星",
+      "label": "流土同段同限宮只供回查，不證原守受克"
+    }
+  }
+]
