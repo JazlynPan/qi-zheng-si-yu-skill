@@ -1,5 +1,5 @@
 {
-  "version": 1,
+  "version": 2,
   "chart": {
     "盤別": "個人本命",
     "命宮": "巳宮",
@@ -29,6 +29,7 @@
             "segment_sha256": "8fff2128d6985593404865c78b2a8d4ebe231ccfac62e7841abbddb996c37739",
             "quote": "金臨田宅，晝空夜富。"
           },
+          "pool": "specific_matches",
           "conditions": [
             {
               "condition": {
@@ -39,6 +40,9 @@
               "result": true
             }
           ],
+          "applicable": [
+            "晝空"
+          ],
           "limits": [],
           "exceptions": [
             {
@@ -48,6 +52,7 @@
             }
           ],
           "signals": [],
+          "cautions": [],
           "notice": [
             "局部條件成立、未經全盤制化核驗",
             "未涵蓋同書全局破格／制化檢查"
@@ -64,6 +69,7 @@
             "segment_sha256": "aa3900155fe924cd47bc3d04bc288adafe3b4d3f5c260be797be7573550d8aa1",
             "quote": "惟不喜金居田宅，限元稍弱，必破祖矣。"
           },
+          "pool": "specific_matches",
           "conditions": [
             {
               "condition": {
@@ -81,11 +87,13 @@
               "result": true
             }
           ],
+          "applicable": [],
           "limits": [
             "限元強弱須另核"
           ],
           "exceptions": [],
           "signals": [],
+          "cautions": [],
           "notice": [
             "局部條件成立、未經全盤制化核驗",
             "未涵蓋同書全局破格／制化檢查"
@@ -108,6 +116,7 @@
             "segment_sha256": "1d7deeeab014c6cc8b4233a3f8cccbacf98f81e548bb2c646a77fd8a18192138",
             "quote": "火星守命，主性急，晝火剛暴，夜火好禮。"
           },
+          "pool": "specific_matches",
           "conditions": [
             {
               "condition": {
@@ -116,6 +125,9 @@
               },
               "result": true
             }
+          ],
+          "applicable": [
+            "晝火剛暴"
           ],
           "limits": [],
           "exceptions": [
@@ -126,6 +138,7 @@
             }
           ],
           "signals": [],
+          "cautions": [],
           "notice": [
             "局部條件成立、未經全盤制化核驗",
             "未涵蓋同書全局破格／制化檢查"
@@ -151,6 +164,7 @@
             "segment_sha256": "e941ae6bf3c83c59bd78518f9279edee6f2154961469ebb70b3a23d6967b4d42",
             "quote": "限宮最怕受克，如巳未二宮，見土則被剋制，流年雖吉，限宮不利，終未見為美。"
           },
+          "pool": "withheld",
           "conditions": [
             {
               "condition": {
@@ -165,23 +179,28 @@
                 "branch": "未"
               },
               "result": false
-            }
-          ],
-          "limits": [
-            "限宮是否見土星剋制須另核流曜與原守"
-          ],
-          "exceptions": [],
-          "signals": [
+            },
             {
-              "label": "流土同段同限宮只供回查，不證原守受克",
-              "result": "Unknown",
-              "trace": []
+              "condition": {
+                "op": "natal_in_limit",
+                "star": "土星"
+              },
+              "result": "Unknown"
+            },
+            {
+              "condition": {
+                "op": "sampled_in_limit",
+                "star": "土星"
+              },
+              "result": "Unknown"
             }
           ],
-          "notice": [
-            "局部條件成立、未經全盤制化核驗",
-            "未涵蓋同書全局破格／制化檢查"
-          ]
+          "applicable": [],
+          "limits": [],
+          "exceptions": [],
+          "signals": [],
+          "cautions": [],
+          "notice": []
         }
       ]
     }

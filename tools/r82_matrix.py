@@ -76,6 +76,13 @@ def dependencies(rule):
              'transit_at':{'coverage','sampled_stars','observations','transit_sample_ids'},
              'at_house':{'命宮','落星'},'empty_house':{'命宮','落星'},'at_life':{'命宮','落星'},
              'flank_life':{'命宮','落星'},'same_palace':{'落星'},'opposite':{'落星'}}
+    extra.update(
+        star_at_branch={'落星'}, degree_lord_in={'命度主'}, trine={'落星'}, season_month_in={'solar_month_branch'},
+        house_lord_in_offsets={'落星','命宮'}, life_master_is={'命主'},
+        sha_is={'natal_sha_stars'}, benefic_at={'命宮','身宮','落星','natal_benefics'},
+        longitude_ahead={'落星','natal_ect','natal_physics','birth_instant'},
+        same_trine_or_opposite={'落星'}, natal_in_limit={'major_limit','落星'},
+        sampled_in_limit=extra['transit_at'] | {'major_limit'})
     if rule.get('transit_review'):
         trees.append({'op':'transit_at','star':rule['transit_review']['star']})
     return set().union(*(extra[a['op']] if a['op'] in extra else {keys[a['op']]}

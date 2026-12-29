@@ -1,23 +1,25 @@
-"""B1 先導。只回查已核分句的必要條件，不推算人事結果。"""
+"""逐句條件核對。只回查已核分句的必要條件，不推算人事結果。"""
 from functools import lru_cache
 import hashlib
 import json
 import re
 
 if __package__:
-    from . import natal_facts
+    from . import natal_facts, evidence_routes
     from . import search, timeline_calc as t
 else:
-    import natal_facts
+    import natal_facts, evidence_routes
     import search
     import timeline_calc as t
 
 UNKNOWN = 'Unknown'
 WARNING = '局部條件成立、未經全盤制化核驗'
 STARS = dict(zip('日月金木水火土羅計氣孛','太陽 太陰 金星 木星 水星 火星 土星 羅睺 計都 紫氣 月孛'.split()))
-ASPECTS = {'same_palace', 'opposite', 'flank_life'}
+ASPECTS = {'same_palace', 'opposite', 'flank_life', 'longitude_ahead', 'same_trine_or_opposite', 'trine'}
 OPS = ASPECTS | {'at_life','motion_is','day_night','lodge_is','major_is','tai_is',
-                 'life_is','empty_house','transit_at','at_house','gender_is','season_at_house','season_is_nayin'}
+                 'life_is','empty_house','transit_at','at_house','gender_is','season_at_house','season_is_nayin',
+                 'star_at_branch','season_month_in','house_lord_in_offsets','benefic_at',
+                 'life_master_is','degree_lord_in','sha_is','natal_in_limit','sampled_in_limit'}
 KEYS = ('stars','aspects','motions','palace_roles','day_night')
 
 
@@ -47,6 +49,9 @@ def index_keys(expr):
             out['stars'].update(atom['stars'])
         if 'star' in atom:
             out['stars'].add(atom['star'])
+        if op=='degree_lord_in':
+            out['palace_roles'].add('命度主')
+            out['stars'].update(atom['stars'])
         if op=='motion_is':
             out['motions'].add(atom['star']+':'+atom['value'])
         if op in ('at_life','flank_life','life_is'):
@@ -57,6 +62,10 @@ def index_keys(expr):
             if op=='at_house' and atom.get('star') not in STARS.values():
                 raise ValueError('未知星名')
             out['palace_roles'].add('命宮偏移'+str(atom['offset']))
+        if op=='benefic_at':
+            out['palace_roles'].update(atom['houses'])
+        if op=='house_lord_in_offsets':
+            out['palace_roles'].add(evidence_routes.HOUSES[atom['house_offset']]+'主')
         if op=='day_night':
             out['day_night'].add(atom['value'])
     return {k:sorted(values) for k,values in out.items()}
@@ -73,7 +82,7 @@ def validate_source(source, card):
             continue
         if (source['quote'] and source['quote'] in part['文字']
                 and hashlib.sha256(part['文字'].encode()).hexdigest()==source['segment_sha256']):
-            return
+            return part['文字']
     raise ValueError('條件底本、書頁、原句或段落雜湊異動 '+source['source_card_id'])
 
 
@@ -81,6 +90,7 @@ def validate_source(source, card):
 def catalog():
     rows = t.table('conditions_b1') + t.table('conditions_b2')
     ids = {r['source']['source_card_id'] for r in rows}
+    ids.update(ref['source_card_id'] for rule in rows for ref in rule.get('support',[]))
     cards = {}
     # 逐行只解碼先導表所指的卡片，沿用正式索引。來源版本有變即停止。
     with (search.root/'index/cards.jsonl').open(encoding='utf8') as stream:
@@ -95,7 +105,12 @@ def catalog():
         raise ValueError('條件編號重複')
     for rule in rows:
         source = rule['source']
-        validate_source(source, cards.get(source['source_card_id'],{}))
+        body = validate_source(source, cards.get(source['source_card_id'],{}))
+        for ref in rule.get('support',[]):
+            validate_source(ref, cards.get(ref['source_card_id'],{}))
+        context_lines = rule.get('context_quotes',[])
+        if any(not text or text not in body for text in context_lines):
+            raise ValueError('上下文須為同一來源段落連續原文')
         if rule['claim_strength'] != 'local_trait' or rule['pool'] not in ('specific','method'):
             raise ValueError('先導表僅支援局部條件與查法')
         if rule['counter_review'] not in ('pending','local_reviewed','book_reviewed'):
@@ -104,7 +119,11 @@ def catalog():
         for signal in rule.get('review_signals',[]):
             signal['index_keys']=index_keys(signal['when'])
         for counter in rule['counter_condition']:
-            if any(not counter[k] or counter[k] not in source['quote'] for k in ('target_clause','source')):
+            quote = source['quote']
+            if (not counter['target_clause'] or counter['target_clause'] not in quote
+                    or counter.get('applicable_clause','') not in quote
+                    or not counter['source']
+                    or not any(counter['source'] in part for part in [quote,*context_lines])):
                 raise ValueError('反證與來源不符')
             counter['index_keys'] = index_keys(counter['when'])
     return rows
@@ -141,10 +160,61 @@ def context(chart, facts, segment=None):
     cfg = chart.get('config') or {}
     season = SEASON.get(cfg.get('solar_month_branch')) if cfg.get('season_rule')=='zhang_quarter_earth' else None
     year = (chart.get('年干') or '')+(chart.get('年支') or '')
-    return dict(physical=physical,gender=cfg.get('natal_gender'),season=season,nayin=NAYIN.get(year),
+    if __package__:
+        from .chart_lookup import ruler
+    else:
+        from chart_lookup import ruler
+    raw_master = chart.get('命主')
+    master = STARS.get(raw_master,raw_master)
+    degree_lord = STARS.get(ruler(chart.get('命度主')))
+    return dict(config=cfg,master=master,degree_lord=degree_lord,body=(chart.get('身宮') or '')[:1],
+                physical=physical,gender=cfg.get('natal_gender'),season=season,nayin=NAYIN.get(year),
                 positions=positions,samples=samples,life=(chart.get('命宮') or '')[:1],
                 day=day,lodges=facts.get('宿度原標',{}),
                 motion=motion,segment=segment)
+
+
+def any_known(values):
+    """任一已成立即成立，否則保留缺值。"""
+    if True in values:
+        return True
+    return None if None in values else False
+
+
+def designated(cfg, field):
+    names = cfg.get(field)
+    if names is None or names == t.U:
+        return None
+    if not isinstance(names,list) or any(name not in STARS.values() for name in names):
+        raise ValueError(field+' 須明列完整星名')
+    return names
+
+
+def longitude_ahead(ctx, front, back):
+    cfg = ctx.get('config',{})
+    supplied = cfg.get('natal_ect') or {}
+    if not isinstance(supplied,dict):
+        raise ValueError('natal_ect 須為同一時點的本命 ECT 黃經表')
+    # 一次只能選一套同時點資料，缺一星不可拼接另一來源。
+    if not supplied:
+        supplied = {k:v['黃經'] for k,v in ctx.get('physical',{}).get('七政',{}).items()}
+    a,b = supplied.get(front), supplied.get(back)
+    if any(type(v) not in (float,int) or not 0 <= v < 360 for v in (a,b)):
+        return None
+    separation = (a-b+180)%360-180
+    if separation == 0 or abs(separation) > max(t.SPANS.values()):
+        return None
+    return separation>0
+
+
+def transit_checks(ctx, star):
+    seg = ctx['segment']
+    checks = []
+    for stamp in seg.get('transit_sample_ids',[]):
+        atom = dict(op='transit_at',sample_id=stamp,star=star,branch=seg.get('major_limit'))
+        value = evaluate_atom(atom,ctx)
+        checks.append(dict(condition=atom,result=UNKNOWN if value is None else value))
+    return checks
 
 
 def evaluate_atom(atom, ctx):
@@ -158,6 +228,44 @@ def evaluate_atom(atom, ctx):
         if segment.get('conflict') or segment.get('precision')!='instant' or actual not in tuple(t.BR):
             return None
         return actual==atom['branch']
+    cfg = ctx.get('config',{})
+    if op=='season_month_in':
+        branch = cfg.get('solar_month_branch')
+        return branch in atom['branches'] if branch in tuple(t.BR) else None
+    if op=='star_at_branch':
+        return positions[star] in atom['branches'] if star in positions else None
+    if op=='house_lord_in_offsets':
+        if not life:
+            return None
+        house = t.shift(life,-atom['house_offset'])
+        lord = evidence_routes.LORDS[t.idx(house)]
+        if lord not in positions:
+            return None
+        return (t.idx(life)-t.idx(positions[lord]))%12 in atom['targets']
+    if op=='degree_lord_in':
+        return ctx['degree_lord'] in atom['stars'] if ctx.get('degree_lord') else None
+    if op=='life_master_is':
+        return ctx['master']==star if ctx.get('master') in STARS.values() else None
+    if op=='sha_is':
+        names = designated(cfg,'natal_sha_stars')
+        return star in names if names is not None else None
+    if op=='benefic_at':
+        names = designated(cfg,'natal_benefics')
+        if names is None:
+            return None
+        houses = {'命宮':life,'身宮':ctx.get('body')}
+        return any_known([positions[name]==houses[h] if name in positions and houses[h] else None
+                          for name in names for h in atom['houses']])
+    if op in ('natal_in_limit','sampled_in_limit'):
+        limit = segment.get('major_limit')
+        if segment.get('precision')!='instant' or segment.get('conflict') or limit not in tuple(t.BR):
+            return None
+        if op=='natal_in_limit':
+            return positions[star]==limit if star in positions else None
+        checks = transit_checks(ctx,star)
+        if not checks:
+            return None
+        return any_known([None if row['result']==UNKNOWN else row['result'] for row in checks])
     if op=='day_night':
         return ctx['day']==value if ctx['day'] in ('晝','夜') else None
     if op=='motion_is':
@@ -191,6 +299,13 @@ def evaluate_atom(atom, ctx):
         a,b=atom['stars']
         if not positions.keys() >= {a,b}:
             return None
+        if op=='longitude_ahead':
+            if positions[a]!=positions[b]:
+                return False
+            return longitude_ahead(ctx,a,b)
+        if op in ('trine','same_trine_or_opposite'):
+            offsets = (4,8) if op=='trine' else (0,4,6,8)
+            return (t.idx(positions[a])-t.idx(positions[b]))%12 in offsets
         if op=='flank_life':
             if not life:
                 return None
@@ -242,7 +357,7 @@ def evaluate(rule, ctx):
             result, checks=check_tree(counter['when'],ctx)
             counters.append(dict(effect=counter['effect'],target=counter['target_clause'],
                                  source=counter['source'],result=UNKNOWN if result is None else result,
-                                 trace=checks))
+                                 applicable=counter.get('applicable_clause'),trace=checks))
     unknown=any(c['result']==UNKNOWN for c in counters)
     restrictions = [dict(分句=c['target'],處置=c['effect'] if c['result'] is True else '保留',
                          依據=c['source']) for c in counters if c['result'] is not False]
@@ -262,11 +377,7 @@ def evaluate(rule, ctx):
                                 trace=checks))
         if rule.get('transit_review'):
             signal = rule['transit_review']
-            seg = ctx['segment']
-            checks = []
-            for point in seg.get('transit_sample_ids',[]):
-                atom = dict(op='transit_at',sample_id=point,star=signal['star'],branch=seg.get('major_limit'))
-                checks.extend(check_tree(atom,ctx)[1])
+            checks = transit_checks(ctx,signal['star'])
             # 採樣點相合可提示回查，沒有看到不能證明整段未到。
             result = True if any(x['result'] is True for x in checks) else UNKNOWN
             signals.append(dict(label=signal['label'],result=result,trace=checks))
@@ -275,6 +386,7 @@ def evaluate(rule, ctx):
         held.append('關鍵反證資料不足')
     # B1 尚無同書全局清單。即便誤填 book_reviewed，也不能將局部條件升為人事判詞。
     return dict(rule_id=rule['rule_id'],pool=pool,state=UNKNOWN if state is None else state,
+                適用分句=[c['applicable'] for c in counters if c['result'] is True and c['applicable']],
                 counter_unknown=unknown,trace=trace,counters=counters,受限分句=restrictions,
                 claim_strength='local_trait' if state is True else None,
                 withheld_clauses=held,review_signals=signals,
@@ -294,24 +406,36 @@ def assess(chart, facts, segment=None, verified=None, *, scope=None):
     def compact(s):
         return ''.join(c for c in s if c.isalnum())
     matched = set()
+    exact = set()
     for rule in catalog():
         if scope and rule['scope'] != scope:
             continue
         source=rule['source']
         if verified is not None:
             key = (source['source_card_id'], source['book'], source['pages'], source['line'])
-            hits = {body for body,location in verified if location == key and compact(source['quote']) in body}
+            clause = compact(source['quote'])
+            hits = {body for body,location in verified if location == key and clause in body}
             if not hits:
                 continue
             matched.update((body,key[0]) for body in hits)
+            if clause in hits:
+                exact.add((clause,key[0]))
         row=evaluate(rule,ctx)
-        row.update(source=source,event_domain=rule['event_domain'],scope=rule['scope'],
+        if verified is not None:
+            # 同一則引文可能含數條斷語。只核對本條涵蓋的文字，不替前後句背書。
+            row['超出本條範圍']=[]
+            for body in sorted(hits-{clause}):
+                before,_,after = body.partition(clause)
+                row['超出本條範圍'].append(dict(前文=before,核對分句=clause,後文=after))
+        row.update(context_quotes=rule.get('context_quotes',[]),support=rule.get('support',[]),
+                   source=source,event_domain=rule['event_domain'],scope=rule['scope'],
                    source_group=source['source_card_id']+'@'+str(source['line']))
         pools[row['pool']].append(row)
     if verified is not None:
         pool_keys = {(body,key[0]) for body,key in verified}
         pools['去重直引數'] = len(pool_keys)
         pools['可對應條件的直引數'] = len(matched)
+        pools['僅部分對應直引數'] = len(matched - exact)
         pools['未建模直引數'] = len(pool_keys - matched)
         pools['未對應先導條件'] = [dict(卡號=cid,查核文字=body) for body,cid in sorted(pool_keys - matched)]
     pools['局部命中來源數'] = len({(r['source']['source_card_id'],r['source']['line'])
@@ -322,9 +446,11 @@ def assess(chart, facts, segment=None, verified=None, *, scope=None):
             for row in pools[group]:
                 limits = row['scope_notes'].get('output_limit', [])
                 signals = [v for v in row['review_signals'] if v['result'] is True]
-                if group in ('excluded','withheld') or limits or signals or row['受限分句'] or row['withheld_clauses']:
+                if (group in ('excluded','withheld') or limits or signals or row['受限分句']
+                        or row['withheld_clauses'] or row['超出本條範圍']):
                     review.append(dict(規則=row['rule_id'],卡號=row['source']['source_card_id'],
                                        狀態=group,受限分句=row['受限分句'],保留分句=row['withheld_clauses'],
+                                       適用分句=row['適用分句'],超出本條範圍=row['超出本條範圍'],
                                        輸出限制=limits,命中線索=signals))
     return dict(**pools,限制='只核先導表與所列前提。局部成立不證人事，未收條文仍須全文回查。')
 

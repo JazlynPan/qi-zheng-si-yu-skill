@@ -41,7 +41,17 @@ def test_admission():
     assert all(r['plain_zh_template']['status']=='draft' for r in rows[24:])
     report=b.report()
     assert not report['正反例失敗']
-    assert report['新增']['正常組合']==576 and report['新增']['未決']==0
+    pairs=report['限定條件對照']
+    assert len({row['條號'] for row in pairs})==len(pairs)==11
+    for row in pairs:
+        assert row['成立']=='specific_matches',row
+        assert row['不符']=='excluded',row
+        assert row['缺欄']=='withheld',row
+    assert report['新增']['正常組合']==576
+    assert report['新增']['未決']==6
+    assert report['新增']['未決條號']==['B2-32','B2-64','B2-65','B2-96']
+    assert report['新增']['查法命中']==5
+    assert all(b.outcome(rows[23+81],b.normal(i))['pool']=='excluded' for i in range(6))
     assert not report['累計深度']['停擴']
     assert report['分域']['婚姻']['建模深度']['停擴']
     assert 'natal_gender' in pilot.dependencies(rows[3])
