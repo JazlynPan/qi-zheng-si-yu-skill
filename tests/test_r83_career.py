@@ -17,7 +17,7 @@ import year_boundaries as y
 @pytest.fixture
 def chart():
     return dict(盤別='個人本命',命宮='亥宮',身宮='寅宮',命度='角木六度',晝夜='晝',
-                config=dict(solar_month_branch='巳'),遲留逆伏='木星順行',
+                config=dict(solar_month_branch='巳'),遲留逆伏='木星順行 水星順行',
                 星曜宿度={'木星':{'宿':'角'}},
                 落星={'寅宮':['木星','水星'],'丑宮':['金星'],'子宮':['土星','計都'],
                       '午宮':['羅睺'],'申宮':['太陽','太陰'],'巳宮':['紫氣','月孛'],'卯宮':['火星']})
@@ -85,7 +85,11 @@ def test_independent_rulers(chart):
 def test_missing_not_good_news(chart,key):
     del chart[key]
     status=inspect(chart)['結構判讀']
-    assert status['方向']=='待核' and status['缺口']
+    if key=='命宮':
+        assert status['方向']=='待核' and status['骨架缺口']
+    else:
+        assert status['方向']=='體用見恩' and status['未核精修項']
+        assert not status['骨架缺口']
 
 
 def test_conflicting_original_and_constant_scope(chart):
@@ -126,12 +130,17 @@ def test_stress_relief_and_season(chart):
     assert cs.seasonal_exception('金星',{'守照':[{'星':'火星','位置':'同宮'}]},'秋')
 
 
-def test_pressure_is_limited_to_checked_range():
-    chart=dict(盤別='個人本命',命宮='子宮',身宮='子宮',命度主='女土',晝夜='夜',
+@pytest.fixture
+def pressure_chart():
+    return dict(盤別='個人本命',命宮='子宮',身宮='子宮',命度主='女土',晝夜='夜',
                config=dict(solar_month_branch='午'),遲留逆伏='火星順行',
                星曜宿度={'火星':{'宿':'角'}},
                落星={'子宮':['土星','計都'],'午宮':['羅睺'],'亥宮':['月孛'],'卯宮':['水星'],
                      '丑宮':['木星','紫氣'],'寅宮':['火星'],'巳宮':['太陽','太陰','金星']})
+
+
+def test_pressure_is_limited_to_checked_range(pressure_chart):
+    chart=pressure_chart
     result=inspect(chart)
     assert result['結構判讀']['方向']=='受制線索較明確'
     assert result['官祿']['分查']['本宮']['見恩用'] is False
@@ -148,7 +157,8 @@ def test_both_sides_retained_and_not_voted(chart):
     pool=result['條文對照']
     assert pool['同題異向']
     assert {r['條號'] for r in pool['官祿直引']}=={'B2-33','B2-77'}
-    assert 'B2-33' in pool['相反線索']
+    assert result['結構判讀']['方向']=='尚無單一方向'
+    assert not pool['相反線索']
     raw=deepcopy(result['結構判讀'])
     result['本命']['諸主']['命宮主']['相對星表']['恩'].clear()
     result['出處']['宮主'].clear()
@@ -156,7 +166,10 @@ def test_both_sides_retained_and_not_voted(chart):
     assert later['本命']['諸主']['命宮主']['相對星表']['恩']
     assert later['出處']['宮主'] and later['結構判讀']==raw
     chart['晝夜']='夜'
-    assert not inspect(chart)['條文對照']['同題異向']
+    night=inspect(chart)['條文對照']
+    assert night['同題異向']
+    verse,=[r for r in night['官祿直引'] if r['條號']=='B2-77']
+    assert verse['原句側重']=='扶助' and '夜半' in verse['時段限制']
 
 
 def segment():
@@ -264,7 +277,7 @@ def test_mars_cannot_transfer_between_segments(chart):
     chain=[(stamp,{'火星':{'palace':'寅','motion':'逆'}})]
     seg.update(y.segment_samples(chain,y.qualify_mars(chain),stamp,y.instant(seg['end_utc']),{}))
     sample,=inspect(chart,seg)['分段引動']
-    assert sample['交會'][0]['流曜到此']==[dict(星='火星',同支時點=[seg['start_utc']])]
+    assert sample['交會'][0]['流曜到此']==[dict(星='火星',相對角色='用',同支時點=[seg['start_utc']])]
     seg['start_utc']='2025-03-02T00:00:00Z'
     stale,=inspect(chart,seg)['分段引動']
     assert not stale['採樣星'] and stale['交會'][0]['流曜到此'] is None
@@ -304,7 +317,8 @@ def test_support_cannot_reverse_a_structure(chart,monkeypatch):
     move(chart,'羅睺','寅')
     move(chart,'計都','申')
     before=inspect(chart)
-    assert 'B2-33' in before['條文對照']['相反線索']
+    assert not before['條文對照']['相反線索']
+    assert 'B2-33' in [r['條號'] for r in before['條文對照']['官祿直引']]
     monkeypatch.setattr(cs.rc,'catalog',lambda: [])
     after=inspect(chart)
     assert not after['條文對照']['官祿直引']
@@ -324,6 +338,7 @@ def test_zheng_structure_geometry_without_guessing():
                 tongxian_method='degree_split',limit_system='dongwei_100_5')
     cases=cs.t.table('zheng-charts')['charts']
     assert len(cases)==40
+    blocked = []
     for case in cases:
         chart=ci.normalize(case,'zheng',config=config,notes=[])
         report=inspect(chart)
@@ -334,9 +349,17 @@ def test_zheng_structure_geometry_without_guessing():
         assert report['本命']['月份原標']==chart['月份']
         if not chart.get('身宮'):
             assert report['本命']['諸主']['身宮主'] is None
-            assert report['結構判讀']['方向']=='待核'
+            status=report['結構判讀']
+            assert '身宮待核' in status['未核精修項']
+            if status['骨架缺口']:
+                assert status['方向']=='待核'
+                blocked.extend(status['骨架缺口'])
+            else:
+                assert status['證據層次']=='體用骨架初判（缺精修項）'
+                assert status['方向'].startswith('體用')
         if not config.get('solar_month_branch'):
             assert report['本命']['四時'] is None
+    assert sorted(blocked)==sorted(['本命缺星：水星','本命缺星：金星'])
 
 
 def test_documented_sample_is_reproducible():
@@ -369,3 +392,179 @@ def test_seeing_help_alone_is_not_dignity(chart):
     assert after['官祿']['官祿宮']['見']['恩']
     assert not after['官祿']['官祿主']['歸垣'] and not after['官祿']['官祿主']['升殿']
     assert after['結構判讀']['方向']!='扶助線索較明確'
+
+
+@pytest.mark.parametrize('month,season',list(zip('寅卯辰巳午未申酉戌亥子丑','春春春夏夏夏秋秋秋冬冬冬',strict=True)))
+def test_calendar_months_are_complete(chart, month, season):
+    chart['config']['solar_month_branch']=month
+    result=inspect(chart)
+    assert result['本命']['四時']==season
+    assert not result['結構判讀']['缺口']
+    if month in '辰未戌丑':
+        assert result['官祿']['官祿主']['時令對照']=='季月另核'
+    if month=='子':
+        assert cs.season_hint('水星',month)=='得令'
+
+
+def test_winter_control_as_reported(chart):
+    chart.update(命宮='巳宮',命度='翼宿',命度主='火',星曜宿度={'木星':{'宿':'箕'},'水星':{'宿':'尾'}})
+    chart['config']['solar_month_branch']='子'
+    result=inspect(chart)
+    assert result['官祿']['官祿宮']['支']=='申'
+    assert result['官祿']['官祿主']['星']=='水星'
+    assert result['本命']['諸主']['身宮主']['升殿'] is False
+
+
+@pytest.mark.parametrize('cause,reason',[
+    ('四餘','四餘另核'),('弱宮','七強以外'),('行度','行度待核')])
+def test_unverified_assistance(chart,cause,reason):
+    assert inspect(chart)['結構判讀']['方向']=='扶助線索較明確'
+    if cause=='四餘':
+        move(chart,'水星','亥')
+        move(chart,'月孛','寅')
+    elif cause=='弱宮':
+        for star,where in [('水星','午'),('土星','卯'),('計都','亥'),('羅睺','巳')]:
+            move(chart,star,where)
+    else:
+        chart['遲留逆伏']='木星順行'
+    result=inspect(chart)
+    helper,=[h for h in result['官祿']['援星候選'] if h['取用角色']=='恩']
+    if cause=='弱宮':
+        assert helper['自身見難'] is False and helper['有光']
+    assert reason in str(helper['限制'])
+    assert reason in str(result['結構判讀']['另核'])
+    assert result['結構判讀']['方向']=='尚無單一方向'
+
+
+@pytest.mark.parametrize('key,value',[('七強宮',None),('有光',False),('有光',None),
+                                       ('自身見難',None),('自身見難',True)])
+def test_untrusted_helper_qualities_do_not_pass(chart,key,value):
+    helper,=[r for r in inspect(chart)['官祿']['援星候選'] if r['星']=='水星']
+    assert not cs.helper_limits(helper)
+    helper[key]=value
+    assert cs.helper_limits(helper)
+
+
+def test_weak_body_is_recorded_separately(chart):
+    chart['身宮']='辰宮'
+    move(chart,'金星','卯')
+    result=inspect(chart)
+    assert result['本命']['諸主']['身宮主']['七強宮'] is False
+    assert '身宮主落處' in str(result['結構判讀']['參看附註'])
+    assert result['結構判讀']['方向']=='扶助線索較明確'
+
+
+@pytest.mark.parametrize('month,life,where,star,phrase',[
+    ('辰','亥','申','金星','春木逢金'),('戌','午','酉','火星','秋金逢火')])
+def test_season_exceptions_require_actual_seasonal_strength(chart,month,life,where,star,phrase):
+    chart['命宮']=life+'宮'
+    chart['config']['solar_month_branch']=month
+    move(chart,star,where)
+    assert phrase not in str(inspect(chart)['結構判讀'])
+    chart['config']['solar_month_branch']={'辰':'卯','戌':'酉'}[month]
+    assert phrase in str(inspect(chart)['結構判讀'])
+
+
+def test_only_invalid_star_removed_from_segment(chart):
+    seg=segment()
+    stamp=y.instant(seg['start_utc'])
+    chain=[(stamp,{'土星':{'palace':'寅'},'木星':{'palace':'丑'}})]
+    seg.update(y.segment_samples(chain,{},stamp,y.instant(seg['end_utc']),{}))
+    seg['coverage']['各星採樣數']['木星']=3
+    old=deepcopy(seg)
+    result=inspect(chart,seg)
+    layer,=result['分段引動']
+    assert layer['採樣星']==['土星'] and layer['剔除星']=={'木星':'採樣數不符'}
+    hit,=layer['交會'][0]['流曜到此']
+    assert hit['星']=='土星' and hit['相對角色']=='仇'
+    assert layer['交會'][0]['三層同支已觀測']
+    assert old==seg and result['結構判讀']==inspect(chart)['結構判讀']
+    seg['coverage']['各星採樣數'].update(木星=1,土星=2)
+    second,=inspect(chart,seg)['分段引動']
+    assert second['採樣星']==['木星']
+    assert second['交會'][0]['流曜到此']==[]
+    assert second['交會'][0]['三層同支已觀測'] is False
+
+
+def test_no_contradiction_against_a_provisional_or_missing_direction(chart):
+    move(chart,'羅睺','寅')
+    move(chart,'計都','申')
+    chart.pop('config')
+    for branch in ('丑',None):
+        move(chart,'金星',branch)
+        result=inspect(chart)
+        assert not result['條文對照']['相反線索']
+        assert result['結構判讀']['方向']==('體用見恩' if branch else '待核')
+
+
+def test_noon_life_priority_and_simultaneous_exceptions(chart):
+    chart.update(命宮='午宮',命度='箕水二度',遲留逆伏='金星順行 土星順行 水星順行',
+                 星曜宿度={'金星':{'宿':'亢'}},晝夜='夜')
+    chart['落星']={'午宮':['太陽','太陰'],'酉宮':['金星','土星'],'丑宮':['水星'],
+                 '戌宮':['木星','月孛'],'亥宮':['紫氣'],'辰宮':['火星'],'申宮':['羅睺'],'寅宮':['計都']}
+    chart['config']['solar_month_branch']='申'
+    out=inspect(chart)
+    assert out['官祿']['官祿宮']['支']=='酉'
+    assert out['本命']['主查']==['命宮主']
+    assert '命度主落處在七強以外' in str(out['結構判讀']['參看附註'])
+    assert '命度主落處' not in str(out['結構判讀']['另核'])
+    chart['命度']='星日二度'
+    assert inspect(chart)['本命']['主查']==['命宮主','命度主']
+    chart['命宮']='亥宮'
+    assert inspect(chart)['本命']['主查']==['命度主']
+
+
+def test_month_comparison_requires_explicit_options(chart):
+    chart['月份']='正月'
+    chart['config']={}
+    assert inspect(chart)['節月並查'] is None
+    chart['config']['solar_month_candidates']=['寅','卯']
+    original=deepcopy(chart)
+    result=cli(chart,'--plan','--structure','career')['事業結構']
+    assert result['節月並查']['候選一致項']['官祿主時令']=='得令'
+    assert result['本命']['四時'] is None and result['結構判讀']['未核精修項']
+    assert original==chart
+    chart['config']['solar_month_candidates']=['卯','辰']
+    move(chart,'金星','申')
+    result=inspect(chart)['節月並查']
+    assert result['候選一致項']['四時']=='春'
+    assert '官祿主時令' not in result['候選一致項']
+    early,late=result['分案']
+    assert '春木逢金' in str(early) and '春木逢金' not in str(late)
+
+
+@pytest.mark.parametrize('options',[['子'],['子','子'],['子','一'],['丑',None],'卯辰'])
+def test_month_comparison_rejects_ambiguous_input(chart,options):
+    chart['config']={'solar_month_candidates':options}
+    with pytest.raises(ValueError,match='候選月支'):
+        inspect(chart)
+
+
+def test_month_comparison_does_not_override_known_month(chart):
+    chart['config']['solar_month_candidates']=['寅','卯']
+    with pytest.raises(ValueError,match='已定節月'):
+        inspect(chart)
+
+
+def test_confirmed_direction_can_have_opposite_verse(pressure_chart):
+    pressure_chart['config']['natal_benefics']=['土星']
+    move(pressure_chart,'太陽','卯')
+    result=inspect(pressure_chart)
+    assert result['結構判讀']['方向']=='受制線索較明確'
+    assert 'B2-32' in result['條文對照']['相反線索']
+
+
+def test_zheng_inferred_boundary_warnings_still_block():
+    import chart_import as ci
+    config=dict(xiu_system='shoushi',coord_system='equatorial',degree_model='ancient_30_4375',
+                tongxian_method='degree_split',limit_system='dongwei_100_5')
+    blocked=warnings=0
+    for case in cs.t.table('zheng-charts')['charts']:
+        chart=ci.normalize(case,'zheng',config=config,notes=[],use_inferred_year=True)
+        status=inspect(chart)['結構判讀']
+        if chart.get('boundary_warning'):
+            warnings+=1
+            assert status['方向']=='待核'
+        if status['骨架缺口']:
+            blocked+=1
+    assert (blocked,warnings)==(5,3)

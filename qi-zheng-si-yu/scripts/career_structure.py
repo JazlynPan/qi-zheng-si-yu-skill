@@ -25,7 +25,10 @@ ALTERNATIVE = {
 ROLES = ('恩', '次恩', '用', '仇', '難')
 STARS = tuple(rc.STARS.values())
 MOTION_REVIEW = {'逆','留','伏','伏逆','留逆','遲'}
-SEASONS = dict(zip('寅卯辰巳午未申酉戌亥', '春春春夏夏夏秋秋秋冬冬冬'))
+SEASONS = {branch: season for season, months in (
+    ('春', '寅卯辰'), ('夏', '巳午未'), ('秋', '申酉戌'), ('冬', '亥子丑')
+) for branch in months}
+QUARTER_END = '辰未戌丑'
 
 
 @lru_cache(maxsize=1)
@@ -137,7 +140,7 @@ def season_hint(main, month):
         return None
     if main in ('太陽', '太陰'):
         return '日月另論'
-    if month in '辰未戌丑':
+    if month in QUARTER_END:
         return '季月另核'
     strong, weak = {'春':'木土', '夏':'火金', '秋':'金木', '冬':'水火'}[SEASONS[month]]
     return {strong:'得令', weak:'衰極'}.get(lookup.STARS[main], '原段未分強弱')
@@ -184,15 +187,18 @@ def foundation(chart, ctx):
     season = SEASONS.get(month)
     day = ctx['day'] if ctx['day'] in ('晝','夜') else None
     checks = []
+    priority = []
     if life == '午':
+        priority.append('命宮主')
         checks.append('午宮安命，原文專重宮主')
     if masters['命度主'] == '太陽':
+        priority.append('命度主')
         checks.append('四日度立命，原文專重度主')
     if life == '未':
         checks.append('未宮安命，另查本宮及三方扶剋')
     return dict(命宮=life,身宮=body,原標命主=supplied,原標身主=original_body,
                 月份原標=chart.get('月份'),節月=month,四時=season,晝夜=day,
-                諸主={k:profile(v,ctx) for k,v in masters.items()},口徑待核=conflicts,宮度特例=checks,
+                諸主={k:profile(v,ctx) for k,v in masters.items()},口徑待核=conflicts,宮度特例=checks,主查=priority or ['命宮主','命度主'],
                 依據=['命主','宮主','度主','升殿','宮度','四時','時令'])
 
 
@@ -252,6 +258,28 @@ def cross_roles(base, master):
     return links
 
 
+def helper_limits(row):
+    """只允許已核的援星支持方向，未知與失勢各留理由。"""
+    if row.get('待核'):
+        return [row['待核']]
+    reasons = []
+    for key, disallowed, reason in (
+            ('自身見難', True, '自身見難'),
+            ('七強宮', False, '落七強以外'),
+            ('有光', False, '本晝夜未列有光')):
+        if row[key] is None:
+            reasons.append(key+'待核')
+        elif row[key] is disallowed:
+            reasons.append(reason)
+    if row['時令對照'] in (None, '衰極', '季月另核'):
+        reasons.append(row['時令對照'] or '時令待核')
+    if row['行度'] is None:
+        reasons.append('行度待核')
+    elif row['行度'] in MOTION_REVIEW:
+        reasons.append('行度為'+row['行度'])
+    return reasons
+
+
 def check_helpers(ctx, palace, master):
     """只查官祿主的直接援星，不循環把援星的援星當成新的支持。"""
     helpers = {}
@@ -272,6 +300,7 @@ def check_helpers(ctx, palace, master):
                     row.update({k:own[k] for k in ('七強宮','歸垣','升殿','有光','時令對照','行度')})
                     row['自身見難'] = own['落點查核']['見']['難']
                     row['依據'] = list(dict.fromkeys(row['依據']+own['依據']))
+                row['限制'] = helper_limits(row)
             helpers[star]['照見'].append(dict(部位=label,位置=link['位置']))
     return list(helpers.values())
 
@@ -291,38 +320,52 @@ def career(ctx, base):
                 依據=['宮序','宮主','體用','受制','援星','制化'])
 
 
-def synthesize(chart, base, office, ctx):
-    """依充分資料決定查證順序。列為待查的例外，不能參與正負相抵。"""
-    gaps = list(base['口徑待核'])
+def coverage_gaps(chart, base, office, ctx):
+    """缺少恩難星落點時，不能假設該星在守照範圍外。"""
+    core = list(base['口徑待核'])
+    fine = []
     if chart.get('boundary_warning'):
-        gaps.append('盤面有交界提醒，須分情境核對')
-    for key in ('命宮','身宮','四時','晝夜'):
+        core.append('盤面有交界提醒，須分情境核對')
+    if not base['命宮']:
+        core.append('命宮待核')
+    for key in ('身宮','四時','晝夜'):
         if not base[key]:
-            if key=='四時' and base['月份原標']:
-                gaps.append('月份有原標，節月支未核')
-            else:
-                gaps.append(key+'待核')
+            fine.append('月份有原標，節月支未核' if key=='四時' and base['月份原標'] else key+'待核')
     anchors = base['諸主']
-    for key,row in anchors.items():
+    for key, row in anchors.items():
         if not row and key=='命度主':
-            gaps.append(key+'未定')
+            fine.append(key+'未定')
         elif row and not row['落支']:
-            gaps.append(key+'未定位')
-    absent = [star for star in STARS if star not in ctx['positions']]
-    if absent:
-        gaps.append('本命缺星：'+'、'.join(absent))
-    out = dict(方向='待核',證據層次='局部資料',缺口=gaps,支持=[],受制=[],另核=[],
+            fine.append(key+'未定位')
+
+    main = office['官祿主']['星'] if office else None
+    essential = set()
+    if main:
+        table = roles()[main]
+        essential.update([main, *table['恩'], *table['難']])
+    for star in STARS:
+        if star not in ctx['positions']:
+            target = core if star in essential else fine
+            target.append('官祿主未定位' if star == main else '本命缺星：'+star)
+    if office:
+        master = office['官祿主']
+        if not master['宿']:
+            fine.append('缺官祿主宿名，不能核升殿')
+        if main not in ('太陽','太陰') and not master['行度']:
+            fine.append('官祿主行度待核')
+    return core, fine
+
+
+def synthesize(chart, base, office, ctx):
+    """先確認體用，精修條件不足時只陳述恩難星守照。"""
+    core, fine = coverage_gaps(chart, base, office, ctx)
+    out = dict(方向='待核',證據層次='骨架不足',骨架缺口=core,未核精修項=fine,
+               缺口=core+fine,支持=[],受制=[],另核=[],參看附註=[],
                依據=['體用','宮度','援星','受制','制化','四時','衰旺','時令','晝夜','高強'])
     if not office:
         return out
     master = office['官祿主']
     main = master['星']
-    if not master['落支']:
-        gaps.append('官祿主未定位')
-    if not master['宿']:
-        gaps.append('缺官祿主宿名，不能核升殿')
-    if main not in ('太陽','太陰') and not master['行度']:
-        gaps.append('官祿主行度待核')
     if master['有光'] is False:
         out['另核'].append('官祿主在本晝夜表未列有光，仍須查實際旺衰')
     if master['時令對照'] in ('衰極', '季月另核'):
@@ -349,27 +392,45 @@ def synthesize(chart, base, office, ctx):
                 out['另核'].append(key+'亦見恩、次恩或用，須核援星是否得力')
         if seen['仇'] and seen['恩']:
             out['另核'].append(key+'恩仇並見，須查是否破恩')
+        # 四時仍記曆季，季月的令星待定，不能當作春木、秋金已得令。
+        if master['時令對照'] != '得令':
+            continue
         for ex in seasonal_exception(main,place,base['四時']):
             out['另核'].append(key+ex['條件']+'（'+ex['位置']+'），'+ex['處置'])
     for row in office['援星候選']:
-        if row.get('自身見難') or row.get('時令對照')=='衰極' or row.get('行度') in MOTION_REVIEW:
-            out['另核'].append(row['星']+'為援星候選，自身有受制或失時線索，不能逕作解救')
+        if row['限制']:
+            # 次恩、用仍須查，但不以未採用的候選否決另一顆已核正恩。
+            notes = out['另核'] if row['取用角色']=='恩' else out['參看附註']
+            notes.append(row['星']+'（'+row['取用角色']+'）'+ '、'.join(row['限制'])+'，不能逕作解救')
     if master['宮強異說']:
         out['另核'].append('官祿主所落宮有另說，方向僅按《御定五星精義》查核')
     if master['七強宮'] is False:
         out['另核'].append('官祿主在七強以外，不能只憑升殿判強')
-    for key,link in office['官主對身命'].items():
-        if link and link['官祿主所屬']=='難' and link['兩主位置'] in ASPECT.values():
-            out['另核'].append('官祿主對'+key+'屬難且在守照範圍，須查是否成克')
-    for key,row in anchors.items():
-        if row and row['落點查核']:
-            if row['落點查核']['見']['難']:
-                out['另核'].append(key+'落處亦見難，須分查身命救應')
-            if row['時令對照']=='衰極':
-                out['另核'].append(key+'對照時令見衰，須回查宮度取用')
-            if row['七強宮'] is False:
-                out['另核'].append(key+'落處在七強以外，應核實際旺衰')
-    if gaps:
+    for key, row in base['諸主'].items():
+        if not row or not row['落點查核']:
+            continue
+        notes = out['另核'] if key in base['主查'] else out['參看附註']
+        link = office['官主對身命'][key]
+        if link['官祿主所屬']=='難' and link['兩主位置'] in ASPECT.values():
+            notes.append('官祿主對'+key+'屬難且在守照範圍，須查是否成克')
+        if row['落點查核']['見']['難']:
+            notes.append(key+'落處亦見難，須分查身命救應')
+        if row['時令對照']=='衰極':
+            notes.append(key+'對照時令見衰，須回查宮度取用')
+        if row['七強宮'] is False:
+            notes.append(key+'落處在七強以外，應核實際旺衰')
+    if core:
+        return out
+    if fine:
+        out['證據層次']='體用骨架初判（缺精修項）'
+        if out['受制'] and has_support:
+            out['方向']='體用見恩難並存'
+        elif out['受制']:
+            out['方向']='體用見難'
+        elif has_support:
+            out['方向']='體用見恩'
+        else:
+            out['方向']='體用未見恩難'
         return out
     out['證據層次']='宮、主、身命已對照'
     if out['受制'] and (out['支持'] or out['另核']):
@@ -419,70 +480,88 @@ def supporting(ctx, ruling):
             raise ValueError('官祿分句已變更，須複核 '+rid)
         issues = list(row['withheld_clauses'])+row['scope_notes'].get('output_limit',[])
         issues.extend(x['處置']+'「'+x['分句']+'」' for x in row['受限分句'])
+        timing = None
         if rid=='B2-77' and ctx['day']!='晝':
-            voice='須核時段'
+            timing = '夜半範圍待核' if ctx['day']=='夜' else '晝夜待核'
         issues.extend(row['notice'])
-        pool['官祿直引'].append(dict(條號=rid,原句側重=voice,來源=deepcopy(src),限制=issues))
+        pool['官祿直引'].append(dict(條號=rid,原句側重=voice,時段限制=timing,
+                                   來源=deepcopy(src),限制=issues))
+    opposite = {'扶助線索較明確':'受制', '受制線索較明確':'扶助'}.get(ruling['方向'])
     for row in pool['官祿直引']:
-        if ((row['原句側重']=='受制' and ruling['支持']) or
-                (row['原句側重']=='扶助' and ruling['受制'])):
+        if row['原句側重']==opposite and not row['時段限制']:
             pool['相反線索'].append(row['條號'])
     pool['同題異向']=len({r['原句側重'] for r in pool['官祿直引']} & {'扶助','受制'})>1
     return pool
 
 
+TRANSIT_STARS = ('木星','土星','羅睺','計都','月孛','紫氣','火星')
+
+
 def checked_samples(segment):
-    """把時間、名單和每星計數驗在同一處，供結構與佐證共用。"""
+    """時軸異常停整段，每顆星的名單、宮支與計數則獨立核驗。"""
     rows = segment.get('observations', [])
     counts = segment.get('coverage', {}).get('各星採樣數', {})
     allowed = set(segment.get('sampled_stars', []))
     ids = segment.get('transit_sample_ids', [])
-    if not rows and not ids and not allowed and not any(counts.values()):
-        return [], '未採樣'
-    eligible = {'木星','土星','羅睺','計都','月孛','紫氣','火星'}
     stamps = set(ids)
     start, end = map(boundaries.instant, (segment['start_utc'],segment['end_utc']))
     if (len(stamps) != len(ids) or len(rows) != len(stamps)
             or {r['id'] for r in rows} != stamps
             or any(not start <= boundaries.instant(stamp) < end for stamp in stamps)):
-        return [], '時間或編號不符'
-    if (not allowed <= eligible or any(type(n) is not int or n < 0 for n in counts.values())
-            or {k for k,n in counts.items() if n} != allowed
-            or any(not set(r['positions']) <= allowed for r in rows)):
-        return [], '採樣名單不符'
-    for star in allowed:
-        if counts[star] != sum(r['positions'].get(star) in tuple(t.BR) for r in rows):
-            return [], '採樣數不符'
-    return (rows, '已核') if allowed else ([], '未採樣')
+        return [], '時間或編號不符', {}
+    names = allowed | set(counts)
+    for row in rows:
+        names.update(row['positions'])
+    rejected = {}
+    for star in sorted(names):
+        total = counts.get(star)
+        places = [r['positions'][star] for r in rows if star in r['positions']]
+        if type(total) is not int or total < 0 or total != len(places):
+            rejected[star] = '採樣數不符'
+        elif (star in allowed) != bool(total) or star not in TRANSIT_STARS:
+            rejected[star] = '採樣名單不符'
+        elif any(branch not in tuple(t.BR) for branch in places):
+            rejected[star] = '宮支無效'
+    valid = allowed - rejected.keys()
+    if not valid:
+        return [], '採樣異常' if rejected else '未採樣', rejected
+    clean = [dict(r, positions={k:v for k,v in r['positions'].items() if k in valid}) for r in rows]
+    return clean, '部分已核' if rejected else '已核', rejected
 
 
-def transit_contacts(rows, point):
-    """只取本段內原有採樣，火星沿用 R82 的逆留或連續採樣資格。"""
-    if not rows:
-        return None
+def transit_contacts(rows, point, main):
+    """角色僅對照官祿主的原表，不跨原流判生剋。"""
     out = []
-    for star in ('木星','土星','羅睺','計都','月孛','紫氣','火星'):
-        hits = [r['id'] for r in rows if r['positions'].get(star) == point and
-                (star != '火星' or r.get('mars_basis') in ('逆留','跨採樣同宮'))]
+    sampled = False
+    for star in TRANSIT_STARS:
+        usable = [r for r in rows if star in r['positions'] and
+                  (star != '火星' or r.get('mars_basis') in ('逆留','跨採樣同宮'))]
+        if not usable:
+            continue
+        sampled = True
+        hits = [r['id'] for r in usable if r['positions'][star] == point]
         if hits:
-            out.append(dict(星=star,同支時點=sorted(hits)))
-    return out
+            role = next((k for k, names in roles()[main].items() if star in names), None)
+            out.append(dict(星=star,相對角色=role,同支時點=sorted(hits)))
+    return out if sampled else None
 
 
 def time_layer(ctx, office, seg):
     """年界未定的平行方案各算各的，各層只核位置交集。"""
     out=dict(起=seg['start_utc'],迄=seg['end_utc'],情境=seg['scenario_id'],
              狀態='待核',缺項=seg.get('missing',[]),衝突=seg.get('conflict',[]),
-             交會=[],段落對照=[],依據=['行限','四動','流年'])
+             交會=[],段落對照=[],依據=['行限','四動','流年','恩難'])
     if not office or seg.get('precision')!='instant' or seg.get('conflict'):
         return out
     major, tai = seg.get('major_limit'),seg.get('tai_sui_branch')
     moves=t.year_moves(tai) if tai in tuple(t.BR) else {}
-    rows, check = checked_samples(seg)
-    if not rows:
-        seg = dict(seg, sampled_stars=[], transit_sample_ids=[], observations=[], coverage={})
-    out.update(狀態='逐項核對',採樣核對=check,大限=major if major in tuple(t.BR) else None,
-               太歲=tai if moves else None,採樣星=seg.get('sampled_stars',[]))
+    rows, check, rejected = checked_samples(seg)
+    valid = [star for star in TRANSIT_STARS if any(star in r['positions'] for r in rows)]
+    counts = seg.get('coverage', {}).get('各星採樣數', {})
+    seg = dict(seg, sampled_stars=valid, transit_sample_ids=[r['id'] for r in rows],
+               observations=rows, coverage={'各星採樣數':{k:counts[k] for k in valid}})
+    out.update(狀態='逐項核對',採樣核對=check,剔除星=rejected,大限=major if major in tuple(t.BR) else None,
+               太歲=tai if moves else None,採樣星=valid)
     targets={}
     for label,branch in [('官祿宮',office['官祿宮']['支']),('官祿主落點',office['官祿主']['落支'])]:
         if branch:
@@ -491,7 +570,7 @@ def time_layer(ctx, office, seg):
             out['缺項']=[*out['缺項'],label+'不明']
     for point, labels in targets.items():
         residents=[s for s in STARS if ctx['positions'].get(s)==point]
-        visits=transit_contacts(rows,point)
+        visits=transit_contacts(rows,point,office['官祿主']['星'])
         reached=major==point if out['大限'] else None
         moved=point in moves if moves else None
         sampled=bool(visits) if visits is not None else None
@@ -511,6 +590,31 @@ def time_layer(ctx, office, seg):
     return out
 
 
+def compare_months(chart, ctx):
+    """只比較來源明列的候選，保留本案的節月缺項。"""
+    cfg = ctx['config']
+    candidates = cfg.get('solar_month_candidates')
+    if candidates is None:
+        return None
+    if (not isinstance(candidates, list) or len(candidates) < 2
+            or any(not isinstance(m, str) or m not in SEASONS for m in candidates)
+            or len(set(candidates)) != len(candidates)
+            or cfg.get('solar_month_branch') not in (None, '', t.U)):
+        raise ValueError('節月並查須提供至少兩個不同的候選月支，不可與已定節月並填')
+    options = []
+    for month in candidates:
+        choice = dict(ctx, config=dict(cfg, solar_month_branch=month))
+        base = foundation(chart, choice)
+        office = career(choice, base)
+        result = synthesize(chart, base, office, choice)
+        options.append(dict(節月=month, 四時=base['四時'],
+                            官祿主時令=office['官祿主']['時令對照'] if office else None,
+                            方向=result['方向'], 另核=result['另核'], 缺口=result['缺口']))
+    common = {k:options[0][k] for k in ('四時','官祿主時令','方向')
+              if options[0][k] and all(item[k]==options[0][k] for item in options)}
+    return dict(分案=options, 候選一致項=common, 限制='僅供比較，不回填節月或改判原案')
+
+
 def build(chart, facts, years=()):
     refs=sources()
     ctx=rc.context(chart,facts)
@@ -519,8 +623,9 @@ def build(chart, facts, years=()):
     ruling=synthesize(chart,base,office,ctx)
     timing=[time_layer(ctx,office,seg) for year in years for seg in year.get('segments',[])]
     citations=supporting(ctx,ruling)
-    return dict(版本=1,取法='御定五星精義。宮序依張果星宗，太歲四動依望斗仙經，三辰通載只對讀。',
-                本命=base,官祿=office,結構判讀=ruling,分段引動=timing,條文對照=citations,
+    return dict(版本=2,取法='御定五星精義。宮序依張果星宗，太歲四動依望斗仙經，三辰通載只對讀。',
+                本命=base,官祿=office,結構判讀=ruling,節月並查=compare_months(chart,ctx),
+                分段引動=timing,條文對照=citations,
                 出處=deepcopy(refs),限制=['局部結構，不據此推定職涯事件或預測年份。',
                               '恩、用只列救應候選。未見不等於無救，次恩不併入正恩。',
                               '原守與流曜不跨層生剋。無分段時不推引動，缺採樣不能當作未到。'])
