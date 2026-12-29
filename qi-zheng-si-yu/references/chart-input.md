@@ -298,3 +298,23 @@ python scripts/chart_lookup.py --audit --chart chart.json --draft report.md --ru
 - 例盤金星守命且晝生，B1-10 會指出「金星入命喜夜生」須受「白日生來減半力」限縮。木金分宮，B1-09 排除。條件稽核只對應同書、同頁、同卡、同起行的完整先導引句。引用反例本身可以合理，因此「需核對引用用途」交由讀者判別。正式交稿仍照既有十二步、引文、逐項反證及配額規則執行。
 
 - 查核時一併讀 scope_notes 的獨立分句、輸出限制及原注。review_signals 是回查線索，同宮不能證明同躔。缺樣只使該流曜條件未知，即使其他條件已決定整體結果，仍須查看 trace 中的缺樣原因。
+
+### R82 審查分支的本命補算
+
+只在 --rule-check 內使用。出生資料限本地，勿提交或分享。原標與補算衝突會列入「本命補算」，對應的行度或晝夜判定為未知，不改原盤。未指定留速時只列方向與日速，不用來判定需要排除留的順逆條件。無日出沒交點不補晝夜。下列為合成盤可合併的欄位，留速僅作示例。
+
+~~~json
+{
+  "timeline": {"birth_instant": "2025-03-01T12:00:00+08:00"},
+  "config": {
+    "birth_timezone": "Asia/Taipei",
+    "day_night_method": "sunrise_inclusive_sunset_exclusive",
+    "natal_physics": {"precision":"instant","coordinate":"ECT","station_epsilon":0.001,"birth_lat":25,"birth_lon":121},
+    "natal_gender": "女",
+    "season_rule": "zhang_quarter_earth",
+    "solar_month_branch": "寅"
+  }
+}
+~~~
+
+出生時刻有誤差時不可填 instant。日出含、日落不含，按海平面標準折射太陽上緣，受地形及觀測條件限制。節月支須已確認，季月取土僅適用明選口徑。納音查上層年干與年支。宮序 offset 從命宮 0 逆支數至田宅 3。性別只按明示原標核對分句，不從星位推定。以上設定不會自動將局部規則提升為人事結論。

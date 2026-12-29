@@ -46,11 +46,40 @@ def fixture(index):
     return chart, segment
 
 
+def negative_fixture(i):
+    chart,seg=fixture(i)
+    if i in (0,1,2,9,12,13,15):
+        chart['命宮']='丑宮'
+    elif i==3:
+        chart['晝夜']='晝'
+    elif i in range(4,8):
+        seg['major_limit']='午'
+    elif i==8:
+        chart['遲留逆伏']='木星順行、金星逆行'
+    elif i in range(16,20):
+        seg['tai_sui_branch']='午'
+    elif i==23:
+        chart['星曜宿度']['木星']['宿']='井'
+    else:
+        palace=next(iter(chart['落星']))
+        chart['落星']['丑宮']=[chart['落星'][palace].pop()]
+    return chart,seg
+
+
+# 只比較固定四組合成輸入會移除的欄位，反證與回查線索也算依賴。
+def dependencies(rule):
+    keys = {'motion_is':'遲留逆伏','day_night':'晝夜',
+            'lodge_is':'星曜宿度','major_is':'major_limit'}
+    trees = [rule['requires']] + [x['when'] for x in rule['counter_condition']+rule.get('review_signals',[])]
+    return {keys[a['op']] for tree in trees for a in rules.leaves(tree) if a['op'] in keys}
+
+
 def matrix():
     catalog = rules.catalog()
     assert [r['rule_id'] for r in catalog] == [f'B1-{i:02}' for i in range(1,25)]
     records = []
     for i, rule in enumerate(catalog):
+        relevant = dependencies(rule)
         for profile, missing in PROFILES.items():
             chart, segment = fixture(i)
             for key in missing:
@@ -59,6 +88,7 @@ def matrix():
             facts = lookup.plan(chart)
             outcome = rules.evaluate(rule, rules.context(chart,facts,segment))
             records.append(dict(規則=rule['rule_id'],類別=rule['group'],輸入=profile,
+                                獨立配置=not missing or bool(relevant.intersection(missing)),
                                 用途=rule['pool'],判定=outcome['state'],結果池=outcome['pool'],
                                 保留=outcome['pool']=='withheld',
                                 分句限制=bool(outcome['withheld_clauses']),
@@ -70,6 +100,25 @@ def stop(rows):
     if not rows:
         return True
     return any(5*sum(r[key] for r in rows)>2*len(rows) for key in ('未知','保留'))
+
+
+def modeling_depth(catalog):
+    # 每條專條只計一次。方法、輸入情境、負例均不得稀釋分母。
+    specific = {}
+    seen = set()
+    for rule in catalog:
+        key = rule['rule_id']
+        if not key or key in seen or rule['pool'] not in ('specific','method'):
+            raise ValueError('規則編號或用途無效')
+        seen.add(key)
+        if rule['pool']=='specific':
+            items = rule['unmodeled_qualifiers']
+            if not isinstance(items,list) or any(not isinstance(x,str) or not x.strip() for x in items):
+                raise ValueError('未建模限定須明列')
+            specific[key] = items
+    pending = {key:v for key,v in specific.items() if v}
+    return dict(專條數=len(specific),未建模條數=len(pending),明細=pending,
+                停擴=not specific or 5*len(pending)>2*len(specific))
 
 
 def report():
@@ -87,7 +136,17 @@ def report():
     summary = {k:summarize(v) for k,v in groups.items()}
     split = {kind:summarize([r for r in records if r['用途']==kind])
              for kind in ('specific','method')}
-    return dict(彙總=summary,分池=split,停擴=any(v['停擴'] for v in summary.values()),明細=records)
+    distinct = {k:summarize([r for r in rows if r['獨立配置']]) for k,rows in groups.items()}
+    negatives = {}
+    for i,rule in enumerate(rules.catalog()):
+        chart, segment = negative_fixture(i)
+        ctx = rules.context(chart,lookup.plan(chart),segment)
+        negatives[rule['rule_id']] = rules.evaluate(rule,ctx)['pool']
+    depth = modeling_depth(rules.catalog())
+    blocked = any(v['停擴'] for v in summary.values())
+    return dict(彙總=summary,依賴去重=distinct,去重超線類別=[k for k,v in distinct.items() if v['停擴']],分池=split,可求值停擴=blocked,建模深度=depth,
+                反例另測=negatives,停擴=blocked or depth['停擴'] or any(
+                    pool!='excluded' for pool in negatives.values()),明細=records)
 
 
 if __name__=='__main__':

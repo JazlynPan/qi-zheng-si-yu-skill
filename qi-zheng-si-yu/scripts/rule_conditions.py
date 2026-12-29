@@ -5,8 +5,10 @@ import json
 import re
 
 if __package__:
+    from . import natal_facts
     from . import search, timeline_calc as t
 else:
+    import natal_facts
     import search
     import timeline_calc as t
 
@@ -15,7 +17,7 @@ WARNING = '局部條件成立、未經全盤制化核驗'
 STARS = dict(zip('日月金木水火土羅計氣孛','太陽 太陰 金星 木星 水星 火星 土星 羅睺 計都 紫氣 月孛'.split()))
 ASPECTS = {'same_palace', 'opposite', 'flank_life'}
 OPS = ASPECTS | {'at_life','motion_is','day_night','lodge_is','major_is','tai_is',
-                 'empty_house','transit_at'}
+                 'empty_house','transit_at','at_house','gender_is','season_at_house','season_is_nayin'}
 KEYS = ('stars','aspects','motions','palace_roles','day_night')
 
 
@@ -49,7 +51,11 @@ def index_keys(expr):
             out['motions'].add(atom['star']+':'+atom['value'])
         if op in ('at_life','flank_life'):
             out['palace_roles'].add('命宮')
-        if op=='empty_house':
+        if op in ('empty_house','at_house','season_at_house'):
+            if type(atom.get('offset')) is not int or not 0 <= atom['offset'] < 12:
+                raise ValueError('宮序須為 0 至 11')
+            if op=='at_house' and atom.get('star') not in STARS.values():
+                raise ValueError('未知星名')
             out['palace_roles'].add('命宮偏移'+str(atom['offset']))
         if op=='day_night':
             out['day_night'].add(atom['value'])
@@ -104,6 +110,13 @@ def catalog():
     return rows
 
 
+# 《張果星宗》卷首六甲納音屬，7abf164309a50eed 起行 11。每兩干支同屬。
+NAYIN = {t.ST[i%10]+t.BR[i%12]:element+'星'
+         for i,element in enumerate(''.join(x*2 for x in '金火木土金火水土金木水土火木水'*2))}
+# 《張果星宗》217 頁，6ada427bf7543e15 起行 37。只接受明選季月土口徑的節月支。
+SEASON = dict(zip('寅卯辰巳午未申酉戌亥子丑',[s+'星' for s in '木木土火火土金金土水水土']))
+
+
 def context(chart, facts, segment=None):
     positions = {name:p[0] for name,p in facts['星宮查詢']}
     motion = {}
@@ -119,8 +132,18 @@ def context(chart, facts, segment=None):
         if stamp in samples:
             raise ValueError('同段採樣時間重複')
         samples[stamp] = row['positions']
-    return dict(positions=positions,samples=samples,life=(chart.get('命宮') or '')[:1],
-                day=facts.get('晝夜處理'),lodges=facts.get('宿度原標',{}),
+    day = facts.get('晝夜處理')
+    physical = natal_facts.supplement(chart,day,motion)
+    if '晝夜' in physical.get('衝突',[]):
+        day = None
+    elif day not in ('晝','夜') and not chart.get('晝夜'):
+        day = physical.get('日出沒',{}).get('晝夜')
+    cfg = chart.get('config') or {}
+    season = SEASON.get(cfg.get('solar_month_branch')) if cfg.get('season_rule')=='zhang_quarter_earth' else None
+    year = (chart.get('年干') or '')+(chart.get('年支') or '')
+    return dict(physical=physical,gender=cfg.get('natal_gender'),season=season,nayin=NAYIN.get(year),
+                positions=positions,samples=samples,life=(chart.get('命宮') or '')[:1],
+                day=day,lodges=facts.get('宿度原標',{}),
                 motion=motion,segment=segment)
 
 
@@ -138,17 +161,28 @@ def evaluate_atom(atom, ctx):
     if op=='day_night':
         return ctx['day']==value if ctx['day'] in ('晝','夜') else None
     if op=='motion_is':
+        if star in ctx.get('physical',{}).get('衝突',[]):
+            return None
         states = ctx['motion'].get(star,set())
         return value in states if len(states)==1 and star in positions else None
     if op=='lodge_is':
         lodge=ctx['lodges'].get(star,{}).get('宿')
         return lodge==value if lodge else None
+    if op=='gender_is':
+        if value not in ('男','女'):
+            raise ValueError('須指定原標男或女')
+        return ctx['gender']==value if ctx.get('gender') in ('男','女') else None
+    if op=='season_is_nayin':
+        return ctx['season']==ctx['nayin'] if ctx.get('season') and ctx.get('nayin') else None
+    if op in ('at_house','season_at_house'):
+        target = star if op=='at_house' else ctx.get('season')
+        return positions[target]==t.shift(life,-atom['offset']) if life and target in positions else None
     if op=='at_life':
         return positions[star]==life if life and star in positions else None
     if op=='empty_house':
         if not life:
             return None
-        if t.shift(life,atom['offset']) in positions.values():
+        if t.shift(life,-atom['offset']) in positions.values():
             return False
         return True if set(positions)==set(STARS.values()) else None
     if op in ASPECTS:
@@ -240,6 +274,11 @@ def evaluate(rule, ctx):
 def assess(chart, facts, segment=None, verified=None, *, scope=None):
     ctx=context(chart,facts,segment)
     pools={k:[] for k in ('specific_matches','method_references','withheld','excluded')}
+    if ctx['physical']:
+        pools['本命補算']=ctx['physical']
+    if ctx['season'] or ctx['nayin']:
+        pools['本命查表']=dict(令星=ctx['season'],納音星=ctx['nayin'],
+                              令星來源='6ada427bf7543e15@37',納音來源='7abf164309a50eed@11')
     def compact(s):
         return ''.join(c for c in s if c.isalnum())
     matched = set()
@@ -266,10 +305,15 @@ def assess(chart, facts, segment=None, verified=None, *, scope=None):
     pools['局部命中來源數'] = len({(r['source']['source_card_id'],r['source']['line'])
                                   for r in pools['specific_matches']})
     if verified is not None:
-        pools['需核對引用用途'] = [
-            dict(規則=r['rule_id'],卡號=r['source']['source_card_id'],狀態=r['pool'],受限分句=r['受限分句'])
-            for group in pools.keys() if group in ('excluded','withheld','specific_matches')
-            for r in pools[group] if group != 'specific_matches' or r['受限分句'] or r['withheld_clauses']]
+        review = pools['需核對引用用途'] = []
+        for group in ('excluded','withheld','specific_matches','method_references'):
+            for row in pools[group]:
+                limits = row['scope_notes'].get('output_limit', [])
+                signals = [v for v in row['review_signals'] if v['result'] is True]
+                if group in ('excluded','withheld') or limits or signals or row['受限分句'] or row['withheld_clauses']:
+                    review.append(dict(規則=row['rule_id'],卡號=row['source']['source_card_id'],
+                                       狀態=group,受限分句=row['受限分句'],保留分句=row['withheld_clauses'],
+                                       輸出限制=limits,命中線索=signals))
     return dict(**pools,限制='只核先導表與所列前提。局部成立不證人事，未收條文仍須全文回查。')
 
 

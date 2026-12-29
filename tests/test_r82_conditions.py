@@ -28,22 +28,7 @@ def test_local(i):
 
 @pytest.mark.parametrize('i',range(24))
 def test_one_difference(i):
-    chart,seg=pilot.fixture(i)
-    if i in (0,1,2,9,12,13,15):
-        chart['命宮']='丑宮'
-    elif i==3:
-        chart['晝夜']='晝'
-    elif i in range(4,8):
-        seg['major_limit']='午'
-    elif i==8:
-        chart['遲留逆伏']='木星順行、金星逆行'
-    elif i in range(16,20):
-        seg['tai_sui_branch']='午'
-    elif i==23:
-        chart['星曜宿度']['木星']['宿']='井'
-    else:
-        palace=next(iter(chart['落星']))
-        chart['落星']['丑宮']=[chart['落星'][palace].pop()]
+    chart,seg=pilot.negative_fixture(i)
     row=check(i,chart,seg)
     assert row['state'] is False
     assert row['pool']=='excluded' and not row['notice']

@@ -84,7 +84,7 @@
   {
     "rule_id": "B1-04",
     "group": "宮位",
-    "version": 1,
+    "version": 2,
     "scope": "natal",
     "source": {
       "source_card_id": "908ac128d43af973",
@@ -116,7 +116,23 @@
     ],
     "counter_condition": [],
     "counter_review": "local_reviewed",
-    "claim_strength": "local_trait"
+    "claim_strength": "local_trait",
+    "review_signals": [
+      {
+        "label": "只核原文男命分句適用範圍",
+        "when": {
+          "op": "gender_is",
+          "value": "男"
+        }
+      },
+      {
+        "label": "只核原文女命分句適用範圍",
+        "when": {
+          "op": "gender_is",
+          "value": "女"
+        }
+      }
+    ]
   },
   {
     "rule_id": "B1-05",
@@ -658,7 +674,7 @@
   {
     "rule_id": "B1-16",
     "group": "空宮與照夾",
-    "version": 1,
+    "version": 2,
     "scope": "natal",
     "source": {
       "source_card_id": "69747867bbef22b3",
@@ -686,7 +702,30 @@
     ],
     "counter_condition": [],
     "counter_review": "local_reviewed",
-    "claim_strength": "local_trait"
+    "claim_strength": "local_trait",
+    "review_signals": [
+      {
+        "label": "令星居田宅待核",
+        "when": {
+          "op": "season_at_house",
+          "offset": 3
+        }
+      },
+      {
+        "label": "令星居田宅且同本命納音星待核",
+        "when": {
+          "all": [
+            {
+              "op": "season_at_house",
+              "offset": 3
+            },
+            {
+              "op": "season_is_nayin"
+            }
+          ]
+        }
+      }
+    ]
   },
   {
     "rule_id": "B1-17",
