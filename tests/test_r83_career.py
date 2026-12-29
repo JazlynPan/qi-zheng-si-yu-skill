@@ -37,7 +37,7 @@ def inspect(chart, *segments):
 
 def test_grounded_tables():
     # 查《御定五星精義》第 9、10 頁，特別核對日月和次恩。
-    assert len(cs.sources())==21
+    assert len(cs.sources())==24
     assert cs.sources()['流年']['line']==9
     assert cs.sources()['宮主']['book']=='御定五星精義'
     assert ''.join(lookup.STARS[cs.palace_lord(b)] for b in '子丑寅卯辰巳午未申酉戌亥')=='土土木火金水日月水金火木'
@@ -240,7 +240,8 @@ def test_day_and_season_independent(chart):
     chart['晝夜']='夜'
     night=inspect(chart)
     assert night['官祿']['官祿主']['有光'] is False
-    assert night['結構判讀']['方向']=='尚無單一方向'
+    assert night['結構判讀']['方向']=='扶助線索較明確'
+    assert '失光' in str(night['結構判讀']['參看附註'])
     chart['晝夜']='晝'
     chart['config']['solar_month_branch']='酉'
     autumn=inspect(chart)
@@ -436,7 +437,7 @@ def test_unverified_assistance(chart,cause,reason):
     assert result['結構判讀']['方向']=='尚無單一方向'
 
 
-@pytest.mark.parametrize('key,value',[('七強宮',None),('有光',False),('有光',None),
+@pytest.mark.parametrize('key,value',[('七強宮',None),('有光',None),
                                        ('自身見難',None),('自身見難',True)])
 def test_untrusted_helper_qualities_do_not_pass(chart,key,value):
     helper,=[r for r in inspect(chart)['官祿']['援星候選'] if r['星']=='水星']
@@ -494,7 +495,9 @@ def test_no_contradiction_against_a_provisional_or_missing_direction(chart):
         move(chart,'金星',branch)
         result=inspect(chart)
         assert not result['條文對照']['相反線索']
-        assert result['結構判讀']['方向']==('體用見恩' if branch else '待核')
+        assert result['結構判讀']['方向']==('體用見恩（另有限制）' if branch else '待核')
+        if branch:
+            assert '自身見難' in str(result['結構判讀']['初判限制'])
 
 
 def test_noon_life_priority_and_simultaneous_exceptions(chart):

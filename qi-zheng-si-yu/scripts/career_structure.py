@@ -157,7 +157,8 @@ def profile(main, ctx):
     motion = next(iter(states)) if len(states)==1 and main not in ctx['physical'].get('衝突',[]) else None
     lights = {'晝':('太陽','木星','土星','水星'), '夜':('太陰','火星','金星')}
     day = ctx['day']
-    return dict(星=main,落支=where,宮職=house,七強宮=house in STRONG if house else None,
+    return dict(勢=('有光' if main in lights[day] else '失光') if day in lights else None,
+                星=main,落支=where,宮職=house,七強宮=house in STRONG if house else None,
                 宮強異說=ALTERNATIVE.get(house),
                 歸垣=palace_lord(where)==main if where else None,
                 升殿=lodge_lords()[lodge]==lookup.STARS[main] if lodge else None,
@@ -196,6 +197,11 @@ def foundation(chart, ctx):
         checks.append('四日度立命，原文專重度主')
     if life == '未':
         checks.append('未宮安命，另查本宮及三方扶剋')
+    elif not priority and masters['命宮主'] and masters['命度主'] and masters['命宮主']!=masters['命度主']:
+        # 只在時令表明列得令的一方取重。不由另一方衰極反推旺相。
+        priority = [k for k in ('命宮主','命度主') if season_hint(masters[k],month)=='得令']
+        if priority:
+            checks.append(priority[0]+'得令，另一主仍參看')
     return dict(命宮=life,身宮=body,原標命主=supplied,原標身主=original_body,
                 月份原標=chart.get('月份'),節月=month,四時=season,晝夜=day,
                 諸主={k:profile(v,ctx) for k,v in masters.items()},口徑待核=conflicts,宮度特例=checks,主查=priority or ['命宮主','命度主'],
@@ -258,6 +264,18 @@ def cross_roles(base, master):
     return links
 
 
+def motion_note(row):
+    if row['行度'] not in MOTION_REVIEW:
+        return None
+    ground = '見垣殿' if row['歸垣'] or row['升殿'] else '未證垣殿'
+    return '行度為'+row['行度']+'，'+ground+'，君前、受生與剋戰等條件仍須另核'
+
+
+def impaired(row):
+    return (row.get('自身見難') is True or row.get('七強宮') is False
+            or row.get('時令對照') in ('衰極','季月另核') or row.get('行度') in MOTION_REVIEW)
+
+
 def helper_limits(row):
     """只允許已核的援星支持方向，未知與失勢各留理由。"""
     if row.get('待核'):
@@ -265,18 +283,19 @@ def helper_limits(row):
     reasons = []
     for key, disallowed, reason in (
             ('自身見難', True, '自身見難'),
-            ('七強宮', False, '落七強以外'),
-            ('有光', False, '本晝夜未列有光')):
+            ('七強宮', False, '落七強以外')):
         if row[key] is None:
             reasons.append(key+'待核')
         elif row[key] is disallowed:
             reasons.append(reason)
+    if row['有光'] is None:
+        reasons.append('有光待核')
     if row['時令對照'] in (None, '衰極', '季月另核'):
         reasons.append(row['時令對照'] or '時令待核')
     if row['行度'] is None:
         reasons.append('行度待核')
     elif row['行度'] in MOTION_REVIEW:
-        reasons.append('行度為'+row['行度'])
+        reasons.append(motion_note(row))
     return reasons
 
 
@@ -297,9 +316,9 @@ def check_helpers(ctx, palace, master):
                     row.update(待核='四餘另核，不套七政強弱表')
                 else:
                     own = profile(star,ctx)
-                    row.update({k:own[k] for k in ('七強宮','歸垣','升殿','有光','時令對照','行度')})
+                    row.update({k:own[k] for k in ('七強宮','歸垣','升殿','有光','勢','時令對照','行度')})
                     row['自身見難'] = own['落點查核']['見']['難']
-                    row['依據'] = list(dict.fromkeys(row['依據']+own['依據']))
+                    row['依據'] = list(dict.fromkeys(row['依據']+own['依據']+['考伏逆','恩星無力']))
                 row['限制'] = helper_limits(row)
             helpers[star]['照見'].append(dict(部位=label,位置=link['位置']))
     return list(helpers.values())
@@ -361,13 +380,14 @@ def synthesize(chart, base, office, ctx):
     core, fine = coverage_gaps(chart, base, office, ctx)
     out = dict(方向='待核',證據層次='骨架不足',骨架缺口=core,未核精修項=fine,
                缺口=core+fine,支持=[],受制=[],另核=[],參看附註=[],
-               依據=['體用','宮度','援星','受制','制化','四時','衰旺','時令','晝夜','高強'])
+               已核正恩=[],行度分查=[],初判限制=[],
+               依據=['仇難遲行','考伏逆','恩星無力','體用','宮度','援星','受制','制化','四時','衰旺','時令','晝夜','高強'])
     if not office:
         return out
     master = office['官祿主']
     main = master['星']
     if master['有光'] is False:
-        out['另核'].append('官祿主在本晝夜表未列有光，仍須查實際旺衰')
+        out['參看附註'].append('官祿主失光，勢受限，力另查')
     if master['時令對照'] in ('衰極', '季月另核'):
         out['另核'].append('官祿主按五行對照為'+master['時令對照']+'，須核時令')
     if master['歸垣']:
@@ -375,7 +395,7 @@ def synthesize(chart, base, office, ctx):
     if master['升殿']:
         out['支持'].append('官祿主升殿')
     if master['行度'] in MOTION_REVIEW:
-        out['另核'].append('官祿主行度為'+master['行度']+'，須併核得地與救援')
+        out['另核'].append('官祿主'+motion_note(master))
     # 宮和主同支只列一次，其他重疊位置也不計票。
     sites = {'本宮':office['官祿宮']}
     if not office['宮與主同支'] and master['落點查核']:
@@ -383,6 +403,17 @@ def synthesize(chart, base, office, ctx):
     has_support = False
     for key,place in sites.items():
         seen=place['見']
+        for link in place['守照']:
+            star, role = link['星'], link['相對角色']
+            if role not in ('仇','難') or star not in routes.LORDS:
+                continue
+            movement=profile(star,ctx)['行度']
+            if movement in MOTION_REVIEW:
+                delayed=movement=='遲'
+                hint='遲行有減輕之說，未判解救' if delayed else '退留伏逆另核，不能逕套遲行'
+                out['行度分查'].append(dict(部位=key,星=star,角色=role,行度=movement,
+                                            提醒=hint,依據='仇難遲行' if delayed else '考伏逆'))
+                out['另核'].append(key+role+'星'+star+'，'+hint)
         if seen['恩']:
             has_support = True
             out['支持'].append(key+'見恩')
@@ -397,11 +428,19 @@ def synthesize(chart, base, office, ctx):
             continue
         for ex in seasonal_exception(main,place,base['四時']):
             out['另核'].append(key+ex['條件']+'（'+ex['位置']+'），'+ex['處置'])
+    pending=[]
+    out['已核正恩']=[r['星'] for r in office['援星候選'] if r['取用角色']=='恩' and not r['限制']]
     for row in office['援星候選']:
+        if row.get('有光') is False:
+            out['參看附註'].append(row['星']+'失光，勢受限，力另查')
         if row['限制']:
-            # 次恩、用仍須查，但不以未採用的候選否決另一顆已核正恩。
-            notes = out['另核'] if row['取用角色']=='恩' else out['參看附註']
-            notes.append(row['星']+'（'+row['取用角色']+'）'+ '、'.join(row['限制'])+'，不能逕作解救')
+            # 另有合格正恩時，四餘未知不構成反證。實見仇、難仍由上方獨立檢查。
+            block = row['取用角色']=='恩' and not out['已核正恩']
+            notes = out['另核'] if block else out['參看附註']
+            detail=row['星']+'（'+row['取用角色']+'）'+ '、'.join(row['限制'])+'，不能逕作解救'
+            notes.append(detail)
+            if not impaired(row):
+                pending.append(detail)
     if master['宮強異說']:
         out['另核'].append('官祿主所落宮有另說，方向僅按《御定五星精義》查核')
     if master['七強宮'] is False:
@@ -431,13 +470,16 @@ def synthesize(chart, base, office, ctx):
             out['方向']='體用見恩'
         else:
             out['方向']='體用未見恩難'
+        out['初判限制']=out['受制']+[r for r in out['另核'] if r not in pending]
+        if out['初判限制']:
+            out['方向']+='（另有限制）'
         return out
     out['證據層次']='宮、主、身命已對照'
     if out['受制'] and (out['支持'] or out['另核']):
         out['方向']='見制，仍須核制化'
     elif out['受制']:
         out['方向']='受制線索較明確'
-    elif has_support and not out['另核'] and (master['升殿'] or master['歸垣']):
+    elif out['已核正恩'] and not out['另核'] and (master['升殿'] or master['歸垣']):
         out['方向']='扶助線索較明確'
     else:
         out['方向']='尚無單一方向'
@@ -541,7 +583,7 @@ def transit_contacts(rows, point, main):
         sampled = True
         hits = [r['id'] for r in usable if r['positions'][star] == point]
         if hits:
-            role = next((k for k, names in roles()[main].items() if star in names), None)
+            role = '本主' if star==main else next((k for k, names in roles()[main].items() if star in names), None)
             out.append(dict(星=star,相對角色=role,同支時點=sorted(hits)))
     return out if sampled else None
 
@@ -609,9 +651,16 @@ def compare_months(chart, ctx):
         result = synthesize(chart, base, office, choice)
         options.append(dict(節月=month, 四時=base['四時'],
                             官祿主時令=office['官祿主']['時令對照'] if office else None,
+                            主查=base['主查'],已核正恩=result['已核正恩'],
+                            諸主時令={k:r['時令對照'] if r else None for k,r in base['諸主'].items()},
                             方向=result['方向'], 另核=result['另核'], 缺口=result['缺口']))
-    common = {k:options[0][k] for k in ('四時','官祿主時令','方向')
+    common = {k:options[0][k] for k in ('四時','官祿主時令')
               if options[0][k] and all(item[k]==options[0][k] for item in options)}
+    # 方向相同仍要逐項核對月令與取用依據，不能讓同一個缺欄標籤冒充共識。
+    first = options[0]
+    if first['方向']!='待核' and all(
+            all(item[k]==v for k,v in first.items() if k!='節月') for item in options[1:]):
+        common['方向']=first['方向']
     return dict(分案=options, 候選一致項=common, 限制='僅供比較，不回填節月或改判原案')
 
 
@@ -623,7 +672,7 @@ def build(chart, facts, years=()):
     ruling=synthesize(chart,base,office,ctx)
     timing=[time_layer(ctx,office,seg) for year in years for seg in year.get('segments',[])]
     citations=supporting(ctx,ruling)
-    return dict(版本=2,取法='御定五星精義。宮序依張果星宗，太歲四動依望斗仙經，三辰通載只對讀。',
+    return dict(版本=3,取法='御定五星精義。宮序依張果星宗，太歲四動依望斗仙經，三辰通載只對讀。',
                 本命=base,官祿=office,結構判讀=ruling,節月並查=compare_months(chart,ctx),
                 分段引動=timing,條文對照=citations,
                 出處=deepcopy(refs),限制=['局部結構，不據此推定職涯事件或預測年份。',
