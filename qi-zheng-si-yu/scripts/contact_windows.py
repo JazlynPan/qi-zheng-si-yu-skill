@@ -81,7 +81,7 @@ def track(rows, star, gap):
     for row in rows:
         stamp=instant(row['id'])
         branch=row['positions'].get(star)
-        if not branch or (star=='火星' and row.get('mars_basis') not in ('逆留','跨採樣同宮')):
+        if not ps.usable_sample(row,star):
             visited.clear()
             previous=current=None
             continue
@@ -148,13 +148,9 @@ def visits(ctx, segment, coords, gap, root=solve):
         return out
     rows,check,rejected=ps.checked_samples(segment)
     accepted=[s for s in ps.TRANSIT_STARS if any(s in r['positions'] for r in rows)]
-    out.update(狀態=check,剔除星=rejected,採樣星=accepted,
+    out.update(狀態=check,剔除星=rejected,採樣星=accepted,分星採樣=ps.sample_detail(rows,rejected),
                未採樣星=[s for s in ps.TRANSIT_STARS if s not in accepted and s not in rejected])
     if not rows:
-        return out
-    rows=sorted(rows,key=lambda row:instant(row['id']))
-    if any(instant(a['id'])>=instant(b['id']) for a,b in zip(rows,rows[1:])):
-        out['狀態']='重複時刻'
         return out
     branch=segment.get('major_limit')
     tai=segment.get('tai_sui_branch')
@@ -181,6 +177,25 @@ def present_at(ctx,star,point):
     return ctx['positions'][star]==point if star in ctx['positions'] else None
 
 
+def exact_index(segments):
+    """只合併同一項天文觀測。不同太歲、限宮及四動仍按來源段查。插值候選不入列。"""
+    events={}
+    raw=0
+    for number,segment in enumerate(segments,1):
+        for run in segment['過宮']:
+            for hit in run['精確同經']:
+                lo,hi=map(instant,hit['時窗'])
+                if not instant(segment['起'])<=lo<=hi<instant(segment['迄']):
+                    raise ValueError('同經時窗超出來源段')
+                key=lo,hi,run['星'],hit['原星'],run['支']
+                entry=events.setdefault(key,dict(流曜=run['星'],原星=hit['原星'],支=run['支'],
+                                                  時窗UTC=[iso(lo),iso(hi)],來源=[]))
+                entry['來源'].append(dict(分段序號=number,情境=segment['情境'],依據=hit['依據']))
+                raw+=1
+    return dict(原列數=raw,獨立時窗數=len(events),時窗=[events[k] for k in sorted(events)],
+                口徑='同一流曜、本命星、宮支與 UTC 時窗只列一次。次數不代表吉凶、事件數或證據強度。')
+
+
 def build(chart,facts,years):
     ctx=ps.rc.context(chart,facts)
     coords,pending=targets(chart,ctx)
@@ -189,7 +204,7 @@ def build(chart,facts,years):
     segments=[visits(ctx,s,coords,gap) for year in years for s in year.get('segments',[])]
     refs={k:ps.sources()[k] for k in ('宮主','四動','流年')}
     refs.update(ps.read_sources('contact_sources'))
-    return dict(版本=1,分段=segments,可核本命黃經=coords,口徑待核=pending,出處=deepcopy(refs),
+    return dict(版本=1,分段=segments,同經彙整=exact_index(segments),可核本命黃經=coords,口徑待核=pending,出處=deepcopy(refs),
                 限制=['同宮不等於同度。進出只列相鄰採樣所夾的時窗，缺口與段界留空。',
                       '同經只比明示本命 ECT。數值包圍不保證找到相鄰點之間的所有折返。',
                       '原流同支是位置事實，未見太歲不刪資料。流曜不跨層生剋本命，不推事件。'])

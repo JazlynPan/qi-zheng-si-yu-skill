@@ -227,13 +227,16 @@ def segment_samples(chain, mars, a, b, moves, *, contact_detail=False):
         if contact_detail:
             observations[-1]['sky']={name:{key:v.get(key) for key in ('ECT','motion','speed')}
                                      for name,v in stars.items()}
+        for missing in runs.keys()-stars.keys():
+            del runs[missing]
         for name, star in stars.items():
             counts[name] += 1
             branch = star['palace']
+            if name == '火星' and stamp not in mars:
+                runs.pop(name,None)
+                continue
             if name not in runs or runs[name][0] != branch:
                 runs[name] = (branch, iso(stamp))
-            if name == '火星' and stamp not in mars:
-                continue
             events.append(dict(星=name, 支=branch, 動=moves.get(branch), 採樣=iso(stamp), 段首=runs[name][1],
                                層='流', 會型=t.U, 年度依據=mars[stamp] if name=='火星' else '慢星或四餘'))
     return dict(transit_sample_ids=ids, observations=observations, coverage={'各星採樣數': counts},

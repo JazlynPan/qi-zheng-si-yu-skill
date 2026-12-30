@@ -343,9 +343,10 @@ def checked_samples(segment):
     ids = segment.get('transit_sample_ids', [])
     stamps = set(ids)
     start, end = map(boundaries.instant, (segment['start_utc'],segment['end_utc']))
-    if (len(stamps) != len(ids) or len(rows) != len(stamps)
+    points = {boundaries.instant(stamp) for stamp in stamps}
+    if (len(points) != len(ids) or len(rows) != len(stamps)
             or {r['id'] for r in rows} != stamps
-            or any(not start <= boundaries.instant(stamp) < end for stamp in stamps)):
+            or any(not start <= point < end for point in points)):
         return [], '時間或編號不符', {}
     names = allowed | set(counts)
     for row in rows:
@@ -364,7 +365,25 @@ def checked_samples(segment):
     if not valid:
         return [], '採樣異常' if rejected else '未採樣', rejected
     clean = [dict(r, positions={k:v for k,v in r['positions'].items() if k in valid}) for r in rows]
+    clean.sort(key=lambda row: boundaries.instant(row['id']))
     return clean, '部分已核' if rejected else '已核', rejected
+
+
+def usable_sample(row,star):
+    return (star in row['positions'] and
+            (star != '火星' or row.get('mars_basis') in ('逆留','跨採樣同宮')))
+
+
+def sample_detail(rows,rejected):
+    # 範圍只限已送驗的時點，不推定兩點之間的星位。
+    counts={}
+    for star in TRANSIT_STARS:
+        n=sum(star in row['positions'] for row in rows)
+        valid=sum(usable_sample(row,star) for row in rows)
+        state=('剔除' if star in rejected else '未採樣' if not n else
+               '未達年度條件' if not valid else '部分時點可核' if valid<len(rows) else '所列時點可核')
+        counts[star]=dict(狀態=state,核對時點數=valid,可用位置數=n)
+    return counts
 
 
 def transit_contacts(rows, point, main):
@@ -372,15 +391,14 @@ def transit_contacts(rows, point, main):
     out = []
     sampled = False
     for star in TRANSIT_STARS:
-        usable = [r for r in rows if star in r['positions'] and
-                  (star != '火星' or r.get('mars_basis') in ('逆留','跨採樣同宮'))]
+        usable = [r for r in rows if usable_sample(r,star)]
         if not usable:
             continue
         sampled = True
         hits = [r['id'] for r in usable if r['positions'][star] == point]
         if hits:
             role = '本主' if star==main else next((k for k, names in roles()[main].items() if star in names), None)
-            out.append(dict(星=star,相對角色=role,同支時點=sorted(hits)))
+            out.append(dict(星=star,相對角色=role,同支時點=sorted(hits,key=boundaries.instant)))
     return out if sampled else None
 
 
@@ -398,7 +416,8 @@ def intersections(ctx, palace, seg, name, anchor):
     counts = seg.get('coverage', {}).get('各星採樣數', {})
     seg = dict(seg, sampled_stars=valid, transit_sample_ids=[r['id'] for r in rows],
                observations=rows, coverage={'各星採樣數':{k:counts[k] for k in valid}})
-    out.update(狀態='逐項核對',採樣核對=check,剔除星=rejected,大限=major if major in tuple(t.BR) else None,
+    details=sample_detail(rows,rejected)
+    out.update(分星採樣=details,狀態='逐項核對',採樣核對=check,剔除星=rejected,大限=major if major in tuple(t.BR) else None,
                太歲=tai if moves else None,採樣星=valid)
     targets={}
     for label,branch in [(name+'宮',palace['支']),
@@ -413,7 +432,10 @@ def intersections(ctx, palace, seg, name, anchor):
         reached=major==point if out['大限'] else None
         moved=point in moves if moves else None
         sampled=bool(visits) if visits is not None else None
-        out['交會'].append(dict(部位=labels,支=point,原守=residents,
+        hits={item['星'] for item in visits or []}
+        per_star={star: (True if star in hits else False if detail['狀態']=='所列時點可核' else None)
+                  for star,detail in details.items()}
+        out['交會'].append(dict(部位=labels,支=point,原守=residents,所列時點分星到支=per_star,
                                大限到此=reached,太歲四動=moves.get(point,'未見四動') if moves else None,
                                流曜到此=visits,三層同支已觀測=both(both(reached,moved),sampled)))
     return out,seg
