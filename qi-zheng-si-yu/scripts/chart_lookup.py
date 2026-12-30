@@ -813,6 +813,7 @@ def main():
     p.add_argument('--contact-windows',action='store_true',help='分段核同支、重訪與明示 ECT 同經窗，不排年')
     p.add_argument('--structure',choices=['career','marriage','wealth','all'],help='分宮結構研究版，與 --plan 或多年分段合用')
     p.add_argument('--rule-check',action='store_true',help='B1 分句前提核對，與單年、多年分段或引文稽核合用')
+    p.add_argument('--brief',action='store_true',help='搭配 --structure 輸出精簡 Markdown，預設仍為 JSON')
     p.add_argument('--boundary-detail',action='store_true',help='另列 UTC 交節及獨立交限分段')
     p.add_argument('--local-ephemeris',action='store_true',help='單年 --plan 或多年表使用明示口徑的離線星曆')
     mode.add_argument('--compare',nargs=2,metavar=('A','B'),help='分別盤點兩份本命 JSON 並列出差異')
@@ -832,6 +833,13 @@ def main():
             argv[i+1:i+2]=argv[i+1].split(':')
             break
     args=p.parse_args(argv)
+    if args.brief:
+        if not args.structure or args.rule_check:
+            p.error('--brief 須選 --structure，逐條 --rule-check 須保留完整 JSON')
+        if __package__:
+            from . import structure_brief
+        else:
+            import structure_brief
     if args.contact_windows:
         if not args.boundary_detail or not (args.scan_years or args.plan):
             p.error('--contact-windows 需 --boundary-detail 及 --plan 或 --scan-years')
@@ -968,7 +976,10 @@ def main():
                 result={'引文結果':list(rows),'提醒':'空結果請回正式搜尋縮短查詞核對，不能據此斷定未載。'}
             else:
                 result={'僅供定位，無候選不表示未載':list(islice(rows,args.limit))}
-        print(json.dumps(result,ensure_ascii=False))
+        if args.brief:
+            print(structure_brief.render(result),end='')
+        else:
+            print(json.dumps(result,ensure_ascii=False))
         if result.get('差異'):
             raise SystemExit(1)
     except (ValueError,OSError) as error:

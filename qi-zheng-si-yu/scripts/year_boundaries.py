@@ -70,8 +70,10 @@ def small_clock(chart, cfg, start, end, term, birth):
     """回傳 (交接瞬間, 交接後年標)。小限起點仍由原引擎決定。"""
     line = chart['timeline']
     method = cfg['xiaoxian_handover']
-    if not chart.get('命宮') or not chart.get('年支') or cfg['xiaoxian_start'] == t.U:
-        return [], '小限缺命宮、年支或起點'
+    needed=[label for label,missing in [('命宮',not chart.get('命宮')),('年支',not chart.get('年支')),
+                                         ('起點',cfg['xiaoxian_start']==t.U)] if missing]
+    if needed:
+        return [], '小限缺'+'、'.join(needed)
     source = line.get('xiaoxian_source')
     if not isinstance(source, str) or source.strip() in ('', t.U):
         return [], '缺小限交接依據'
