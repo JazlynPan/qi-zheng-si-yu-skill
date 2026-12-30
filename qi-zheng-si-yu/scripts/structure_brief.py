@@ -176,6 +176,36 @@ def timing(data,report):
     return out
 
 
+def year_order(data):
+    lines=['## 候選年查證順序',
+           '同一段、同一支已核的條件較完整時先查。不同層不代表事件發生機率，並列也可能是條件無法互相比較。']
+    for name,domain in data['宮位層'].items():
+        lines.append('### '+name)
+        if not domain['各年界查證順序']:
+            lines.append('缺有效分段、明確宮位或口徑，暫不排列。')
+            continue
+        reading=domain['結構']
+        lines.append('宮位層為'+reading['方向']+'。'+reading['救應']+'。')
+        if reading['保留']:
+            lines.append('。'.join(reading['保留'])+'。')
+        for mode,layers in domain['各年界查證順序'].items():
+            labels=[]
+            for tier in layers:
+                labels.append('第'+str(tier['層序'])+'層 '+'、'.join(map(str,tier['年份'])))
+            lines.append(('元旦' if mode=='civil' else '立春')+'換年，'+'，'.join(labels)+'。')
+            for leader in layers[0]['各年最完整見證']:
+                why=['、'.join(group) if group else '未見已核引動' for group in leader['同段條件']]
+                trace=['第'+str(r['分段'])+'段'+r['支']+'宮為'+r['查證方向']
+                       for r in leader['回查'] if r['查證方向']!='吉凶相持待核']
+                lines.append(f"先查 {leader['年份']} 年。同段所見為"+'。另一組為'.join(why)+'。'+
+                             ('同星複核，'+'、'.join(trace)+'。' if trace else ''))
+        if domain['未列入段'] or any(w['缺項'] or w['採樣核對']!='已核'
+                                      for w in domain['同段證據']):
+            lines.append('部分時段或欄位資料不足，順序僅適用已核資料。')
+    lines.append('各層原句、卡號、判讀限制及同段見證請查完整 JSON 的候選年比較。')
+    return lines
+
+
 def render(report):
     sources={}
     for key in TOPICS:
@@ -204,6 +234,8 @@ def render(report):
     for key in TOPICS:
         if key in report:
             text.extend((career if key=='事業結構' else other)(report[key],refs))
+    if '候選年比較' in report:
+        text.extend(year_order(report['候選年比較']))
     if '應期事實' in report:
         text.extend(timing(report['應期事實'],report))
     text.append('## 出處索引')

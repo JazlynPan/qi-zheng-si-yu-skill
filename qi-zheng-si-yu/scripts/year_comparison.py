@@ -1,0 +1,306 @@
+"""分段比較已核的引動條件。集合包含只用於查證先後，不估算事件機率。"""
+from copy import deepcopy
+
+if __package__:
+    from . import palace_structure as ps
+else:
+    import palace_structure as ps
+
+TOPICS={'career':('官祿',),'marriage':('夫妻',),'wealth':('財帛','田宅')}
+BIRTH={'金星':'巳','木星':'亥','水星':'申','火星':'寅','土星':'寅'}
+ORDER_REFS=['大小限','小限兼主','小限分宮','四動','太歲另查','原流分查','原流相應','流年']
+READ_REFS=['宮序','宮主','體用','恩難','制化','恩星無力','恩星司令','長生','歸垣','晝夜',
+           '時令','四時','考伏逆','仇難遲行','高強','宮強異說']
+LOCAL_REFS={'官祿':['援星','受制','行限'],'夫妻':['七宮'],'財帛':['財主','財主行度','田財聯查'],
+            '田宅':['田主','田財聯查']}
+POS='得助推進偏向'
+NEG='受剋受挫偏向'
+OPEN='吉凶相持待核'
+
+
+def sources():
+    records=dict(ps.sources())
+    for name in ('contact_sources','wealth_sources','marriage_sources','year_comparison_sources'):
+        records.update(ps.read_sources(name))
+    return {k:deepcopy(records[k]) for k in dict.fromkeys(
+        ORDER_REFS+READ_REFS+['升殿','度主']+sum(LOCAL_REFS.values(),[]))}
+
+
+def motion_ok(p):
+    return p['星'] in ('太陽','太陰') or p['行度']=='順'
+
+
+def support(ctx,house,enemy):
+    """按恩星自身另查，次恩與用星不套正恩。只實作明列的長生位置。"""
+    rows=[]
+    for link in house['援星候選']:
+        if link['取用角色']!='恩':
+            continue
+        name=link['星']
+        reasons=list(link['限制'])
+        if ps.palace_lord(link['落支']) in enemy:
+            reasons.append('陷仇宮待核')
+        if name in BIRTH:
+            own=ps.profile(name,ctx)
+            if own['落點查核']['見']['仇']:
+                reasons.append('援星自身見仇，是否受傷待核')
+        rows.append(dict(星=name,部位=link['照見'],限制=reasons,
+                         司令=link.get('時令對照')=='得令',有光=link.get('有光'),
+                         長生=link['落支']==BIRTH.get(name) if name in BIRTH else None))
+    return rows
+
+
+def judge(ctx,house,blockers):
+    """只依宮位與行度。結構線索、狹義救應與尚未核實的全盤制化分開。"""
+    main=house['宮主']
+    name=house['宮名']
+    sites=[house['本宮'],main['落點查核']]
+    seen={key:{link['星'] for site in sites if site for link in site['守照']
+               if link['相對角色']==key} for key in ps.ROLES}
+    helpers=support(ctx,house,main['相對星表']['仇'])
+    verified=[h['星'] for h in helpers if not h['限制']]
+    rescue=[h['星'] for h in helpers if not h['限制'] and h['司令'] and h['有光'] and h['長生']
+            and any(r['部位']=='本宮' for r in h['部位']) and name!='夫妻']
+    reasons=list(blockers)
+    if not main['落支']:
+        reasons.append('宮主落支未核')
+    if len(ctx['positions'])!=11:
+        reasons.append('星位不全，不排除另有恩難')
+    if main['有光'] is None:
+        reasons.append('晝夜待核')
+    if not motion_ok(main):
+        reasons.append('宮主行度待核' if not main['行度'] else '宮主遲留伏逆，另核君前及受生')
+    if main['時令對照']=='得令':
+        for site in sites:
+            for ex in ps.seasonal_exception(main['星'],site,ps.SEASONS.get(ctx['config'].get('solar_month_branch'))):
+                reasons.append(ex['條件']+'，難星可能轉用')
+    if main['時令對照'] in (None,'季月另核'):
+        reasons.append('時令未定，守照與逐年位置照列')
+    if main['時令對照']=='衰極' and (not seen['難'] or seen['恩']):
+        reasons.append('主星失時，另核身命取用')
+    if seen['仇'] and seen['恩']:
+        reasons.append('仇恩並見，未能排除破恩')
+    if any(ps.profile(star,ctx)['行度'] in ps.MOTION_REVIEW
+           for star in seen['難'] if star in BIRTH):
+        reasons.append('仇難遲行可能減害')
+    if name=='夫妻' and ctx['gender'] not in ('男','女'):
+        reasons.append('未選古籍分支，僅列七宮守照')
+    danger=sorted(seen['難'])
+    strength=main['歸垣'] or main['時令對照']=='得令'
+    possible=any(seen[k] for k in ('用','次恩','恩'))
+    direction=OPEN
+    relief='所查守照未見難星' if not danger else '救應待核'
+    if reasons:
+        relief='救應待核'
+    elif danger:
+        if rescue:
+            direction,relief=POS,'恩星司令、有光、長生照宮的救應分句成立'
+        elif not possible:
+            relief='所查守照未見恩用，其他救應未排除'
+            if (all(star in BIRTH and ps.profile(star,ctx)['行度']=='順' for star in danger)
+                    and not strength and main['時令對照']=='衰極'
+                    and not main['有光']):
+                direction=NEG
+            else:
+                reasons.append('難星效力或宮主自身抗衡仍須查證')
+        else:
+            reasons.append('援難並見，未證救應成立')
+    elif verified and strength and main['時令對照'] not in ('衰極','季月另核') and main['七強宮']:
+        direction=POS
+    else:
+        reasons.append('未核到足以支持單一方向的主星與正恩條件')
+    if main['宮強異說']:
+        reasons.append(main['宮強異說']+'。本欄七強僅採《御定五星精義》')
+    return dict(方向=direction,適用='僅限本宮與宮主，未判全盤勝負或具體事件',宮主=main['星'],落支=main['落支'],歸垣=main['歸垣'],
+                晝夜勢=main['勢'],時令=main['時令對照'],行度=main['行度'],
+                守照={k:sorted(v) for k,v in seen.items()},正恩逐星=helpers,已核正恩=verified,
+                救應=relief,救應星=rescue if direction==POS and danger else [],
+                保留=list(dict.fromkeys(reasons)),依據=READ_REFS+LOCAL_REFS[name])
+
+
+def targets(house):
+    loc={house['本宮']['支']:['本宮']}
+    landing=house['宮主']['落支']
+    if landing:
+        loc.setdefault(landing,[]).append('宮主落點')
+    return loc
+
+
+def valid(branch):
+    return branch if branch in tuple(ps.t.BR) else None
+
+
+def observe(ctx,seg):
+    major=valid(seg.get('major_limit'))
+    small=valid(seg.get('small_limit'))
+    tai=valid(seg.get('tai_sui_branch'))
+    ruler=ps.palace_lord(small)
+    rows,status,rejected=ps.checked_samples(seg)
+    stars=ps.sample_detail(rows,rejected)
+    return dict(起=seg['start_utc'],迄=seg['end_utc'],年界=seg['scenario_id'],取法=seg.get('source',{}),
+                大限=major,小限=small,小限主=ruler,小限主落支=ctx['positions'].get(ruler),
+                太歲=tai,採樣核對=status,剔除星=rejected,缺項=seg.get('missing',[]),
+                有效採樣星=[k for k,v in stars.items() if v['核對時點數']]),rows
+
+
+def evidence(ctx,house,point,labels,window,rows):
+    """同一段、同一支取證。本宮及宮主落點不互借證據，小限與其主不重計。"""
+    master=house['宮主']['星']
+    moves=ps.t.year_moves(window['太歲']) if window['太歲'] else {}
+    flow=ps.transit_contacts(rows,point,master)
+    residents=[k for k in ps.STARS if ctx['positions'].get(k)==point]
+    parts=[]
+    if point==window['大限']:
+        parts.append('大限')
+    small=[]
+    if point==window['小限']:
+        small.append('小限到宮')
+    if point==window['小限主落支']:
+        small.append('小限主臨')
+    if small:
+        parts.append('小限')
+    if point in moves:
+        parts.append('太歲')
+    if flow and residents:
+        parts.append('原流同支')
+    same=[r['星'] for r in flow or [] if r['星'] in residents]
+    flow_known=True if flow and residents else (
+        False if not residents and len(ctx['positions'])==11 else None)
+    small_hit=True if small else (False if window['小限主落支'] else None)
+    same_time=ps.both(small_hit,ps.both(point in moves if moves else None,flow_known))
+    if same_time:
+        label='大小限歲流同引' if point==window['大限'] else '小限歲流同引'
+    elif not parts:
+        label='所查未見引動'
+    else:
+        label='單層引動' if len(parts)==1 else '多層同引'
+    gaps=[]
+    if window['大限'] is None:
+        gaps.append('大限交接')
+    if small_hit is None:
+        gaps.append('小限或小限主')
+    if not moves:
+        gaps.append('太歲')
+    if flow_known is None:
+        gaps.append('原流同支未證')
+    return dict(部位=labels,支=point,引動=parts,層別=label,待核=gaps,小限依據=small,小限主兼宮主=(
+            window['小限主']==master if window['小限主'] else None),
+            四動=moves.get(point),原守=residents,流曜=flow,原流同星=same,
+            小限歲流同引=same_time,
+            限制='同支只列位置，原流相應及緊切待核，空宮流過不作原流同支')
+
+
+def dominates(stronger,weaker):
+    """每個較弱見證都要由某一個較強見證覆蓋。禁止把跨段條件取聯集。"""
+    return all(any(b<=a for a in stronger) for b in weaker)
+
+
+def strata(signatures):
+    remaining=set(signatures)
+    layers=[]
+    while remaining:
+        front=[b for b in sorted(remaining) if not any(
+            dominates(signatures[a],signatures[b]) and not dominates(signatures[b],signatures[a])
+            for a in remaining if a!=b)]
+        layers.append(front)
+        remaining.difference_update(front)
+    return layers
+
+
+def response(reading,check):
+    # 只核同支同星是否呼應本命已見的一面。流星本身吉凶仍須另證。
+    direction=reading['方向']
+    same=set(check['原流同星'])
+    opposed=sorted(same.intersection(reading['守照']['難']))
+    support=sorted(same.intersection(reading['已核正恩']))
+    out=dict(正恩原流同星=support,難星原流同星=opposed,查證方向=OPEN,依據=['原流相應','流年','太歲另查'])
+    if check['小限歲流同引'] and bool(opposed)!=bool(support):
+        if (direction==POS and support) or (direction==NEG and opposed):
+            out['查證方向']=direction
+    return out
+
+
+def witness(n,sets,mode,details):
+    best=[s for s in sorted(sets,key=lambda x:sorted(x)) if not any(s<other for other in sets)]
+    links=[]
+    for window in details:
+        if n!=window['年份'] or mode not in window['年界'].split('+'):
+            continue
+        for row in window['逐點']:
+            evidence_set=frozenset(row['引動'])
+            if evidence_set in best:
+                links.append(dict(分段=window['分段'],支=row['支'],層別=row['層別'],
+                                  查證方向=row['同向複核']['查證方向']))
+    return dict(年份=n,同段條件=[sorted(s) for s in best],回查=links)
+
+
+def compare(ctx,house,years,reading):
+    signatures={}
+    details=[]
+    withheld=[]
+    for year in years:
+        n=year['年份']
+        if not year.get('segments'):
+            withheld.append(dict(年份=n,原因=year.get('限制','無有效分段')))
+        for i,seg in enumerate(year.get('segments',[]),1):
+            if seg['precision']!='instant' or seg.get('conflict'):
+                withheld.append(dict(年份=n,分段=i,原因=seg.get('conflict') or seg.get('missing') or '時刻未定'))
+                continue
+            window,rows=observe(ctx,seg)
+            checks=[evidence(ctx,house,p,labels,window,rows) for p,labels in targets(house).items()]
+            for point in checks:
+                point['同向複核']=response(reading,point)
+            details.append(dict(年份=n,分段=i,**window,逐點=checks))
+            for mode in seg['scenario_id'].split('+'):
+                family=signatures.setdefault(mode,{}).setdefault(n,set())
+                family.update(frozenset(item['引動']) for item in checks)
+    order={}
+    for mode,group in signatures.items():
+        order[mode]=[dict(層序=i,年份=layer,各年最完整見證=[
+            witness(n,group[n],mode,details) for n in layer])
+                     for i,layer in enumerate(strata(group),1)]
+    return dict(各年界查證順序=order,同段證據=details,未列入段=withheld,依據=ORDER_REFS)
+
+
+def build(chart,facts,years,selection,contacts=None):
+    ctx=ps.rc.context(chart,facts)
+    coarse=dict(ctx,lodges={},degree_lord=None)
+    topics=tuple(n for names in TOPICS.values() for n in names) if selection=='all' else TOPICS[selection]
+    blockers=[]
+    if chart.get('boundary_warning'):
+        blockers.append('原盤交界待核')
+    base=ps.foundation(dict(chart,命度=None,命度主=None),coarse)
+    blockers.extend(base['口徑待核'])
+    result={}
+    refined={}
+    degree_gaps=[]
+    degree=ps.degree_lord(chart,degree_gaps)
+    for name in topics:
+        h=ps.house(coarse,name)
+        if not h:
+            result[name]=dict(狀態='命宮待核',各年界查證順序={})
+            continue
+        reading=judge(coarse,h,blockers)
+        comparison=compare(coarse,h,years,reading)
+        if blockers or not h['宮主']['落支']:
+            comparison['各年界查證順序']={}
+            comparison['不排序原因']=blockers or ['宮主落支未核']
+        result[name]=dict(結構=reading,**comparison)
+        main=h['宮主']['星']
+        profile=ps.profile(main,ctx)
+        angles=contacts.get('可核本命黃經',{}) if contacts else {}
+        hits=None
+        if main in angles:
+            hits=[i for i,event in enumerate(contacts['同經彙整']['時窗'],1) if event['原星']==main]
+        refined[name]=dict(宮主=main,宿=profile['宿'],升殿=profile['升殿'],
+                           原盤宮主黃經=angles.get(main),同經時窗序號=hits,依據=['升殿','原流分查'])
+    if not degree and not degree_gaps:
+        degree_gaps.append('命度主未提供或宿名未確定')
+    return dict(宮位層=result,精修層=dict(命度主=degree,度主落支=ctx['positions'].get(degree),
+                度主疑點=degree_gaps,各宮=refined,同經彙整=deepcopy(contacts['同經彙整']) if contacts else None,
+                同經待核=deepcopy(contacts['口徑待核']) if contacts else {},
+                已核黃經星=list(contacts['可核本命黃經']) if contacts else [],
+                依據=['度主','升殿','原流分查']),出處=sources(),
+                說明=['查證序依同段同支見證的嚴格包含關係，並列含相同或互不可比的條件。無加權，非事件機率。',
+                    '只比較已核引動，缺樣不證明全年未到。年界分列，大小限分查，原守與流曜不跨層生剋。',
+                    '方向限本命宮位結構。夫妻分支和財田互見須回看分書條件，不能斷定具體事件。'])

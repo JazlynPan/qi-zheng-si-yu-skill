@@ -813,6 +813,7 @@ def main():
     p.add_argument('--contact-windows',action='store_true',help='分段核同支、重訪與明示 ECT 同經窗，不排年')
     p.add_argument('--structure',choices=['career','marriage','wealth','all'],help='分宮結構研究版，與 --plan 或多年分段合用')
     p.add_argument('--rule-check',action='store_true',help='B1 分句前提核對，與單年、多年分段或引文稽核合用')
+    p.add_argument('--compare-years',action='store_true',help='逐題域比較同段同支查證順序，需多年分段及 --structure')
     p.add_argument('--brief',action='store_true',help='搭配 --structure 輸出精簡 Markdown，預設仍為 JSON')
     p.add_argument('--boundary-detail',action='store_true',help='另列 UTC 交節及獨立交限分段')
     p.add_argument('--local-ephemeris',action='store_true',help='單年 --plan 或多年表使用明示口徑的離線星曆')
@@ -833,6 +834,13 @@ def main():
             argv[i+1:i+2]=argv[i+1].split(':')
             break
     args=p.parse_args(argv)
+    if args.compare_years:
+        if not (args.structure and args.scan_years and args.boundary_detail):
+            p.error('--compare-years 需 --scan-years、--boundary-detail 與 --structure')
+        if __package__:
+            from . import year_comparison
+        else:
+            import year_comparison
     if args.brief:
         if not args.structure or args.rule_check:
             p.error('--brief 須選 --structure，逐條 --rule-check 須保留完整 JSON')
@@ -876,6 +884,12 @@ def main():
             chart=json.load(sys.stdin,object_pairs_hook=unique_fields)
             if not isinstance(chart,dict) or not isinstance(chart.get('timeline'),dict):
                 p.error('多年表須輸入含 timeline 的正規化盤')
+            if args.compare_years and args.local_ephemeris and chart['timeline'].get('natal_ect'):
+                args.contact_windows=True
+                if __package__:
+                    from . import contact_windows
+                else:
+                    import contact_windows
             # 先驗本命，避免把多年流曜塞入單年查核。
             facts=plan(dict(chart,timeline={}))
             coverage=[]
@@ -889,6 +903,9 @@ def main():
                 result['條件核對']=rule_conditions.attach_segments(chart,facts,result['逐年引動事實表'])
             if args.structure:
                 result.update(topic_structure.build(chart,facts,result['逐年引動事實表'],args.structure))
+            if args.compare_years:
+                result['候選年比較']=year_comparison.build(
+                    chart,facts,result['逐年引動事實表'],args.structure,result.get('應期事實'))
         elif args.compare:
             if args.terms or args.evidence_id:
                 p.error('雙盤比較不與查詢混用')

@@ -1,0 +1,87 @@
+{
+  "盤別": "個人本命",
+  "命宮": "亥宮",
+  "命度": "室火六度",
+  "命度主": "室火",
+  "身宮": "午宮",
+  "晝夜": "晝",
+  "遲留逆伏": "木星順行 水星留逆 金星順行",
+  "星曜宿度": {
+    "木星": {
+      "宿": "尾"
+    }
+  },
+  "落星": {
+    "寅宮": [
+      "木星",
+      "土星",
+      "羅睺"
+    ],
+    "卯宮": [
+      "火星"
+    ],
+    "巳宮": [
+      "紫氣",
+      "月孛",
+      "水星"
+    ],
+    "申宮": [
+      "計都",
+      "金星"
+    ],
+    "午宮": [
+      "太陽",
+      "太陰"
+    ]
+  },
+  "config": {
+    "solar_month_branch": "卯",
+    "event_timezone": "Asia/Taipei",
+    "limit_year_boundary": "external",
+    "limit_system": "dongwei_100_5",
+    "tongxian_method": "degree_split",
+    "tongxian_base": 10,
+    "degree_model": "uniform_30",
+    "coord_system": "ECT",
+    "xiu_system": "回歸今宿",
+    "local_ephemeris": {
+      "zero_branch": "戌",
+      "branch_step": -1,
+      "utc_time": "00:00",
+      "step_days": 15,
+      "node_mode": "mean",
+      "apogee_mode": "mean"
+    },
+    "natal_gender": "女",
+    "node_convention": "rahu_descending",
+    "xiaoxian_start": "ming",
+    "xiaoxian_handover": "lichun"
+  },
+  "timeline": {
+    "major_intervals": [
+      {
+        "index": 2,
+        "branch": "丑",
+        "source": "合成測試前段",
+        "start_utc": "2021-03-01T00:00:00Z",
+        "end_utc": "2028-03-01T00:00:00Z",
+        "degree_model": "uniform_30",
+        "tongxian_base": 10
+      },
+      {
+        "index": 3,
+        "branch": "寅",
+        "source": "合成測試後段",
+        "start_utc": "2028-03-01T00:00:00Z",
+        "end_utc": "2034-03-01T00:00:00Z",
+        "degree_model": "uniform_30",
+        "tongxian_base": 10
+      }
+    ],
+    "natal_ect": {
+      "水星": 177.4
+    },
+    "xiaoxian_source": "合成，明選立春換小限"
+  },
+  "年支": "子"
+}
