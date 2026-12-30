@@ -301,7 +301,7 @@ python scripts/chart_lookup.py --audit --chart chart.json --draft report.md --ru
 
 ### R82 審查分支的本命補算
 
-只在 --rule-check 內使用。出生資料限本地，勿提交或分享。原標與補算衝突會列入「本命補算」，對應的行度或晝夜判定為未知，不改原盤。未指定留速時只列方向與日速，不用來判定需要排除留的順逆條件。無日出沒交點不補晝夜。下列為合成盤可合併的欄位，留速僅作示例。
+--rule-check 與 --structure 共用本命補算。出生資料限本地，勿提交或分享。原標與補算衝突會列入「本命補算」，對應的行度或晝夜判定為未知，不改原盤。未指定留速時只列方向與日速，不用來判定需要排除留的順逆條件。無日出沒交點不補晝夜。下列為合成盤可合併的欄位，留速僅作示例。
 
 ~~~json
 {
@@ -318,6 +318,12 @@ python scripts/chart_lookup.py --audit --chart chart.json --draft report.md --ru
 ~~~
 
 出生時刻有誤差時不可填 instant。日出含、日落不含，按海平面標準折射太陽上緣，受地形及觀測條件限制。節月支須已確認，季月取土僅適用明選口徑。納音查上層年干與年支。宮序 offset 從命宮 0 逆支數至田宅 3。性別只按明示原標核對分句，不從星位推定。以上設定不會自動將局部規則提升為人事結論。
+
+### 保留外部輸入的條件
+
+chart_import.py 保留 config 或 --config 明列的 solar_month_branch、solar_month_candidates、season_rule、natal_gender、natal_physics、natal_ect、natal_sha_stars、natal_benefics。可用 camelCase 鍵名，內層物件仍按上例。套用命令列設定前先核對來源，兩層設定矛盾須先釐清。印本 sex 只照錄為「性別原標」，不自動填入 natal_gender。外層 boundary_warning 會保留，防止再次匯入後遺失交界限制。
+
+--structure career 或 all 的「事業結構 → 結構判讀 → 精修分項」分列可列、待核、衝突和不適用。日月不查五星順逆。行度缺漏、未標逆行及互相矛盾的記載都不能當作順行。可列只代表該項有來源，整體仍查缺口、另核及初判限制。
 
 ### B2 追加說明
 

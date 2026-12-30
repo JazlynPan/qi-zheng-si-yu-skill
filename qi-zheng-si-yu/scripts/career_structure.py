@@ -78,6 +78,40 @@ def coverage_gaps(chart, base, office, ctx):
     return core, fine
 
 
+def precision_items(chart, base, office, ctx):
+    """欄位可用性獨立列報，不能替代整盤的缺口及另核條件。"""
+    physical = ctx['physical']
+    master = office['官祿主'] if office else {}
+    star = master.get('星')
+    rows = {}
+
+    def record(key, value, source, need, *, conflict=False, skip=False):
+        if skip:
+            rows[key] = {'狀態':'不適用','原因':need}
+        elif conflict:
+            rows[key] = {'狀態':'衝突','待補':need}
+        elif value is None:
+            rows[key] = {'狀態':'待核','待補':need}
+        else:
+            rows[key] = {'狀態':'可列','值':value,'依據':source}
+
+    record('身宮',base['身宮'] or None,'身宮原標','明列身宮與取法')
+    record('四時',base['四時'],'config.solar_month_branch','獨立核定節月支，月份原標不代填')
+    record('晝夜',base['晝夜'],'晝夜原標' if chart.get('晝夜') else '本命日出沒補算',
+           '核對晝夜原標或出生瞬間、時區、地點與取法',conflict='晝夜' in physical.get('衝突',[]))
+    record('官祿主落支',master.get('落支'),'本命落星','確認命宮與官祿主落支')
+    record('官祿主宿',master.get('宿'),'星曜宿度','確認官祿主宿名')
+    lights = star in ('太陽','太陰')
+    states = ctx['motion'].get(star,set())
+    computed = star in physical.get('七政',{}) and not physical.get('原行度',{}).get(star)
+    record('官祿主行度',master.get('行度'),'本命日速補算' if computed else '行度原標',
+           '日月免查五星行度' if lights else '確認官祿主順逆留伏原標或顯式補算',
+           conflict=len(states)>1 or star in physical.get('衝突',[]),skip=lights)
+    absent = [name for name in STARS if name not in ctx['positions']]
+    record('十一曜',None if absent else len(STARS),'本命落星','補落支 ' + '、'.join(absent))
+    return rows
+
+
 def synthesize(chart, base, office, ctx):
     """先確認體用，精修條件不足時只陳述恩難星守照。"""
     core, fine = coverage_gaps(chart, base, office, ctx)
@@ -294,6 +328,7 @@ def build(chart, facts, years=()):
     base=foundation(chart,ctx)
     office=career(ctx,base)
     ruling=synthesize(chart,base,office,ctx)
+    ruling['精修分項']=precision_items(chart,base,office,ctx)
     timing=[time_layer(ctx,office,seg) for year in years for seg in year.get('segments',[])]
     citations=supporting(ctx,ruling)
     return dict(版本=3,取法='御定五星精義。宮序依張果星宗，太歲四動依望斗仙經，三辰通載只對讀。',

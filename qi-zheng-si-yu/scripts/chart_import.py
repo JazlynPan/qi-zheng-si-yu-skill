@@ -46,12 +46,20 @@ def _xiu(value):
     return value.translate(str.maketrans('郑恒归','鄭恆歸')) if isinstance(value,str) else value
 
 
-def _settings(*sources):
+# 可從明示的 config 轉交的解讀選項。不得把外部身分欄位自動當作古籍分支。
+READING_KEYS = ('solar_month_branch','solar_month_candidates','season_rule','natal_gender',
+                'natal_physics','natal_ect','natal_sha_stars','natal_benefics')
+
+
+def _settings(*sources, reading=False):
     values = {}
     for source in sources:
         if not isinstance(source,dict):
             raise ValueError('流派設定須為物件')
-        for key in [*t.KEYS, 'local_ephemeris', 'event_timezone', 'birth_timezone', 'tai_sui_boundary']:
+        keys = [*t.KEYS, 'local_ephemeris', 'event_timezone', 'birth_timezone', 'tai_sui_boundary']
+        if reading:
+            keys.extend(READING_KEYS)
+        for key in keys:
             first,*more = key.split('_')
             for label in (key,first+''.join(w.title() for w in more)):
                 value = source.get(label)
@@ -65,18 +73,31 @@ def _settings(*sources):
     return values
 
 
-def explicit_config(raw, override, notes=None):
+def explicit_config(raw, override, notes=None, *, envelope=None):
     """先核來源自洽，才套用呼叫端明示口徑。"""
-    values = _settings(raw,raw.get('settings') or {},raw.get('config') or {})
+    layers = [raw] if envelope is None else [envelope,raw]
+    parts = []
+    for layer in layers:
+        parts.extend((_settings(layer,layer.get('settings') or {}),layer.get('config') or {}))
+    values = _settings(*parts,reading=True)
     preset = _xiu(raw.get('preset'))
     if preset in ('鄭案恆星','回歸今宿'):
         if values.get('xiu_system',preset)!=preset:
             raise ValueError('宿制與 preset 衝突')
         values['xiu_system'] = preset
-    for key,value in _settings(override or {}).items():
+    for key,value in _settings(override or {},reading=True).items():
         if notes is not None and key in values and values[key]!=value:
-            notes.append(f'--config 覆寫 {key} {values.get(key,t.U)} → {value}')
+            if key in READING_KEYS:
+                notes.append(f'--config 覆寫 {key}')
+            else:
+                notes.append(f'--config 覆寫 {key} {values.get(key,t.U)} → {value}')
         values[key] = value
+    if 'solar_month_branch' in values:
+        t.idx(values['solar_month_branch'])
+        if 'solar_month_candidates' in values:
+            raise ValueError('節月候選不可與已定節月並填')
+    if values.get('natal_gender') not in (None,'男','女'):
+        raise ValueError('古籍分支限明選男或女，未定請留空')
     return t.settings(values)
 
 
@@ -213,15 +234,22 @@ def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_ye
         raise ValueError('須提供單層本命物件')
     if notes is None:
         notes = []
-    if source=='qizheng-mcp':
-        raw = raw.get('structuredContent',raw)
-    cfg = explicit_config(raw, config, notes)
+    envelope = None
+    if source=='qizheng-mcp' and 'structuredContent' in raw:
+        envelope,raw = raw,raw['structuredContent']
+        if not isinstance(raw,dict) or raw.get('盤別','個人本命')!='個人本命':
+            raise ValueError('須提供單層本命物件')
+    cfg = explicit_config(raw, config, notes, envelope=envelope)
     chart = {'盤別':'個人本命','落星':{},'config':cfg}
     motions = []
     labels = []
     if source=='zheng':
         p = raw['printed']
         life,stars = p['lifePalace'],p['stars']
+        if p.get('sex') in ('男','女'):
+            chart['性別原標'] = p['sex']
+            if cfg.get('natal_gender') not in (None,p['sex']):
+                raise ValueError('明選古籍分支與印本性別不合')
         chart.update(四柱=' '.join(p['pillars']),年干=p['pillars'][0][0],年支=p['pillars'][0][1],
                      月份=p['pillars'][1]+'月',時辰=p['pillars'][3][1]+'時',
                      命度=p['lifeMansion'].translate(c.TRAD)+str(p['lifeDegree'])+'度')
@@ -260,7 +288,7 @@ def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_ye
                 for name in names:
                     record = (raw.get('星曜宿度') or {}).get(name,{})
                     stars.append(dict(star=name,palace=b,mansion=record.get('宿'),degree=record.get('度')))
-        for k in [*c.FIELDS,'命主','身主','命宮主','身宮主','四柱','timeline']:
+        for k in [*c.FIELDS,'命主','身主','命宮主','身宮主','四柱','timeline','性別原標']:
             if k not in ('命宮','星曜宿度') and raw.get(k) is not None:
                 if k in chart and chart[k]!=raw[k]:
                     raise ValueError(k+'標記矛盾')
@@ -320,8 +348,15 @@ def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_ye
             if not isinstance(tags,list) or not all(isinstance(x,str) for x in tags):
                 raise ValueError('huayao 須為字串陣列')
             labels.append((name,positions[name],tags))
-        if star.get('motion') in ('遲','迟','逆','伏','留','順','顺','速'):
-            motions.append(name+star['motion'].translate(str.maketrans('迟顺','遲順')))
+        motion=star.get('motion')
+        if isinstance(motion,str):
+            motion=motion.strip().translate(str.maketrans('迟顺','遲順'))
+        if motion in ('遲','逆','伏','留','順','速','順行','逆行','伏逆','留逆'):
+            retro=star.get('retrograde')
+            if type(retro) is bool and (
+                    (retro and motion.startswith('順')) or (not retro and '逆' in motion)):
+                raise ValueError(name+'行度原標與逆行標記矛盾')
+            motions.append(name+motion)
         elif type(star.get('retrograde')) is bool:
             motions.append(name+('逆行' if star['retrograde'] else '未標逆行'))
     # 十一星完整，才可從未占用的宮位確認空宮。
@@ -357,8 +392,11 @@ def normalize(raw, source='generic', *, config=None, notes=None, use_inferred_ye
         year,rows = annual_transits(transits,timeline.get('target_year'),cfg,notes=notes)
         timeline.update(target_year=year,transit_planets=rows)
     warnings = boundary_warnings(raw,chart)
-    if warnings:
-        chart['boundary_warning'] = warnings
+    prior=raw.get('boundary_warning') or []
+    if not isinstance(prior,list):
+        raise ValueError('交界提醒須為陣列')
+    if prior or warnings:
+        chart['boundary_warning'] = [*prior,*(row for row in warnings if row not in prior)]
     if motions:
         chart['遲留逆伏'] = '、'.join(filter(None,[chart.get('遲留逆伏'),*motions]))
     t.palace_geometry(branch(life) if life else None,None,positions,cfg)
