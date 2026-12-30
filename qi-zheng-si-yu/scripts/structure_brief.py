@@ -178,7 +178,7 @@ def timing(data,report):
 
 def year_order(data):
     lines=['## 候選年查證順序',
-           '同一段、同一支已核的條件較完整時先查。不同層不代表事件發生機率，並列也可能是條件無法互相比較。']
+           '同一段、同一支已核的條件較完整時先查。其餘條件相同時，先查兩限俱見，再查大限，最後查小限。不同層不代表事件發生機率，並列也可能是條件無法互相比較。']
     for name,domain in data['宮位層'].items():
         lines.append('### '+name)
         if not domain['各年界查證順序']:
@@ -195,7 +195,7 @@ def year_order(data):
             lines.append(('元旦' if mode=='civil' else '立春')+'換年，'+'，'.join(labels)+'。')
             for leader in layers[0]['各年最完整見證']:
                 why=['、'.join(group) if group else '未見已核引動' for group in leader['同段條件']]
-                trace=['第'+str(r['分段'])+'段'+r['支']+'宮為'+r['查證方向']
+                trace=['第'+str(r['分段'])+'段'+r['支']+'宮'+r['同引來源']+'，'+r['查證方向']
                        for r in leader['回查'] if r['查證方向']!='吉凶相持待核']
                 lines.append(f"先查 {leader['年份']} 年。同段所見為"+'。另一組為'.join(why)+'。'+
                              ('同星複核，'+'、'.join(trace)+'。' if trace else ''))

@@ -78,7 +78,8 @@ def test_do_not_promote(variant):
     if variant=='clash':
         move(chart,'土星','申')
     if variant=='partial':
-        move(chart,'太陽',None)
+        # 缺仇星不能排除破恩。原缺太陽案例另驗表外缺星。
+        move(chart,'土星',None)
     if variant=='missing':
         chart.pop('遲留逆伏')
     result=reading(chart)
@@ -319,3 +320,108 @@ def test_interval_tie_is_not_a_score():
     seg.update(y.segment_samples(repeated,{},a,y.instant(seg['end_utc']),{}))
     multi=analyze(c,[dict(年份=2025,segments=[seg])])['宮位層']['官祿']
     assert single['各年界查證順序']==multi['各年界查證順序']
+
+
+@pytest.mark.parametrize('star',['太陽','紫氣'])
+def test_unrelated_missing_star_preserves_confirmed_rescue(star):
+    c=original()
+    move(c,star,None)
+    r=reading(c)
+    assert r['缺星角色']=={star:'表外'} and star in str(r['保留'])
+    assert r['方向']==yc.POS and r['救應星']==['水星']
+    c=original(False)
+    move(c,star,None)
+    assert reading(c)['方向']==yc.NEG
+
+
+@pytest.mark.parametrize('star,role',[('金星','難'),('水星','恩'),('火星','用'),('月孛','恩')])
+def test_missing_threat_or_possible_support_blocks_adverse(star,role):
+    c=original(False)
+    assert reading(c)['方向']==yc.NEG
+    move(c,star,None)
+    r=reading(c)
+    assert r['缺星角色']=={star:role} and r['方向']==yc.OPEN
+
+
+@pytest.mark.parametrize('idx,role,expected',[
+    (0,'恩',yc.POS),(1,'仇',yc.OPEN),(2,'用',yc.OPEN),(8,'表外',yc.POS),(9,'難',yc.OPEN)])
+def test_missing_qi_depends_on_lord_and_helper(idx,role,expected):
+    c=construct(*WITNESSES[idx])
+    assert reading(c)['方向']==yc.POS
+    move(c,'紫氣',None)
+    r=reading(c)
+    assert r['缺星角色']=={'紫氣':role} and r['方向']==expected
+    if idx==2:
+        assert '援星自身仇星缺位' in str(r['正恩逐星'])
+    if idx==0:
+        assert r['已核正恩']==['木星']
+        move(c,'木星',None)
+        assert reading(c)['方向']==yc.OPEN
+
+
+@pytest.mark.parametrize('major,small,via',[
+    ('卯','丑','大限歲流同引'),('丑','卯','小限歲流同引'),('卯','卯','大小限歲流同引'),
+    ('丑','丑',None),('卯',None,'大限歲流同引'),(None,'卯','小限歲流同引')])
+def test_limit_source_and_ten_star_response(major,small,via):
+    c=construct(*WITNESSES[0])
+    move(c,'紫氣',None)
+    def check(**changes):
+        args=dict(major=major,small=small,point='卯',tai='卯')
+        return one(c,window(2025,**(args|changes)))['逐點'][0]
+    row=check()
+    assert row['大限歲流同引'] is (None if major is None else major=='卯')
+    assert row['小限歲流同引'] is (None if small is None else small=='卯')
+    assert row['同引來源']==row['同向複核']['同引來源']==via
+    assert row['同向複核']['查證方向']==(yc.POS if via else yc.OPEN)
+    if via:
+        assert row['層別']==via
+    for other in (check(point=None),check(star='土星'),check(tai=None),check(tai='辰')):
+        assert other['同向複核']['查證方向']==yc.OPEN
+    move(c,'水星',None)
+    assert check()['同向複核']['查證方向']==yc.OPEN
+
+
+def test_major_only_negative_response_requires_known_difficulty():
+    c=construct(*WITNESSES[9],day='夜')
+    c['config']['solar_month_branch']='卯'
+    for star in yc.ps.STARS:
+        move(c,star,{'土星':'辰','木星':'子','羅睺':'酉'}.get(star,'卯'))
+    seg=window(2025,major='子',small='卯',tai='子',point='子')
+    row=one(c,seg)['逐點'][0]
+    assert row['同引來源']=='大限歲流同引'
+    assert row['同向複核']['查證方向']==yc.NEG
+    move(c,'紫氣',None)
+    assert one(c,seg)['逐點'][0]['同向複核']['查證方向']==yc.OPEN
+
+
+@pytest.mark.parametrize('idx,star',[(0,'月孛'),(1,'羅睺'),(2,'計都'),(9,'紫氣')])
+def test_other_dangers_are_reported_without_invented_motion(idx,star):
+    c=construct(*WITNESSES[idx])
+    point=yc.ps.t.shift(c['命宮'][0],3)
+    move(c,star,point)
+    if star in ('羅睺','計都'):
+        move(c,'計都' if star=='羅睺' else '羅睺',yc.ps.t.shift(point,6))
+    r=reading(c)
+    assert star in r['守照']['難'] and '四餘不套五星' in str(r['保留'])
+    assert r['方向']!=yc.NEG
+    assert not any({'太陽','太陰'} & set(g['難']) for g in yc.ps.roles().values())
+
+
+def test_main_before_secondary_only_with_matching_evidence():
+    for extra in [set(),{'太歲'},{'原流同支'},{'太歲','原流同支'}]:
+        a,b=(frozenset(extra|{k}) for k in ['大限','小限'])
+        assert yc.strata({1:{b},2:{a},3:{a|b},4:{a,b}})==[[3],[2,4],[1]]
+    assert yc.strata({1:{frozenset(['大限'])},2:{frozenset(['小限','太歲'])}})==[[1,2]]
+
+
+def test_priority_reports_true_witnesses_without_inventing_the_other_limit():
+    c=construct(*WITNESSES[0])
+    def year(n,major,small):
+        return dict(年份=n,segments=[window(n,major=major,small=small,point='卯',tai='卯')])
+    result=analyze(c,[year(2025,'丑','卯'),year(2026,'卯','丑')])
+    order=result['宮位層']['官祿']['各年界查證順序']['civil']
+    assert [r['年份'] for r in order]==[[2026],[2025]]
+    first=order[0]['各年最完整見證'][0]
+    assert '小限' not in first['同段條件'][0]
+    assert first['回查'][0]['同引來源']=='大限歲流同引'
+    assert '大限歲流同引' in ''.join(structure_brief.year_order(result))

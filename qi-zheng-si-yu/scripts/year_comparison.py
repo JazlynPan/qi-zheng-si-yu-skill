@@ -42,12 +42,21 @@ def support(ctx,house,enemy):
             reasons.append('陷仇宮待核')
         if name in BIRTH:
             own=ps.profile(name,ctx)
-            if own['落點查核']['見']['仇']:
+            if own['落點查核']['見']['仇'] is None:
+                reasons.append('援星自身仇星缺位，不能排除受傷')
+            elif own['落點查核']['見']['仇']:
                 reasons.append('援星自身見仇，是否受傷待核')
         rows.append(dict(星=name,部位=link['照見'],限制=reasons,
                          司令=link.get('時令對照')=='得令',有光=link.get('有光'),
                          長生=link['落支']==BIRTH.get(name) if name in BIRTH else None))
     return rows
+
+
+def missing_roles(ctx,main):
+    """按《御定五星精義》頁 10 逐宮取用，空宮的完整性另查。"""
+    by_star={s:role for role,stars in main['相對星表'].items() for s in stars}
+    by_star[main['星']]='宮主'
+    return {s:by_star.get(s,'表外') for s in ps.STARS if not ctx['positions'].get(s)}
 
 
 def judge(ctx,house,blockers):
@@ -64,8 +73,15 @@ def judge(ctx,house,blockers):
     reasons=list(blockers)
     if not main['落支']:
         reasons.append('宮主落支未核')
-    if len(ctx['positions'])!=11:
-        reasons.append('星位不全，不排除另有恩難')
+    missing=missing_roles(ctx,main)
+    # 已核的正恩不因同類缺席失效。反向推斷「未見恩用」須逐項查全。
+    for star,role in missing.items():
+        if role=='難':
+            reasons.append(star+'為難星，守照未明')
+        elif role=='仇' and seen['恩']:
+            reasons.append(star+'為仇星，未排除破恩')
+        elif role in ('恩','次恩','用') and seen['難'] and not rescue:
+            reasons.append(star+'為'+role+'，未排除救應')
     if main['有光'] is None:
         reasons.append('晝夜待核')
     if not motion_ok(main):
@@ -86,6 +102,8 @@ def judge(ctx,house,blockers):
     if name=='夫妻' and ctx['gender'] not in ('男','女'):
         reasons.append('未選古籍分支，僅列七宮守照')
     danger=sorted(seen['難'])
+    # 四餘按原表列難，不借五星的順行判準。該表七列均未以日月為難。
+    other_dangers=[star for star in danger if star not in BIRTH]
     strength=main['歸垣'] or main['時令對照']=='得令'
     possible=any(seen[k] for k in ('用','次恩','恩'))
     direction=OPEN
@@ -97,7 +115,7 @@ def judge(ctx,house,blockers):
             direction,relief=POS,'恩星司令、有光、長生照宮的救應分句成立'
         elif not possible:
             relief='所查守照未見恩用，其他救應未排除'
-            if (all(star in BIRTH and ps.profile(star,ctx)['行度']=='順' for star in danger)
+            if (not other_dangers and all(ps.profile(star,ctx)['行度']=='順' for star in danger)
                     and not strength and main['時令對照']=='衰極'
                     and not main['有光']):
                 direction=NEG
@@ -109,11 +127,16 @@ def judge(ctx,house,blockers):
         direction=POS
     else:
         reasons.append('未核到足以支持單一方向的主星與正恩條件')
+    # 下列說明只揭露適用範圍，不重設已核的方向。
+    if missing:
+        reasons.append('星位未核（相對宮主）'+ '、'.join(s+'〔'+r+'〕' for s,r in missing.items()))
+    if other_dangers:
+        reasons.append('、'.join(other_dangers)+'依恩難表列難，四餘不套五星順行，未據此判受挫')
     if main['宮強異說']:
         reasons.append(main['宮強異說']+'。本欄七強僅採《御定五星精義》')
     return dict(方向=direction,適用='僅限本宮與宮主，未判全盤勝負或具體事件',宮主=main['星'],落支=main['落支'],歸垣=main['歸垣'],
                 晝夜勢=main['勢'],時令=main['時令對照'],行度=main['行度'],
-                守照={k:sorted(v) for k,v in seen.items()},正恩逐星=helpers,已核正恩=verified,
+                缺星角色=missing,守照={k:sorted(v) for k,v in seen.items()},正恩逐星=helpers,已核正恩=verified,
                 救應=relief,救應星=rescue if direction==POS and danger else [],
                 保留=list(dict.fromkeys(reasons)),依據=READ_REFS+LOCAL_REFS[name])
 
@@ -167,9 +190,11 @@ def evidence(ctx,house,point,labels,window,rows):
     flow_known=True if flow and residents else (
         False if not residents and len(ctx['positions'])==11 else None)
     small_hit=True if small else (False if window['小限主落支'] else None)
-    same_time=ps.both(small_hit,ps.both(point in moves if moves else None,flow_known))
-    if same_time:
-        label='大小限歲流同引' if point==window['大限'] else '小限歲流同引'
+    shared=ps.both(point in moves if moves else None,flow_known)
+    major_join=ps.both(point==window['大限'] if window['大限'] else None,shared)
+    small_join=ps.both(small_hit,shared)
+    if major_join or small_join:
+        label=('大小限' if major_join and small_join else '大限' if major_join else '小限')+'歲流同引'
     elif not parts:
         label='所查未見引動'
     else:
@@ -186,13 +211,19 @@ def evidence(ctx,house,point,labels,window,rows):
     return dict(部位=labels,支=point,引動=parts,層別=label,待核=gaps,小限依據=small,小限主兼宮主=(
             window['小限主']==master if window['小限主'] else None),
             四動=moves.get(point),原守=residents,流曜=flow,原流同星=same,
-            小限歲流同引=same_time,
+            大限歲流同引=major_join,小限歲流同引=small_join,
+            同引來源=label if major_join or small_join else None,
             限制='同支只列位置，原流相應及緊切待核，空宮流過不作原流同支')
+
+
+def covers(a,b):
+    # 大限為正，小限為副。僅於其餘條件皆可涵蓋時比較主副，不能替代兩限俱見。
+    return b<=a or ('大限' in a and '小限' in b and '大限' not in b and b-{'小限'}<=a)
 
 
 def dominates(stronger,weaker):
     """每個較弱見證都要由某一個較強見證覆蓋。禁止把跨段條件取聯集。"""
-    return all(any(b<=a for a in stronger) for b in weaker)
+    return all(any(covers(a,b) for a in stronger) for b in weaker)
 
 
 def strata(signatures):
@@ -213,8 +244,9 @@ def response(reading,check):
     same=set(check['原流同星'])
     opposed=sorted(same.intersection(reading['守照']['難']))
     support=sorted(same.intersection(reading['已核正恩']))
-    out=dict(正恩原流同星=support,難星原流同星=opposed,查證方向=OPEN,依據=['原流相應','流年','太歲另查'])
-    if check['小限歲流同引'] and bool(opposed)!=bool(support):
+    out=dict(正恩原流同星=support,難星原流同星=opposed,查證方向=OPEN,同引來源=check['同引來源'],
+             依據=['大小限','小限兼主','原流相應','流年','太歲另查'])
+    if (check['大限歲流同引'] or check['小限歲流同引']) and bool(opposed)!=bool(support):
         if (direction==POS and support) or (direction==NEG and opposed):
             out['查證方向']=direction
     return out
@@ -230,7 +262,7 @@ def witness(n,sets,mode,details):
             evidence_set=frozenset(row['引動'])
             if evidence_set in best:
                 links.append(dict(分段=window['分段'],支=row['支'],層別=row['層別'],
-                                  查證方向=row['同向複核']['查證方向']))
+                                  同引來源=row['同引來源'],查證方向=row['同向複核']['查證方向']))
     return dict(年份=n,同段條件=[sorted(s) for s in best],回查=links)
 
 
@@ -301,6 +333,6 @@ def build(chart,facts,years,selection,contacts=None):
                 同經待核=deepcopy(contacts['口徑待核']) if contacts else {},
                 已核黃經星=list(contacts['可核本命黃經']) if contacts else [],
                 依據=['度主','升殿','原流分查']),出處=sources(),
-                說明=['查證序依同段同支見證的嚴格包含關係，並列含相同或互不可比的條件。無加權，非事件機率。',
+                說明=['查證序依同段同支的證據涵蓋關係，其餘條件相同時兩限俱見先於大限，大限先於小限。並列含相同或互不可比的條件。無加權，非事件機率。',
                     '只比較已核引動，缺樣不證明全年未到。年界分列，大小限分查，原守與流曜不跨層生剋。',
                     '方向限本命宮位結構。夫妻分支和財田互見須回看分書條件，不能斷定具體事件。'])
