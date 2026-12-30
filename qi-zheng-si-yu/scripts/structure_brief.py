@@ -155,6 +155,13 @@ def timing(data,report):
             label='、'.join(links.get(row['原星'],[])) or '未列'
             table.append(f"| 流年{row['流曜']}與本命{row['原星']} | {label} | {a:%Y-%m-%d %H:%M:%S} 至 {b:%Y-%m-%d %H:%M:%S} | {ids} |")
         out.append('\n'.join(table))
+    if '大限頂度' in data:
+        out.append('## 大限頂度（UTC）')
+        out.append('按曆月交接與宮內等速行限試算，時刻精度取決於所選限法。')
+        if not data['大限頂度']:
+            out.append('本窗沒有可列的頂度交點。')
+        for hit in data['大限頂度']:
+            out.append(f"- {hit['UTC']} 行限到本命{hit['原星']}黃經，大限{hit['大限']}、小限{hit['小限']}、太歲{hit['太歲']}。")
     gaps={}
     for n,seg in enumerate(data['分段'],1):
         missing=list(seg['衝突'])+list(seg['缺項'])

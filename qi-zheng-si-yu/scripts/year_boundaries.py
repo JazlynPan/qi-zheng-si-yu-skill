@@ -138,6 +138,8 @@ def small_at(chart, cfg, point, changes, birth):
         birthday = birth.astimezone(tz).replace(tzinfo=None)
         year = local.year - int((local.month, local.day, local.time()) <
                                 (birthday.month, birthday.day, birthday.time()))
+    if cfg.get('xiaoxian_handover')=='birthday' and cfg.get('xiaoxian_count')=='completed_birthdays':
+        return t.shift(chart['命宮'][0], chart['timeline']['birth_year']-year)
     return t._small_limit(chart['命宮'][0], chart['年支'], t.BR[(year-4)%12], cfg)[0]
 
 
@@ -146,6 +148,16 @@ def major_rows(line, cfg, life):
     records = line.get('major_intervals', [])
     if not isinstance(records, list):
         raise ValueError('交限表須為陣列')
+    if cfg['limit_year_boundary']=='calendar_month_utc':
+        if __package__:
+            from . import limit_intervals
+        else:
+            import limit_intervals
+        birth = parse_birth(line, cfg)
+        if not birth or not life or line.get('life_deg_in_palace') is None or type(line.get('birth_year'))!=int:
+            raise ValueError('曆月交限缺出生瞬間、命宮或命宮內度')
+        if records != limit_intervals.intervals(birth,life[0],line['life_deg_in_palace'],cfg):
+            raise ValueError('曆月交限表與本命不合')
     for record in records:
         if not isinstance(record, dict) or not life:
             raise ValueError('交限表須有命宮及分段物件')
@@ -153,7 +165,7 @@ def major_rows(line, cfg, life):
         number = record.get('index')
         if type(number) is not int or not 0 <= number < 12 or t.shift(life[0], number) != branch:
             raise ValueError('大限宮序與命宮不符')
-        if (cfg['limit_year_boundary'] != 'external' or cfg['limit_system'] != 'dongwei_100_5'
+        if (cfg['limit_year_boundary'] not in ('external','calendar_month_utc') or cfg['limit_system'] != 'dongwei_100_5'
                 or cfg['tongxian_method'] != 'degree_split'
                 or cfg['degree_model'] not in t.SPANS or cfg['tongxian_base'] not in (9, 10, 11)
                 or any(record.get(k) != cfg[k] for k in ('degree_model', 'tongxian_base'))
@@ -321,6 +333,16 @@ def split_year(chart, year, local=False, *, contact_detail=False):
                     for place, stars in chart['落星'].items()
                     if row['限主'] in stars and place[0] in moves]
             row.update(segment_samples([] if before else chain, mars, a, b, moves, contact_detail=contact_detail))
+            # 兩道年限切點可能夾出比採樣步長短的有效段。只在 R92 本地模式實算。
+            if (local and cfg['limit_year_boundary']=='calendar_month_utc'
+                    and row['precision']=='instant' and not row['observations']
+                    and not line.get('data_cutoff') and cfg['local_ephemeris'].get('ji_model')=='shoushi_precession'):
+                mid = a+(b-a)//2
+                sample = sky.sample_at(iso(mid),cfg)
+                stars = {s['name']:s for s in sample['stars']}
+                extra_mars = {mid:'逆留'} if stars['火星']['motion'] in ('逆','留') else {}
+                row.update(segment_samples([(mid,stars)],extra_mars,a,b,moves,contact_detail=contact_detail))
+                row['短段補採UTC'] = iso(mid)
             if '限主' in row:
                 row['限主四動'].extend(e for e in row['transits'] if e['星']==row['限主'] and e['動'])
             if small != UNKNOWN and not flags and not uncertain:

@@ -360,6 +360,17 @@ def build(chart,facts,years,selection,contacts=None):
                            原盤宮主黃經=angles.get(main),同經時窗序號=hits,依據=['升殿','原流分查'])
     if not degree and not degree_gaps:
         degree_gaps.append('命度主未提供或宿名未確定')
+    if contacts and '大限頂度' in contacts:
+        for name, item in refined.items():
+            main = item['宮主']
+            item['大限頂度'] = [hit for hit in contacts['大限頂度'] if hit['原星']==main]
+            item['逐年交會'] = []
+            for year in years:
+                number = year['年份']
+                indices = [index for index in item['同經時窗序號'] or []
+                           if any(ref['年']==number for ref in contacts['同經彙整']['時窗'][index-1]['來源'])]
+                item['逐年交會'].append(dict(年份=number,同經時窗序號=indices,
+                    大限頂度=[hit for hit in item['大限頂度'] if hit['年']==number]))
     return dict(宮位層=result,精修層=dict(命度主=degree,度主落支=ctx['positions'].get(degree),
                 度主疑點=degree_gaps,各宮=refined,同經彙整=deepcopy(contacts['同經彙整']) if contacts else None,
                 同經待核=deepcopy(contacts['口徑待核']) if contacts else {},

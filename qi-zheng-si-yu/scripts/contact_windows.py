@@ -1,6 +1,7 @@
 """原流位置核對。只在同一情境連結連續採樣，沒有相位容許度。"""
 from copy import deepcopy
 from datetime import timedelta
+from functools import partial
 from math import isfinite
 
 if __package__:
@@ -23,8 +24,7 @@ def targets(chart, ctx):
         raise ValueError('natal_ect 須為星名及 ECT 黃經的物件')
     cfg=ctx['config']
     opts=cfg.get('local_ephemeris') or {}
-    supported=(cfg.get('coord_system'),cfg.get('degree_model'),cfg.get('xiu_system'))==(
-        'ECT','uniform_30','回歸今宿')
+    supported=sky.supported_projection(cfg)
     valid, pending={},{}
     for name,value in raw.items():
         if name not in ps.STARS or not angle(value):
@@ -51,12 +51,17 @@ def targets(chart, ctx):
     return valid,pending
 
 
-def solve(star, target, start, end):
-    """僅解星曆有連續黃經的慢行五星。時間包圍縮至一秒，非天文測量精度。"""
+def solve(star, target, start, end, *, cfg=None):
+    """依與採樣相同的連續黃經解根。時間包圍縮至一秒，非天文測量精度。"""
     engine=sky.engine()
     def diff(x):
         t=engine.Time.Make(x.year,x.month,x.day,x.hour,x.minute,x.second+x.microsecond/1e6)
-        return sky.delta(sky.longitude(engine,t,star),target)
+        if star in sky.PLANETS:
+            value = sky.longitude(engine,t,star)
+        else:
+            sample = {'四餘參考':sky.lunar_points(engine,t)}
+            value = sky.extra_angles(sample,cfg,sky.ji_angle(x))[star]
+        return sky.delta(value,target)
     lo,hi=diff(start),diff(end)
     if lo*hi>=0 or abs(lo-hi)>=180:
         return None
@@ -103,7 +108,7 @@ def track(rows, star, gap):
     return runs
 
 
-def describe(run, targets, root):
+def describe(run, targets, root, continuous_extras=False):
     star=run['星']
     rows=run.pop('點')
     prior,later=run.pop('鄰前'),run.pop('鄰後')
@@ -132,7 +137,7 @@ def describe(run, targets, root):
                 if a*b<0 and abs(a-b)<180:
                     # 正負 180° 跳變不是同經，四餘缺連續算式只保留候選窗。
                     solved=(root(star,x,instant(lo),instant(hi))
-                            if star in ('木星','土星','火星') else None)
+                            if continuous_extras or star in ('木星','土星','火星') else None)
                     if solved:
                         run['精確同經'].append(dict(原星=name,時窗=solved,依據='本地 ECT 同經包圍'))
                     else:
@@ -141,7 +146,32 @@ def describe(run, targets, root):
     return run
 
 
-def visits(ctx, segment, coords, gap, root=solve):
+def contact_samples(rows, segment, cfg, gap):
+    """僅供同經求根。補算邊界，不回寫年表或升格未採樣的星。"""
+    start = instant(segment['start_utc'])
+    end = instant(segment['end_utc']) - timedelta(microseconds=1)
+    result = list(rows)
+    for stamp, adjacent in ((start, rows[0]), (end, rows[-1])):
+        if not timedelta(0) < abs(stamp-instant(adjacent['id'])) <= gap:
+            continue
+        if any(instant(row['id'])==stamp for row in result):
+            continue
+        snapshot = sky.snapshot(iso(stamp), annual=True)
+        angles = sky.extra_angles(snapshot,cfg,sky.ji_angle(stamp))
+        angles.update({name:r['黃經'] for name,r in snapshot['七政'].items()})
+        positions, data = {}, {}
+        for star in adjacent['positions']:
+            # 邊界單點無法證成火星連續停駐。
+            if star=='火星' or star not in angles:
+                continue
+            branch, _ = sky.project(angles[star],cfg['local_ephemeris'])
+            positions[star] = branch
+            data[star] = dict(ECT=angles[star],motion=snapshot['七政'].get(star,{}).get('行度'))
+        result.append(dict(id=iso(stamp),positions=positions,sky=data))
+    return sorted(result,key=lambda row:instant(row['id']))
+
+
+def visits(ctx, segment, coords, gap, root=solve, continuous_extras=False):
     out=dict(起=segment['start_utc'],迄=segment['end_utc'],情境=segment['scenario_id'],
              狀態='待核',過宮=[],衝突=segment.get('conflict',[]),缺項=segment.get('missing',[]))
     if segment.get('precision')!='instant' or out['衝突']:
@@ -152,6 +182,9 @@ def visits(ctx, segment, coords, gap, root=solve):
                未採樣星=[s for s in ps.TRANSIT_STARS if s not in accepted and s not in rejected])
     if not rows:
         return out
+    if continuous_extras and gap:
+        rows = contact_samples(rows,segment,ctx['config'],gap)
+        out['同經另補邊界點'] = [r['id'] for r in rows if r['id'] not in segment['transit_sample_ids']]
     branch=segment.get('major_limit')
     tai=segment.get('tai_sui_branch')
     moves=ps.t.year_moves(tai) if tai in tuple(ps.t.BR) else {}
@@ -169,7 +202,7 @@ def visits(ctx, segment, coords, gap, root=solve):
                        太歲四動=moves.get(point,'未見四動') if moves else None)
             angles={s:coords[s] for s in residents if s in coords}
             run['缺本命黃經']=[s for s in residents if s not in coords]
-            out['過宮'].append(describe(run,angles,root))
+            out['過宮'].append(describe(run,angles,root,continuous_extras))
     return out
 
 
@@ -201,10 +234,31 @@ def build(chart,facts,years):
     coords,pending=targets(chart,ctx)
     days=(ctx['config'].get('local_ephemeris') or {}).get('step_days')
     gap=timedelta(days=days) if type(days) is int and 1<=days<=30 else None
-    segments=[visits(ctx,s,coords,gap) for year in years for s in year.get('segments',[])]
+    cfg = ctx['config']
+    original = [s for year in years for s in year.get('segments',[])]
+    local = cfg.get('limit_year_boundary')=='calendar_month_utc'
+    extras = (local and not chart['timeline'].get('data_cutoff')
+              and cfg['local_ephemeris'].get('ji_model')=='shoushi_precession'
+              and cfg['local_ephemeris'].get('apogee_mode')=='mean'
+              and cfg['local_ephemeris'].get('node_mode')=='mean')
+    segments=[visits(ctx,s,coords,gap,partial(solve,cfg=cfg),extras) for s in original]
     refs={k:ps.sources()[k] for k in ('宮主','四動','流年')}
     refs.update(ps.read_sources('contact_sources'))
-    return dict(版本=1,分段=segments,同經彙整=exact_index(segments),可核本命黃經=coords,口徑待核=pending,出處=deepcopy(refs),
+    report = dict(版本=1,分段=segments,同經彙整=exact_index(segments),可核本命黃經=coords,口徑待核=pending,出處=deepcopy(refs),
                 限制=['同宮不等於同度。進出只列相鄰採樣所夾的時窗，缺口與段界留空。',
                       '同經只比明示本命 ECT。數值包圍不保證找到相鄰點之間的所有折返。',
                       '原流同支是位置事實，未見太歲不刪資料。流曜不跨層生剋本命，不推事件。'])
+    if local:
+        if __package__:
+            from . import limit_intervals
+        else:
+            import limit_intervals
+        report['大限頂度'] = limit_intervals.crossings(chart,coords,original)
+        report['限制'].append('頂度依所選曆月及段內等速模型。限度與本命同經的位置交點，非事件應驗日。')
+        for event in report['同經彙整']['時窗']:
+            for ref in event['來源']:
+                segment = original[ref['分段序號']-1]
+                ref.update(年=segment['civil_year'],大限=segment['major_limit'],
+                           小限=segment['small_limit'],太歲=segment['tai_sui_branch'],
+                           四動=segment['太歲四動'].get(event['支']))
+    return report

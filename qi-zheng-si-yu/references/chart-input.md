@@ -414,3 +414,29 @@ python scripts/chart_lookup.py --scan-years 2026:2030 --boundary-detail --local-
 - 夫妻宮與七宮主落支分開檢查。該支在本段僅見流孛、又未核到同支本命月孛時，保留「流曜」採樣與「流孛旁證」，不拿這一項組成「原流同支」或限歲流同引。本命孛支不明也記待核。另一支或另一段的月孛不能補證。慢星同支仍須有原守，同星亦不等於同度或成婚。
 - 「年界首層複核」列出任一年界首層的所有年份。依年號展示，不另排先後。確認每種取法的層序後，逐點比對「原流同星」與「四動」是否同段同支。只在立春或只在元旦成立都須明列。空的逐點清單只表示未錄到可列的同星或四動，層序為 null 表示該口徑無可用排名。
 - 人工選年先比較上述證據及缺項，記錄單一口徑的有力反例。不得以兩種年界皆居首作入選門檻或直接定勝負。共用段只是一份證據。未取得節月、交限或小限起點仍保留缺項。
+
+## 本地排盤
+
+從 Skill 根目錄執行。安裝 scripts/requirements.txt 及 requirements-ephemeris.txt 所列依賴，系統需有 IANA 時區資料。以下是公開天文驗算時刻的合成範例。個人資料留在本機，輸出含精確出生瞬間及時區，對外移交前請另行去識別化。
+
+```sh
+python scripts/natal_chart.py > chart.json <<'JSON'
+{
+  "local":"2000-01-01T12:00:00","timezone":"UTC","event_timezone":"UTC",
+  "lat":0,"lon":0,"time_basis":"apparent","day_start":"midnight",
+  "shen_method":"reverse_you","tongxian_base":10,"xiaoxian_handover":"birthday"
+}
+JSON
+python scripts/chart_lookup.py --plan < chart.json
+python scripts/chart_lookup.py --scan-years 2010:2014 --boundary-detail --local-ephemeris --structure all --compare-years < chart.json > years.json
+```
+
+最後一行可加 `--brief` 產生可讀摘要。將止年換為 2024 即為十五年窗。先核對 `timeline.排盤紀錄`、`config` 和十二段 `timeline.major_intervals`。已排好的外部盤仍走原匯入流程。
+
+- local 是出生地鐘錶時間，timezone 填 IANA 地名或 UTC。時區重複時刻需在 local 明列有效偏移量，跳過的時刻拒收。經度東正西負，緯度北正南負。事件時區獨立填寫，缺值維持跨年不確定窗。性別原標可另填 gender 為男或女。
+- time_basis 明選 apparent 真太陽時或 mean 地方平時。日柱用所選地方日，day_start 選 midnight 零時或 zi 晚子初換日。立春換年，十二節換月。晝夜按出生地日出含、日落不含，無成對日出沒時保留。
+- 卯安命，命宮內度沿用太陽宮內度。shen_method 選 reverse_you 逆數逢酉，或 moon 直接取月宮。逆數法的身度平移太陰宮內度屬模型選擇。當下太陰位置已由星曆計算。
+- 十二宮採回歸 ECT，戌起逆排、等宮 30°。中法羅降計升，平交點、平遠地點。紫氣依 10227.1792 日週期及距箕初角，採 GoodStar 授時曆黃道宿幅表的歲差模型換算當日箕初。宿內度用現代度。此版只支援這套天文設定，異制盤須另核。
+- 五星方向採前後半日差分。分星 motion_rules 可填 station_deg_day（留速上限）、slow_deg_day（順行遲速上限）、combust_lon_deg（伏的黃經差上限），每星須附 source。留優先於遲，伏獨立。缺門檻列於行度細節的待核欄，不能從日速正值推定沒有遲伏。
+- 童限基數 tongxian_base 選 9、10、11。交接採出生 UTC 加曆月，月末截至該月末，餘月按相鄰錨點比例換算。xiaoxian_handover 選 birthday 依出生地公曆週年逆移，或 lichun 立春換歲。閏日無平年對應、週年時間跳轉或重複時保留。太歲採立春。
+- 逐年以分段 UTC 為準。應期事實含同經彙整及大限頂度。查候選年比較的精修層可按宮主、年份回指時窗。天文位置相交只供查證。原年表的粗略年齡試算不能替代分段資料。

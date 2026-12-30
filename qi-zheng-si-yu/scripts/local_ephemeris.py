@@ -147,13 +147,34 @@ def project(angle,config):
     return t.shift(start,int(part)*step),degree
 
 
-def annual_sample(day,cfg):
-    opts=cfg['local_ephemeris']
-    if (cfg.get('coord_system'),cfg.get('degree_model'),cfg.get('xiu_system'))!=('ECT','uniform_30','回歸今宿'):
-        raise ValueError('本地落宮僅支援明示 ECT 回歸今宿平分制')
-    snap=snapshot(day+'T'+utc_clock(opts['utc_time']).isoformat()+'Z',opts.get('station_deg_per_day'),annual=True)
+JI_SOURCE = 'GoodStar shoushi-mansions 1.1.1 method / 黃道歲差'
+
+
+@lru_cache(maxsize=1)
+def mansion_table():
+    data = t.table('shoushi-mansions')
+    if len(data['mansions']) != 28 or not math.isclose(
+            sum(x['ecliptic'] for x in data['mansions']), data['circle']):
+        raise ValueError('黃道宿幅不合周天')
+    return data
+
+
+def ji_angle(stamp):
+    """依署名數表 method 的 UT 曆元、古度與歲差，多項式單位為角秒。"""
+    def precession(jd):
+        x = (jd - 2451545) / 36525
+        return (5028.796195*x + 1.1054348*x**2 + 0.00007964*x**3
+                - 0.000023857*x**4 - 0.0000000383*x**5) / 3600
+    data = mansion_table()
+    jd = stamp.timestamp()/86400 + 2440587.5
+    return (270 - data['solsticeInJi']*360/data['circle']
+            + precession(jd) - precession(data['epochJdUt'])) % 360
+
+
+def extra_angles(snap, cfg, anchor):
+    opts = cfg['local_ephemeris']
     points=snap['四餘參考']
-    values={k:v['黃經'] for k,v in snap['七政'].items()}
+    values={}
     direction=cfg.get('node_convention',t.U)
     direction={'chinese_desc_rahu':'rahu_descending','indian_asc_rahu':'rahu_ascending'}.get(direction,direction)
     mode=opts.get('node_mode',t.U)
@@ -170,12 +191,42 @@ def annual_sample(day,cfg):
         values['月孛']=points['瞬時遠地點']
     elif apogee!=t.U:
         raise ValueError('未知月孛口徑')
-    anchor=opts.get('ji_ect_by_date',{}).get(day)
+
     if anchor is not None:
         if (type(anchor) not in (float,int) or not 0<=anchor<360
                 or not isinstance(opts.get('ji_source'),str) or opts['ji_source'].strip() in ('',t.U)):
             raise ValueError('箕初須附來源及當日 ECT 黃經')
         values['紫氣']=(points['紫氣距箕初']+anchor)%360
+    return values
+
+
+def supported_projection(cfg):
+    opts = cfg.get('local_ephemeris') or {}
+    mansion = cfg.get('xiu_system')
+    compatible = mansion == '回歸今宿' or (
+        mansion == '授時曆黃道宿幅' and opts.get('ji_model') == 'shoushi_precession'
+        and opts.get('ji_source') == JI_SOURCE)
+    return compatible and (cfg.get('coord_system'),cfg.get('degree_model')) == ('ECT','uniform_30')
+
+
+def annual_sample(day,cfg):
+    clock = utc_clock(cfg['local_ephemeris']['utc_time'])
+    return sample_at(day+'T'+clock.isoformat()+'Z', cfg)
+
+
+def sample_at(utc, cfg):
+    day = utc[:10]
+    opts=cfg['local_ephemeris']
+    if not supported_projection(cfg):
+        raise ValueError('本地落宮僅支援明示 ECT 回歸今宿平分制或附錨點的授時曆黃道宿幅')
+    snap=snapshot(utc,opts.get('station_deg_per_day'),annual=True)
+    anchor=opts.get('ji_ect_by_date',{}).get(day)
+    if opts.get('ji_model') == 'shoushi_precession':
+        if opts.get('ji_ect_by_date') or opts.get('ji_source') != JI_SOURCE:
+            raise ValueError('箕初模型與外部來源衝突')
+        anchor=ji_angle(dt.datetime.fromisoformat(snap['UTC'].replace('Z','+00:00')))
+    values={k:v['黃經'] for k,v in snap['七政'].items()}
+    values.update(extra_angles(snap,cfg,anchor))
     stars=[]
     for name,angle in values.items():
         b,d=project(angle,opts)
