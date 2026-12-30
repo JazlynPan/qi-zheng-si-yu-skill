@@ -11,7 +11,7 @@ BIRTH={'金星':'巳','木星':'亥','水星':'申','火星':'寅','土星':'寅
 ORDER_REFS=['大小限','小限兼主','小限分宮','四動','太歲另查','原流分查','原流相應','流年']
 READ_REFS=['宮序','宮主','體用','恩難','制化','恩星無力','恩星司令','長生','歸垣','晝夜',
            '時令','四時','考伏逆','仇難遲行','高強','宮強異說']
-LOCAL_REFS={'官祿':['援星','受制','行限'],'夫妻':['七宮'],'財帛':['財主','財主行度','田財聯查'],
+LOCAL_REFS={'官祿':['援星','受制','行限'],'夫妻':['七宮','孛入妻','孛入夫'],'財帛':['財主','財主行度','田財聯查'],
             '田宅':['田主','田財聯查']}
 POS='得助推進偏向'
 NEG='受剋受挫偏向'
@@ -184,10 +184,14 @@ def evidence(ctx,house,point,labels,window,rows):
         parts.append('小限')
     if point in moves:
         parts.append('太歲')
-    if flow and residents:
-        parts.append('原流同支')
     same=[r['星'] for r in flow or [] if r['星'] in residents]
-    flow_known=True if flow and residents else (
+    # 《三辰通載》入七宮分句不能代替《綱目》原守相應。逐支保留觀測，
+    # 僅把未見本命同星的單獨流孛留作旁證，不影響同段其他流曜。
+    secondary=(house['宮名']=='夫妻' and bool(flow)
+               and all(r['星']=='月孛' for r in flow) and not same)
+    if flow and residents and not secondary:
+        parts.append('原流同支')
+    flow_known=True if '原流同支' in parts else (
         False if not residents and len(ctx['positions'])==11 else None)
     small_hit=True if small else (False if window['小限主落支'] else None)
     shared=ps.both(point in moves if moves else None,flow_known)
@@ -206,11 +210,15 @@ def evidence(ctx,house,point,labels,window,rows):
         gaps.append('小限或小限主')
     if not moves:
         gaps.append('太歲')
-    if flow_known is None:
+    if secondary:
+        gaps.append('流孛單獨過支，未核到本命同星，僅列旁證')
+    elif flow_known is None:
         gaps.append('原流同支未證')
     return dict(部位=labels,支=point,引動=parts,層別=label,待核=gaps,小限依據=small,小限主兼宮主=(
             window['小限主']==master if window['小限主'] else None),
             四動=moves.get(point),原守=residents,流曜=flow,原流同星=same,
+            流孛旁證=dict(本命孛支=ctx['positions'].get('月孛'),七宮支=house['本宮']['支'],
+                        依據=['七宮','孛入妻','孛入夫','原流相應']) if secondary else None,
             大限歲流同引=major_join,小限歲流同引=small_join,
             同引來源=label if major_join or small_join else None,
             限制='同支只列位置，原流相應及緊切待核，空宮流過不作原流同支')
@@ -266,6 +274,29 @@ def witness(n,sets,mode,details):
     return dict(年份=n,同段條件=[sorted(s) for s in best],回查=links)
 
 
+def boundary_review(order,details):
+    """各口徑首層取聯集，回查所有有效段。不可把兩支、兩段或兩案拼接。"""
+    ranks={mode:{year:t['層序'] for t in tiers for year in t['年份']}
+           for mode,tiers in order.items()}
+    leaders=sorted({year for levels in ranks.values() for year,k in levels.items() if k==1})
+    result=[]
+    for year in leaders:
+        modes={}
+        for mode,levels in ranks.items():
+            points=[]
+            for w in details:
+                if w['年份']!=year or mode not in w['年界'].split('+'):
+                    continue
+                for row in w['逐點']:
+                    if row['原流同星'] or row['四動']:
+                        points.append(dict(分段=w['分段'],支=row['支'],部位=row['部位'],
+                                           四動=row['四動'],原流同星=row['原流同星'],
+                                           同星兼四動=bool(row['原流同星'] and row['四動'])))
+            modes[mode]=dict(層序=levels.get(year),逐點=points)
+        result.append(dict(年份=year,各界=modes))
+    return result
+
+
 def compare(ctx,house,years,reading):
     signatures={}
     details=[]
@@ -317,6 +348,7 @@ def build(chart,facts,years,selection,contacts=None):
         if blockers or not h['宮主']['落支']:
             comparison['各年界查證順序']={}
             comparison['不排序原因']=blockers or ['宮主落支未核']
+        comparison['年界首層複核']=boundary_review(comparison['各年界查證順序'],comparison['同段證據'])
         result[name]=dict(結構=reading,**comparison)
         main=h['宮主']['星']
         profile=ps.profile(main,ctx)
@@ -335,4 +367,5 @@ def build(chart,facts,years,selection,contacts=None):
                 依據=['度主','升殿','原流分查']),出處=sources(),
                 說明=['查證序依同段同支的證據涵蓋關係，其餘條件相同時兩限俱見先於大限，大限先於小限。並列含相同或互不可比的條件。無加權，非事件機率。',
                     '只比較已核引動，缺樣不證明全年未到。年界分列，大小限分查，原守與流曜不跨層生剋。',
+                    '夫妻宮單獨流孛未見本命同星僅列旁證。年界首層取聯集，先比同段同支的原流同星與太歲四動，不按口徑數定優先。',
                     '方向限本命宮位結構。夫妻分支和財田互見須回看分書條件，不能斷定具體事件。'])

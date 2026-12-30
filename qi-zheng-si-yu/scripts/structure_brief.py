@@ -199,6 +199,19 @@ def year_order(data):
                        for r in leader['回查'] if r['查證方向']!='吉凶相持待核']
                 lines.append(f"先查 {leader['年份']} 年。同段所見為"+'。另一組為'.join(why)+'。'+
                              ('同星複核，'+'、'.join(trace)+'。' if trace else ''))
+        if any(r.get('流孛旁證') for w in domain['同段證據'] for r in w['逐點']):
+            lines.append('流孛單獨過支而未核到本命同星的段落，保留為旁證，未列入原流同支排序。')
+        if len(domain['各年界查證順序'])>1:
+            lines.append('任一年界居首均保留。先比同段同支的原流同星及太歲四動，不按居首次數取捨。')
+            for item in domain.get('年界首層複核',[]):
+                labels=[]
+                for mode,v in item['各界'].items():
+                    pairs=['第'+str(p['分段'])+'段'+p['支']+'宮'+'、'.join(p['原流同星'])+'同星兼'+p['四動']
+                           for p in v['逐點'] if p['同星兼四動']]
+                    label='元旦' if mode=='civil' else '立春'
+                    labels.append(label+('、'.join(pairs) if pairs else
+                                       '未核得同星兼四動' if v['層序'] else '未列入'))
+                lines.append(str(item['年份'])+' 年，'+'，'.join(labels)+'。')
         if domain['未列入段'] or any(w['缺項'] or w['採樣核對']!='已核'
                                       for w in domain['同段證據']):
             lines.append('部分時段或欄位資料不足，順序僅適用已核資料。')
