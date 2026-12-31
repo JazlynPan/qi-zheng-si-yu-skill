@@ -134,6 +134,8 @@ def test_cli():
     assert all(not s['missing'] for s in out['逐年引動事實表'][0]['segments'])
     contacts=out['應期事實']
     assert len(contacts['可核本命黃經'])==11
+    assert contacts['四餘連續求根']=={'啟用':True, '未啟用原因':[]}
+    assert any('四餘連續求根已啟用' in s for s in contacts['限制'])
     hits=contacts['同經彙整']['時窗']
     assert hits and any(r['流曜'] in ('羅睺','計都','月孛','紫氣') for r in hits)
     for hit in hits:
@@ -200,3 +202,61 @@ def test_only_natal_moon_placement_changes_body():
     assert '太陰' in b['落星'][b['身宮']]
     assert a['timeline']['natal_ect']==b['timeline']['natal_ect']
     assert a['timeline']['major_intervals']==b['timeline']['major_intervals']
+
+
+def test_jing_end_uses_modern_degrees():
+    table = sky.mansion_table()
+    rows = table['mansions']
+    first = next(i for i,r in enumerate(rows) if r['name']=='箕')
+    rows = rows[first:] + rows[:first]
+    index = next(i for i,r in enumerate(rows) if r['name']=='井')
+    distance = sum(r['ecliptic'] for r in rows[:index+1]) - 0.1
+    anchor = 271.0
+    result = nc.lodge((anchor + distance*360/365.2575) % 360, anchor)
+    assert result['宿']=='井'
+    assert result['度']==pytest.approx(30.48479497340917, abs=1e-10)
+
+
+def test_reprojected_life_and_body():
+    chart = nc.build(SAMPLE)
+    record = chart['timeline']['排盤紀錄']
+    assert record['版本']['口徑']=='R92.2'
+    assert '命宮支配太陽宮內度' in record['命身度說明']
+    assert '身宮支配太陰宮內度' in record['命身度說明']
+    for label,star in [('命','太陽'),('身','太陰')]:
+        branch = chart[label+'宮'][0]
+        angle = chart['timeline']['natal_ect'][star]
+        projected = (30*(10-t.idx(branch)) + angle%30)%360
+        assert projected!=pytest.approx(angle)
+        item = nc.lodge(projected, record['箕初ECT'])
+        assert chart[label+'度']==chart[label+'度主']+format(item['度'],'.9f')+'度'
+
+
+@pytest.mark.parametrize('key,value',[
+    ('node_mode','true'), ('apogee_mode','true'), ('apogee_mode','osculating'),
+    ('ji_model','unspecified'), ('data_cutoff','2020-01-01T00:00Z')])
+def test_continuous_extras_fallback(key,value):
+    import contact_windows as cw
+    c = nc.build(SAMPLE)
+    target = c['timeline'] if key=='data_cutoff' else c['config']['local_ephemeris']
+    target[key] = value
+    report = cw.build(c,nc.ps.lookup.plan(c),[])
+    status = report['四餘連續求根']
+    assert status['啟用'] is False
+    assert len(status['未啟用原因'])==1
+    assert any('四餘連續求根未啟用' in s and status['未啟用原因'][0] in s for s in report['限制'])
+
+
+def test_zero_degree_crossing_at_handover_belongs_to_next_interval():
+    c = nc.build(SAMPLE)
+    first,second = c['timeline']['major_intervals'][:2]
+    def segment(row):
+        return dict(start_utc=row['start_utc'],end_utc=row['end_utc'],precision='instant',
+                    major_limit=row['branch'],small_limit='巳',tai_sui_branch='寅',太歲四動={},
+                    scenario_id='test',civil_year=y.instant(row['start_utc']).year)
+    coord = {'木星':0.0}
+    assert first['branch']=='戌'
+    assert not limits.crossings(c,coord,[segment(first)])
+    hit, = limits.crossings(c,coord,[segment(first),segment(second)])
+    assert hit['交界'] and hit['UTC']==second['start_utc']
+    assert hit['大限']==second['branch'] and hit['原星支']==first['branch']

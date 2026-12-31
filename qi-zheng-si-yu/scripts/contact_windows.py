@@ -237,10 +237,16 @@ def build(chart,facts,years):
     cfg = ctx['config']
     original = [s for year in years for s in year.get('segments',[])]
     local = cfg.get('limit_year_boundary')=='calendar_month_utc'
-    extras = (local and not chart['timeline'].get('data_cutoff')
-              and cfg['local_ephemeris'].get('ji_model')=='shoushi_precession'
-              and cfg['local_ephemeris'].get('apogee_mode')=='mean'
-              and cfg['local_ephemeris'].get('node_mode')=='mean')
+    opts = cfg.get('local_ephemeris') or {}
+    reasons = []
+    if not local:
+        reasons.append('非 R92 曆月交限')
+    if chart.get('timeline', {}).get('data_cutoff'):
+        reasons.append('已設資料截止')
+    for key, required in (('ji_model','shoushi_precession'), ('apogee_mode','mean'), ('node_mode','mean')):
+        if opts.get(key) != required:
+            reasons.append(f"{key}={opts.get(key) or 'unspecified'}（須為 {required}）")
+    extras = not reasons
     segments=[visits(ctx,s,coords,gap,partial(solve,cfg=cfg),extras) for s in original]
     refs={k:ps.sources()[k] for k in ('宮主','四動','流年')}
     refs.update(ps.read_sources('contact_sources'))
@@ -248,6 +254,11 @@ def build(chart,facts,years):
                 限制=['同宮不等於同度。進出只列相鄰採樣所夾的時窗，缺口與段界留空。',
                       '同經只比明示本命 ECT。數值包圍不保證找到相鄰點之間的所有折返。',
                       '原流同支是位置事實，未見太歲不刪資料。流曜不跨層生剋本命，不推事件。'])
+    report['四餘連續求根'] = dict(啟用=extras, 未啟用原因=reasons)
+    if extras:
+        report['限制'].append('四餘連續求根已啟用，僅對可核的連續採樣跨越窗求解。')
+    else:
+        report['限制'].append('四餘連續求根未啟用，跨越只列候選窗。原因為'+'、'.join(reasons)+'。')
     if local:
         if __package__:
             from . import limit_intervals

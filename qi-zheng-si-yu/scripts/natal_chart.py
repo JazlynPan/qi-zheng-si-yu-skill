@@ -12,13 +12,14 @@ else:
 
 
 def lodge(angle, anchor):
+    """依表列古度定位宿名，對外統一輸出周天 360° 的宿內距離。"""
     table = sky.mansion_table()
     rows = table['mansions']
     first = next(i for i,r in enumerate(rows) if r['name']=='箕')
     distance = (angle-anchor)%360*table['circle']/360
     for row in rows[first:]+rows[:first]:
         if distance < row['ecliptic']:
-            return {'宿':row['name'].translate(ps.lookup.TRAD),'度':distance}
+            return {'宿':row['name'].translate(ps.lookup.TRAD),'度':distance*360/table['circle']}
         distance -= row['ecliptic']
     return {'宿':'箕','度':0.0}
 
@@ -128,7 +129,7 @@ def build(data):
                  交節UTC=pillar['交節UTC'],地方時={k:v.isoformat() for k,v in clocks.items()},
                  落星=placements,星曜宿度={s:lodge(v,anchor) for s,v in coords.items()},
                  遲留逆伏=labels,行度細節=details,箕初ECT=anchor,config=cfg,timeline=line,
-                 版本=dict(星曆=sky.version('astronomy-engine'),時區=y.zone_version(),口徑='R92.1'),
+                 版本=dict(星曆=sky.version('astronomy-engine'),時區=y.zone_version(),口徑='R92.2'),
                  來源=dict(安命='9a654d65aceec026',命度='1b09cfb59ad2b747',
                          安身='1b09cfb59ad2b747' if cfg['shen_gong_method']=='moon' else '6a2c544fe198f46b'))
     chart['命宮主']=ps.palace_lord(life)
@@ -137,6 +138,9 @@ def build(data):
     line['排盤紀錄']['出生地UTC偏移秒']=int(birth.utcoffset().total_seconds())
     line['排盤紀錄']['夏令調整秒']=int(birth.dst().total_seconds())
     line['排盤紀錄']['宿內單位']='現代度，授時曆黃道宿幅已換算'
+    line['排盤紀錄']['命身度說明'] = (
+        '命宮支配太陽宮內度，身宮支配太陰宮內度，各依戌起逆排還原黃經後查宿。'
+        '日月本星黃經另見 timeline.natal_ect。')
     line['排盤紀錄']['原始日速']={s:r['日速'] for s,r in snap['七政'].items()}
     if 'gender' in data:
         if data['gender'] not in ('男','女'):
