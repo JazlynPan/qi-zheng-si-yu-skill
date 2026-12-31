@@ -62,9 +62,17 @@ def experiment(q, facts, mode, layers, wanted):
     ranks = {k:yc.strata(v) for k,v in groups.items()}
     if ranks['A2'] != [layer['年份'] for layer in layers]:
         raise ValueError('A2 與原始查證序不符，停止比較')
+    # 平行輸出沿用 A2 首層，不重排其餘候選。A4 也保留全窗研究線供前後對照。
+    first = ranks['A2'][0]
+    narrowed = yc.strata({n:groups['A3'][n] for n in first})[0]
+    parallel = dict(A2=first,首層精修=narrowed,
+                    首層精修後方向=yc.strata({n:groups['A4'][n] for n in narrowed})[0],
+                    A4全窗=ranks['A4'][0],
+                    方向觸發年=sorted({r['年'] for r in trace
+                                    if wanted and r['同段方向']==wanted}))
     ordered = sorted(years)
     return dict(A0=dict(均勻首選期望=1/len(years),固定中年=ordered[len(years)//2] if len(years)%2 else None),
-                層序=ranks,首層數={k:len(v[0]) for k,v in ranks.items()},
+                平行研究=parallel,層序=ranks,首層數={k:len(v[0]) for k,v in ranks.items()},
                 方向相符見證=None if wanted is None else any(wanted == r['同段方向'] for r in trace),
                 見證=trace)
 

@@ -30,6 +30,58 @@ def motion_ok(p):
     return p['星'] in ('太陽','太陰') or p['行度']=='順'
 
 
+def injury_geometry(ctx, helper, enemy):
+    """《御定五星精義》10、18 頁。只認局部克制的幾何，不能證明傷之甚。"""
+    place=ctx['positions'].get(helper)
+    links={s:ps.relation(ctx['positions'].get(s),place) for s in enemy}
+    record=dict(宮主仇星對援星=links,同時為援星之難={},制化候選={},缺星=[],
+                宮位層受剋=None,狀態='待核',保留=[],依據=['恩難','制化','恩星無力','時令','考伏逆'])
+    if helper not in BIRTH or not place:
+        record['保留'].append('四餘無獨立七政恩難列' if helper not in BIRTH else '缺援星落支')
+        return record
+
+    own=ps.profile(helper,ctx)
+    table=own['相對星表']
+    positions=ctx['positions']
+    def visible(stars):
+        points={s:ps.relation(positions.get(s),place) for s in stars}
+        return {s:v for s,v in points.items() if v in ps.ASPECT.values()}
+
+    threats=visible(s for s in enemy if s in table['難'])
+    record['同時為援星之難']=threats
+    record['制化候選']={k:visible(table[k]) for k in ('恩','次恩','用')}
+    record['缺星']=[s for s in ps.STARS if not positions.get(s)]
+    if not threats:
+        if None in links.values():
+            record['保留'].append('宮主仇星缺位')
+        else:
+            record.update(宮位層受剋=False,狀態='未見雙重角色守照')
+        return record
+
+    # 不把「有制化候選」當作已解救。克者自身受制、遲逆或不知行度時也不判勝。
+    holds=record['保留']
+    if record['缺星']:
+        holds.append('星位不全')
+    if any(record['制化候選'].values()):
+        holds.append('援星見恩或用，另核制化')
+    if own['歸垣'] or own['時令對照'] in (None,'得令','季月另核'):
+        holds.append('援星得地或時令須另核')
+    if own['行度']!='順' or own['有光'] is None:
+        holds.append('援星行度或晝夜須另核')
+    for star in threats:
+        if star not in BIRTH:
+            holds.append(star+'屬四餘，克力待核')
+            continue
+        attack=ps.profile(star,ctx)
+        if attack['行度']!='順' or attack['時令對照']=='衰極':
+            holds.append(star+'行度或失令須另核')
+        if attack['落點查核']['見']['難'] is not False:
+            holds.append(star+'自身受制待核')
+    if not holds:
+        record.update(宮位層受剋=True,狀態='仇難同指，所查守照未見制化')
+    return record
+
+
 def support(ctx,house,enemy,*,injuries=()):
     """每顆正恩獨立核對。injuries 僅供研究者傳入另案已核的反證，不能放行。"""
     rows=[]
@@ -46,9 +98,13 @@ def support(ctx,house,enemy,*,injuries=()):
         proofs[proof['援星']].append({k:proof[k] for k in ('仇星','核證依據')})
     for name,link in links.items():
         place=link['落支']
-        enemy_links={s:ps.relation(ctx['positions'].get(s),place) for s in enemy}
+        geometry=injury_geometry(ctx,name,enemy)
+        enemy_links=geometry['宮主仇星對援星']
         contacts=[s for s,v in enemy_links.items() if v in ps.ASPECT.values()]
-        blockers=list(link['限制'])
+        # 七強外只說明宮位，援星無力須另有逐星證據。
+        notes=[r for r in link['限制'] if r=='落七強以外']
+        base=[r for r in link['限制'] if r not in notes]
+        review=[]
         unknown=[]
         if link.get('待核'):
             unknown.append(link['待核'])
@@ -70,16 +126,19 @@ def support(ctx,house,enemy,*,injuries=()):
         if proofs[name]:
             powerless.append('為仇星所傷')
         if None in enemy_links.values():
-            blockers.append('宮主仇星缺位，未排除破恩')
+            review.append('宮主仇星缺位，未排除破恩')
         if contacts and not proofs[name]:
-            blockers.append('宮主仇星守照援星，是否受傷待核')
+            review.append('宮位層受剋，傷勢仍待核' if geometry['宮位層受剋']
+                          else '宮主仇星守照援星，是否受傷待核')
         if name in BIRTH:
             own=ps.profile(name,ctx)
             if own['落點查核']['見']['仇'] is None:
-                blockers.append('援星自身仇星缺位，不能排除受傷')
+                review.append('援星自身仇星缺位，不能排除受傷')
             elif own['落點查核']['見']['仇']:
-                blockers.append('援星自身見仇，是否受傷待核')
-        unknown.extend(blockers[len(link['限制']):])
+                # 援星自己的仇星可生其難，不等於克援星者。見難時仍受原限制。
+                notes.append('援星自身見仇，另核是否生難')
+        unknown.extend(review)
+        blockers=base+review
         limits=powerless+blockers
         season=link.get('時令對照')
         command=None if season in (None,'季月另核') else season=='得令'
@@ -99,11 +158,15 @@ def support(ctx,house,enemy,*,injuries=()):
             status='成立'
         rows.append(dict(星=name,落支=place,部位=link['照見'],限制=limits,
                          宮主仇星對援星=enemy_links,明確無力條件=powerless,
+                         自動判傷=geometry,減勢與附註=notes,
+                         四條無力=dict(陷仇宮='陷仇宮' in powerless,
+                                    為仇星所傷=True if proofs[name] else None,
+                                    與他星相戰=None,黨於餘星=None),
                          已證受傷=proofs[name] or None,未知=unknown,
                          受傷狀態='已核傷' if proofs[name] else '未知',
                          司令=command,有光=light,長生=birth,
                          救應分句=dict(適用=applicable,條件=conditions,狀態=status),
-                         依據=['恩星無力','恩星司令','制化','時令','考伏逆','長生']))
+                         依據=['恩星無力','恩星司令','制化','時令','考伏逆','長生','高強','恩難']))
     return rows
 
 
