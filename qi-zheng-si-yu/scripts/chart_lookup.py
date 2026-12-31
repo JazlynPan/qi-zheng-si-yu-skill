@@ -814,6 +814,7 @@ def main():
     p.add_argument('--structure',choices=['career','marriage','wealth','all'],help='分宮結構研究版，與 --plan 或多年分段合用')
     p.add_argument('--rule-check',action='store_true',help='B1 分句前提核對，與單年、多年分段或引文稽核合用')
     p.add_argument('--compare-years',action='store_true',help='逐題域比較同段同支查證順序，需多年分段及 --structure')
+    p.add_argument('--route-study',action='store_true',help='R94.4 另列宮位路由與全窗對照，須搭配 --annual-balance')
     p.add_argument('--short-windows',action='store_true',help='R94.3 另列季土與水金短窗，須搭配 --annual-balance')
     p.add_argument('--annual-balance',action='store_true',help='R94 年度制化研究，須同開 --refine-years 與本地星曆')
     p.add_argument('--refine-years',action='store_true',help='研究用，僅在候選年原首層內比較頂度、同經與太歲，保留各組 JSON')
@@ -837,6 +838,13 @@ def main():
             argv[i+1:i+2]=argv[i+1].split(':')
             break
     args=p.parse_args(argv)
+    if args.route_study:
+        if not args.annual_balance:
+            p.error('--route-study 須搭配 --annual-balance')
+        if __package__:
+            from . import palace_routes
+        else:
+            import palace_routes
     if args.short_windows:
         if not args.annual_balance:
             p.error('--short-windows 須搭配 --annual-balance')
@@ -936,6 +944,10 @@ def main():
                     if args.annual_balance:
                         result['年度制化研究']=annual_balance.build(
                             chart,facts,result['逐年引動事實表'],comparison,result.get('應期事實') or {})
+                    if args.route_study:
+                        result['宮位路由研究']=palace_routes.build(
+                            chart,facts,result['逐年引動事實表'],comparison,
+                            result.get('應期事實') or {},result['年度制化研究'])
                     if args.short_windows:
                         result['短窗研究']=short_windows.build(
                             chart,facts,comparison,result.get('應期事實') or {},result['年度制化研究'])
