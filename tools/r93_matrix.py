@@ -34,14 +34,15 @@ def inputs():
         yield f'S{i+1:02d}', birth, year + 21 + (7*i)%23
 
 
-def generate(spec):
+def generate(spec, *, refine=False):
     code,birth,start = spec
     def call(script, payload, *args):
         return subprocess.check_output([sys.executable, str(SCRIPTS/script), *args], input=payload)
     raw = call('natal_chart.py', json.dumps(birth).encode())
     natal = json.loads(raw)
     data = json.loads(call('chart_lookup.py',raw,'--scan-years',f'{start}:{start+4}',
-                           '--local-ephemeris','--boundary-detail','--structure','all','--compare-years'))
+                           '--local-ephemeris','--boundary-detail','--structure','all','--compare-years',
+                           *(['--refine-years'] if refine else [])))
     # 僅保留比較所需欄位
     facts = data['應期事實']
     return dict(編號=code,出生=birth,命宮=natal['命宮'],月支=natal['config']['solar_month_branch'],

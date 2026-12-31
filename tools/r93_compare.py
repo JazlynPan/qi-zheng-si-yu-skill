@@ -7,7 +7,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'qi-zheng-si-yu/scripts'))
 import year_comparison as yc
-from year_boundaries import instant
+import year_refinement as yr
 
 
 def threshold(n):
@@ -19,52 +19,26 @@ def threshold(n):
             return k+1 if k < n else None
 
 
-def exact(facts, w, p, mode):
-    """每個精確事件獨立成行。不以同年或同段推出同時。"""
-    start, end = instant(w['起']), instant(w['迄'])
-    def aligned(ref):
-        return (ref['年'] == w['年份'] and mode in ref['情境'].split('+')
-                and all(ref[k] == w[k] for k in ('大限','小限','太歲')))
-    for x in facts.get('大限頂度', []):
-        if (x['原星支'] == p['支'] == w['大限'] and x['原星'] in p['原守']
-                and not x['交界'] and aligned(x) and start <= instant(x['UTC']) < end):
-            yield '大限頂度', x['原星'], [x['UTC']]
-    for x in facts.get('同經彙整', {}).get('時窗', []):
-        if x['支'] != p['支'] or x['原星'] != x['流曜'] or x['原星'] not in p['原守']:
-            continue
-        lo, hi = map(instant, x['時窗UTC'])
-        if start <= lo <= hi < end and any(map(aligned, x['來源'])):
-            yield '原流同星同經', x['原星'], x['時窗UTC']
-
-
 def experiment(q, facts, mode, layers, wanted):
     years = [n for layer in layers for n in layer['年份']]
     groups = {k:{n:set() for n in years} for k in ('A1','A2','A3','A4')}
-    trace = []
-    for w in q['同段證據']:
-        if mode not in w['年界'].split('+'):
-            continue
-        n = w['年份']
-        for p in w['逐點']:
-            base = frozenset(p['引動'])
-            groups['A1'][n].add(base-{'大限','小限'})
-            groups['A2'][n].add(base)
-            direction = p['同向複核']['查證方向']
-            events = list(exact(facts,w,p,mode))
-            for kind, star, times in events or [(None,None,[])]:
-                signature = base | {kind} if kind else base
-                groups['A3'][n].add(signature)
-                if wanted and direction == wanted:
-                    signature = signature | {'同段方向符合'}
-                groups['A4'][n].add(signature)
-                trace.append(dict(年=n,段=w['分段'],支=p['支'],四動=p['四動'],引動=sorted(base),
-                                  精修=kind,原星=star,UTC=times,同段方向=direction,待核=p['待核']))
+    trace = list(yr.witnesses(q, facts, mode))
+    for row in trace:
+        n = row['年']
+        base = frozenset(row['引動'])
+        groups['A1'][n].add(base-{'大限','小限'})
+        groups['A2'][n].add(base)
+        signature = base | {row['精修']} if row['精修'] else base
+        groups['A3'][n].add(signature)
+        if wanted and row['同段方向'] == wanted:
+            signature = signature | {'同段方向符合'}
+        groups['A4'][n].add(signature)
     ranks = {k:yc.strata(v) for k,v in groups.items()}
     if ranks['A2'] != [layer['年份'] for layer in layers]:
         raise ValueError('A2 與原始查證序不符，停止比較')
     # 平行輸出沿用 A2 首層，不重排其餘候選。A4 也保留全窗研究線供前後對照。
     first = ranks['A2'][0]
-    narrowed = yc.strata({n:groups['A3'][n] for n in first})[0]
+    narrowed = yr.refine(first, trace)[0]
     parallel = dict(A2=first,首層精修=narrowed,
                     首層精修後方向=yc.strata({n:groups['A4'][n] for n in narrowed})[0],
                     A4全窗=ranks['A4'][0],
