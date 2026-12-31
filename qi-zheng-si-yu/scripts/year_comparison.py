@@ -30,25 +30,80 @@ def motion_ok(p):
     return p['星'] in ('太陽','太陰') or p['行度']=='順'
 
 
-def support(ctx,house,enemy):
-    """按恩星自身另查，次恩與用星不套正恩。只實作明列的長生位置。"""
+def support(ctx,house,enemy,*,injuries=()):
+    """每顆正恩獨立核對。injuries 僅供研究者傳入另案已核的反證，不能放行。"""
     rows=[]
-    for link in house['援星候選']:
-        if link['取用角色']!='恩':
-            continue
-        name=link['星']
-        reasons=list(link['限制'])
-        if ps.palace_lord(link['落支']) in enemy:
-            reasons.append('陷仇宮待核')
+    links={r['星']:r for r in house['援星候選'] if r['取用角色']=='恩'}
+    proofs={s:[] for s in links}
+    for proof in injuries:
+        # 只收針對本宮、本星的具名證據。盤面原標、相位或缺證都不視為受傷證明。
+        if (not isinstance(proof,dict) or not isinstance(proof.get('援星'),str)
+                or proof.get('宮名')!=house['宮名']
+                or proof.get('援星') not in links or proof.get('仇星') not in enemy
+                or not ctx['positions'].get(proof['仇星'])
+                or not isinstance(proof.get('核證依據'),str) or not proof['核證依據'].strip()):
+            raise ValueError('破恩核證須指向本宮正恩、已知仇星及獨立核證依據')
+        proofs[proof['援星']].append({k:proof[k] for k in ('仇星','核證依據')})
+    for name,link in links.items():
+        place=link['落支']
+        enemy_links={s:ps.relation(ctx['positions'].get(s),place) for s in enemy}
+        contacts=[s for s,v in enemy_links.items() if v in ps.ASPECT.values()]
+        blockers=list(link['限制'])
+        unknown=[]
+        if link.get('待核'):
+            unknown.append(link['待核'])
+        if link.get('自身見難') is not False:
+            unknown.append('自身見難待查制化' if link.get('自身見難') else '自身見難未核')
+        if link.get('行度') in ps.MOTION_REVIEW:
+            unknown.append('考伏逆例外缺君前、受生與剋戰核證')
+        elif not link.get('行度'):
+            unknown.append('行度未核')
+        if link.get('七強宮') is None:
+            unknown.append('七強宮未核')
+        if link.get('時令對照') in (None,'季月另核'):
+            unknown.append(link.get('時令對照') or '時令未核')
+        if link.get('有光') is None:
+            unknown.append('晝夜未核')
+        powerless=[]
+        if ps.palace_lord(place) in enemy:
+            powerless.append('陷仇宮')
+        if proofs[name]:
+            powerless.append('為仇星所傷')
+        if None in enemy_links.values():
+            blockers.append('宮主仇星缺位，未排除破恩')
+        if contacts and not proofs[name]:
+            blockers.append('宮主仇星守照援星，是否受傷待核')
         if name in BIRTH:
             own=ps.profile(name,ctx)
             if own['落點查核']['見']['仇'] is None:
-                reasons.append('援星自身仇星缺位，不能排除受傷')
+                blockers.append('援星自身仇星缺位，不能排除受傷')
             elif own['落點查核']['見']['仇']:
-                reasons.append('援星自身見仇，是否受傷待核')
-        rows.append(dict(星=name,部位=link['照見'],限制=reasons,
-                         司令=link.get('時令對照')=='得令',有光=link.get('有光'),
-                         長生=link['落支']==BIRTH.get(name) if name in BIRTH else None))
+                blockers.append('援星自身見仇，是否受傷待核')
+        unknown.extend(blockers[len(link['限制']):])
+        limits=powerless+blockers
+        season=link.get('時令對照')
+        command=None if season in (None,'季月另核') else season=='得令'
+        light=link.get('有光')
+        birth=place==BIRTH[name] if name in BIRTH else None
+        applicable=house['宮名'] in ('命宮','田宅','財帛','官祿','福德')
+        conditions=dict(司令=command,有光=light,長生=birth,
+                        照本宮=any(r['部位']=='本宮' for r in link['照見']))
+        # 未知不推定無傷。僅評估古籍分句在本層能否採用，不能據此宣稱全盤無害。
+        if not applicable:
+            status='不適用'
+        elif powerless or False in conditions.values():
+            status='不成立'
+        elif blockers or None in conditions.values():
+            status='待核'
+        else:
+            status='成立'
+        rows.append(dict(星=name,落支=place,部位=link['照見'],限制=limits,
+                         宮主仇星對援星=enemy_links,明確無力條件=powerless,
+                         已證受傷=proofs[name] or None,未知=unknown,
+                         受傷狀態='已核傷' if proofs[name] else '未知',
+                         司令=command,有光=light,長生=birth,
+                         救應分句=dict(適用=applicable,條件=conditions,狀態=status),
+                         依據=['恩星無力','恩星司令','制化','時令','考伏逆','長生']))
     return rows
 
 
@@ -59,17 +114,19 @@ def missing_roles(ctx,main):
     return {s:by_star.get(s,'表外') for s in ps.STARS if not ctx['positions'].get(s)}
 
 
-def judge(ctx,house,blockers):
+def judge(ctx,house,blockers,*,injuries=()):
     """只依宮位與行度。結構線索、狹義救應與尚未核實的全盤制化分開。"""
     main=house['宮主']
     name=house['宮名']
     sites=[house['本宮'],main['落點查核']]
     seen={key:{link['星'] for site in sites if site for link in site['守照']
                if link['相對角色']==key} for key in ps.ROLES}
-    helpers=support(ctx,house,main['相對星表']['仇'])
+    helpers=support(ctx,house,main['相對星表']['仇'],injuries=injuries)
     verified=[h['星'] for h in helpers if not h['限制']]
-    rescue=[h['星'] for h in helpers if not h['限制'] and h['司令'] and h['有光'] and h['長生']
-            and any(r['部位']=='本宮' for r in h['部位']) and name!='夫妻']
+    rescue=[h['星'] for h in helpers if h['救應分句']['狀態']=='成立']
+    month=ctx['config'].get('solar_month_branch')
+    season_status=('缺節月支' if month not in ps.SEASONS else
+                   '已知季月，土令起迄未定' if month in ps.QUARTER_END else '已知節月支')
     reasons=list(blockers)
     if not main['落支']:
         reasons.append('宮主落支未核')
@@ -91,11 +148,12 @@ def judge(ctx,house,blockers):
             for ex in ps.seasonal_exception(main['星'],site,ps.SEASONS.get(ctx['config'].get('solar_month_branch'))):
                 reasons.append(ex['條件']+'，難星可能轉用')
     if main['時令對照'] in (None,'季月另核'):
-        reasons.append('時令未定，守照與逐年位置照列')
+        reasons.append('時令未定，'+season_status)
     if main['時令對照']=='衰極' and (not seen['難'] or seen['恩']):
         reasons.append('主星失時，另核身命取用')
-    if seen['仇'] and seen['恩']:
-        reasons.append('仇恩並見，未能排除破恩')
+    # 共現本身不裁決破恩。若有不受此局部衝突牽連的正恩，仍須另過強弱與救應門檻。
+    if seen['仇'] and seen['恩'] and not verified:
+        reasons.append('仇恩並見，無通過逐星核對的正恩')
     if any(ps.profile(star,ctx)['行度'] in ps.MOTION_REVIEW
            for star in seen['難'] if star in BIRTH):
         reasons.append('仇難遲行可能減害')
@@ -136,6 +194,9 @@ def judge(ctx,house,blockers):
         reasons.append(main['宮強異說']+'。本欄七強僅採《御定五星精義》')
     return dict(方向=direction,適用='僅限本宮與宮主，未判全盤勝負或具體事件',宮主=main['星'],落支=main['落支'],歸垣=main['歸垣'],
                 晝夜勢=main['勢'],時令=main['時令對照'],行度=main['行度'],
+                節月查核=dict(月支=month,狀態=season_status),
+                仇恩共現=bool(seen['仇'] and seen['恩']),
+                核驗範圍='已核正恩限宮位守照，未核傷不等於無傷。遲留伏逆仍須另核君前、受生與剋戰。',
                 缺星角色=missing,守照={k:sorted(v) for k,v in seen.items()},正恩逐星=helpers,已核正恩=verified,
                 救應=relief,救應星=rescue if direction==POS and danger else [],
                 保留=list(dict.fromkeys(reasons)),依據=READ_REFS+LOCAL_REFS[name])
