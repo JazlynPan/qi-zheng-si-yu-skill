@@ -167,7 +167,7 @@ def profile(main, ctx, *, career=False):
                 歸垣=palace_lord(where)==main if where else None,
                 升殿=lodge_lords()[lodge]==lookup.STARS[main] if lodge else None,
                 宿=lodge,行度=motion,有光=main in lights[day] if day in lights else None,
-                時令對照=season_hint(main, ctx['config'].get('solar_month_branch')),
+                時令對照=ctx.get('令星試算',{}).get(main,season_hint(main, ctx['config'].get('solar_month_branch'))),
                 相對星表=deepcopy(roles()[main]),
                 落點查核=inspect_place(where,main,ctx['positions'],career=career),
                 依據=['宮序','宮主','高強','宮強異說','歸垣','升殿','衰旺','恩難','時令','晝夜'])
