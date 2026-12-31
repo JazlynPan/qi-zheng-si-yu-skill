@@ -52,7 +52,7 @@ def targets(chart, ctx):
 
 
 def solve(star, target, start, end, *, cfg=None):
-    """依與採樣相同的連續黃經解根。時間包圍縮至一秒，非天文測量精度。"""
+    """目標可為固定黃經或依 UTC 變化的限度。時間包圍縮至一秒，非天文測量精度。"""
     engine=sky.engine()
     def diff(x):
         t=engine.Time.Make(x.year,x.month,x.day,x.hour,x.minute,x.second+x.microsecond/1e6)
@@ -61,7 +61,7 @@ def solve(star, target, start, end, *, cfg=None):
         else:
             sample = {'四餘參考':sky.lunar_points(engine,t)}
             value = sky.extra_angles(sample,cfg,sky.ji_angle(x))[star]
-        return sky.delta(value,target)
+        return sky.delta(value,target(x) if callable(target) else target)
     lo,hi=diff(start),diff(end)
     if lo*hi>=0 or abs(lo-hi)>=180:
         return None

@@ -814,6 +814,7 @@ def main():
     p.add_argument('--structure',choices=['career','marriage','wealth','all'],help='分宮結構研究版，與 --plan 或多年分段合用')
     p.add_argument('--rule-check',action='store_true',help='B1 分句前提核對，與單年、多年分段或引文稽核合用')
     p.add_argument('--compare-years',action='store_true',help='逐題域比較同段同支查證順序，需多年分段及 --structure')
+    p.add_argument('--annual-balance',action='store_true',help='R94 年度制化研究，須同開 --refine-years 與本地星曆')
     p.add_argument('--refine-years',action='store_true',help='研究用，僅在候選年原首層內比較頂度、同經與太歲，保留各組 JSON')
     p.add_argument('--brief',action='store_true',help='搭配 --structure 輸出精簡 Markdown，預設仍為 JSON')
     p.add_argument('--boundary-detail',action='store_true',help='另列 UTC 交節及獨立交限分段')
@@ -835,6 +836,13 @@ def main():
             argv[i+1:i+2]=argv[i+1].split(':')
             break
     args=p.parse_args(argv)
+    if args.annual_balance:
+        if not args.refine_years or not args.local_ephemeris:
+            p.error('--annual-balance 需 --refine-years 與 --local-ephemeris')
+        if __package__:
+            from . import annual_balance
+        else:
+            import annual_balance
     if args.refine_years:
         if not args.compare_years or args.brief:
             p.error('--refine-years 需搭配 --compare-years，並保留完整 JSON')
@@ -917,6 +925,9 @@ def main():
                 if args.refine_years:
                     comparison=result['候選年比較']
                     comparison['首層精修研究']=year_refinement.build(comparison,result.get('應期事實'))
+                    if args.annual_balance:
+                        result['年度制化研究']=annual_balance.build(
+                            chart,facts,result['逐年引動事實表'],comparison,result.get('應期事實') or {})
         elif args.compare:
             if args.terms or args.evidence_id:
                 p.error('雙盤比較不與查詢混用')
