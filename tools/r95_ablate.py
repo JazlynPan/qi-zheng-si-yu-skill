@@ -112,17 +112,22 @@ def experiments(q, trial, annual):
     return {key: lock.partition(value, years) for key, value in out.items()}
 
 
-def run_chart(spec, domains):
+def run_chart(spec, domains, *, observe=None):
     packet = matrix.generate(spec)
     annual = matrix.ab.build(*packet)
     routed = route.build(*packet, annual)
     if annual['限度缺口']:
         raise ValueError('缺移動限度')
-    return {d: experiments(packet[3]['宮位層'][d], routed['各宮'][d]['各年界']['lichun'],
-                           annual['各宮'][d]['年度']['lichun']) for d in domains}
+    result = {}
+    for d in domains:
+        trial = routed['各宮'][d]['各年界']['lichun']
+        result[d] = experiments(packet[3]['宮位層'][d], trial, annual['各宮'][d]['年度']['lichun'])
+        if observe is not None:
+            observe(spec[0], d, result[d], trial['逐年'], annual['各宮'][d]['本命'])
+    return result
 
 
-def replay(inputs, archive):
+def replay(inputs, archive, *, observe=None):
     version = lock.frozen()
     cases, hashes = lock.parse(inputs, A_HASH)
     sealed = checked(archive, LOCK_HASH)
@@ -134,7 +139,7 @@ def replay(inputs, archive):
         code, domain = c['id'], lock.DOMAINS[c['domain']]
         if (code, domain, c['years']) != (item['匿名編號'], item['題域'], item['候選窗']):
             raise ValueError('匿名對齊失敗')
-        rows = run_chart((code, c['birth'], c['years'][0]), [domain])[domain]
+        rows = run_chart((code, c['birth'], c['years'][0]), [domain], observe=observe)[domain]
         for name in FROZEN:
             expected = item['稽核'][name] if name in item['稽核'] else item[name]
             actual = rows[name] if name == 'A2' else lock.ranks(rows[name], c['years'])
